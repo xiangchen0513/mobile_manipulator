@@ -1,0 +1,14 @@
+# Reproducible outputs: regenerate with scripts/.
+/generated/
+/assets/
+
+# Python caches and local environments.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Local credentials and crash dumps.
+.env
+core
+core.*
