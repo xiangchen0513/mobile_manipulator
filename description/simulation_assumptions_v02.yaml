@@ -1,0 +1,14 @@
+# Simulation assumptions, NOT measured component mass/COM/inertia.
+# Target minus all unchanged v0.1 declared masses; full precision audit used.
+base_mass: 14.4821233513759
+# Rounded base_link.STL AABB (excludes separate board/support/accessories).
+base_box_size: "0.468 0.416 0.126"
+base_box_xyz: "-0.001 -0.001 0.0153"
+# Original base_link COM retained; box dimensions give a first-order inertia at COM.
+base_com_xyz: "0.00900484767780804 0.000409161698318949 0.0280903129634715"
+base_ixx: 0.228011377418512
+base_iyy: 0.283487564603182
+base_izz: 0.473179243633954
+wheel_collision_rpy: "1.5707963267948966 0 0"
+# Keep all fixed links identifiable for the first simulation variant.
+merge_fixed_joints: false

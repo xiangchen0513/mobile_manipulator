@@ -4,13 +4,14 @@ from pathlib import Path
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser()
+parser.add_argument('--v02-sim', action='store_true', help='Load the accepted v0.2-alpha simulation asset (collisionfix pipeline)')
 parser.add_argument('--steps', type=int, default=0, help='0: run until GUI closes')
 parser.add_argument('--screenshot', action='store_true', help='Capture initial GUI viewport into generated/')
 AppLauncher.add_app_launcher_args(parser)
 parser.set_defaults(device='cpu', rendering_mode='performance')
 args = parser.parse_args()
 project = Path(__file__).resolve().parents[1]
-usd = project / 'assets/mobile_manipulator.usd'
+usd = project / ('assets/mobile_manipulator_v02_collisionfix.usd' if args.v02_sim else 'assets/mobile_manipulator.usd')
 if not usd.is_file():
     raise SystemExit(f'Generate USD first: {usd}')
 launcher = AppLauncher(args, width=640, height=480, window_width=960, window_height=720,

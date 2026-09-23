@@ -1,11 +1,16 @@
 """Validate the expanded model, and change only mesh filenames for Isaac."""
+import argparse
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from ament_index_python.packages import get_package_share_directory
 
 project = Path(__file__).resolve().parents[1]
-path = project / 'generated/mobile_manipulator.urdf'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--v02', action='store_true')
+args = parser.parse_args()
+suffix = '_v02' if args.v02 else ''
+path = project / f'generated/mobile_manipulator{suffix}.urdf'
 tree = ET.parse(path)
 root = tree.getroot()
 links = {e.attrib['name']: e for e in root.findall('link')}
@@ -60,12 +65,12 @@ for mesh in root.findall('.//mesh'):
     assert actual.is_file() and actual.stat().st_size > 0, f'Missing mesh: {uri} -> {actual}'
     meshes.append(dict(uri=uri, resolved=str(actual), scale=mesh.get('scale', '1 1 1')))
     mesh.set('filename', str(actual))
-output = project / 'generated/mobile_manipulator_isaac.urdf'
+output = project / f'generated/mobile_manipulator{suffix}_isaac.urdf'
 tree.write(output, encoding='utf-8', xml_declaration=True)
 report = dict(links=len(links), joints=len(joints), root=sorted(roots),
               visuals=len(root.findall('.//visual')), mesh_references=len(meshes),
               unique_meshes=len({m['resolved'] for m in meshes}), mount=mount,
               gripper_links=gripper, link_names=list(links), joint_details=joint_report, meshes=meshes)
-(project / 'generated/urdf_validation.json').write_text(json.dumps(report, indent=2) + '\n')
+(project / f'generated/urdf_validation{suffix}.json').write_text(json.dumps(report, indent=2) + '\n')
 print(json.dumps({k: v for k, v in report.items() if k not in ('meshes', 'joint_details', 'link_names')}, indent=2))
 print(f'PASS: connected tree, required visuals, all mesh files; Isaac URDF: {output}')

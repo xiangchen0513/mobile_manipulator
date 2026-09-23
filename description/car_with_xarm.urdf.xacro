@@ -4,6 +4,11 @@
      Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
      For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro" name="car_with_xarm">
+    <xacro:arg name="simulation_v02" default="false" />
+    <xacro:property name="simulation_v02" value="$(arg simulation_v02)" />
+    <xacro:if value="${simulation_v02}">
+        <xacro:property name="v02" value="${xacro.load_yaml('simulation_assumptions_v02.yaml')}" />
+    </xacro:if>
     <xacro:arg name="arm_xyz" default="0.051 0 0.046436" />
     <xacro:arg name="arm_rpy" default="0 0 0" />
     
@@ -34,11 +39,20 @@
     </joint>
 
     <link name="base_link">
+        <xacro:unless value="${simulation_v02}">
         <inertial>
             <origin xyz="0.00900484767780804 0.000409161698318949 0.0280903129634715" rpy="0 0 0" />
             <mass value="1.63917314837347" />
             <inertia ixx="0.00454557603053735" ixy="7.2032881589211E-08" ixz="-3.92540639062701E-10" iyy="0.00160806164635089" iyz="6.16047622749092E-08" izz="0.00587474832565588" />
         </inertial>
+        </xacro:unless>
+        <xacro:if value="${simulation_v02}">
+            <inertial>
+                <origin xyz="${v02['base_com_xyz']}" rpy="0 0 0" />
+                <mass value="${v02['base_mass']}" />
+                <inertia ixx="${v02['base_ixx']}" iyy="${v02['base_iyy']}" izz="${v02['base_izz']}" ixy="0" ixz="0" iyz="0" />
+            </inertial>
+        </xacro:if>
         <visual>
             <origin xyz="0 0 0" rpy="0 0 0" />
             <geometry>
@@ -46,12 +60,20 @@
             </geometry>
             <material name="bright_white"/>
         </visual>
+        <xacro:unless value="${simulation_v02}">
         <collision>
             <origin xyz="0 0 0" rpy="0 0 0" />
             <geometry>
                 <mesh filename="package://mycar_description/meshes/base_link.STL" />
             </geometry>
         </collision>
+        </xacro:unless>
+        <xacro:if value="${simulation_v02}">
+            <collision>
+                <origin xyz="${v02['base_box_xyz']}" rpy="0 0 0" />
+                <geometry><box size="${v02['base_box_size']}" /></geometry>
+            </collision>
+        </xacro:if>
     </link>
     
     <link name="front_left_link">
@@ -68,7 +90,7 @@
             <material name="bright_white"/>
         </visual>
         <collision>
-            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <origin xyz="0 0 0" rpy="${v02['wheel_collision_rpy'] if simulation_v02 else '0 0 0'}"/>
             <geometry>
                 <cylinder radius="0.0753" length="0.042"/>
             </geometry>
@@ -96,7 +118,7 @@
             <material name="bright_white"/>
         </visual>
         <collision>
-            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <origin xyz="0 0 0" rpy="${v02['wheel_collision_rpy'] if simulation_v02 else '0 0 0'}"/>
             <geometry>
                 <cylinder radius="0.0753" length="0.042"/>
             </geometry>
@@ -124,7 +146,7 @@
             <material name="bright_white"/>
         </visual>
         <collision>
-            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <origin xyz="0 0 0" rpy="${v02['wheel_collision_rpy'] if simulation_v02 else '0 0 0'}"/>
             <geometry>
                 <cylinder radius="0.0753" length="0.042"/>
             </geometry>
@@ -152,7 +174,7 @@
             <material name="bright_white"/>
         </visual>
         <collision>
-            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <origin xyz="0 0 0" rpy="${v02['wheel_collision_rpy'] if simulation_v02 else '0 0 0'}"/>
             <geometry>
                 <cylinder radius="0.0753" length="0.042"/>
             </geometry>
