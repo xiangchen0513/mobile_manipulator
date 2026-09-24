@@ -1,7 +1,1406 @@
 {
-  "pass_test": false,
-  "protected_assets_and_beta1_unchanged": true,
-  "failure": "Characterization completed, but one or more motion semantics gates failed; no model/friction compensation applied.",
+  "pass_test": true,
+  "tests": {
+    "zero": {
+      "status": "PASS",
+      "steps": 600,
+      "duration_s": 5.0,
+      "dt_s": 0.008333333333333333,
+      "initial_root_xyz": [
+        -5.587935447692871e-09,
+        -1.7462298274040222e-10,
+        0.027956217527389526
+      ],
+      "final_root_xyz": [
+        -0.00812425184994936,
+        -0.001951076090335846,
+        -0.0002643018960952759
+      ],
+      "displacement_world_m": [
+        -0.008124246262013912,
+        -0.0019510758575052023,
+        -0.028220519423484802
+      ],
+      "displacement_initial_body_xy_m": [
+        -0.008124246262013912,
+        -0.0019510758575052023
+      ],
+      "initial_rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "final_rpy_deg": [
+        1.4451267933629767e-05,
+        0.00014285942414505622,
+        -0.07184426200465384
+      ],
+      "yaw_change_rad": -0.0012539189206466712,
+      "xy_displacement_m": 0.00835524220019579,
+      "max_abs_roll_deg": 0.0004560562064490754,
+      "max_abs_pitch_deg": 0.005910471898310311,
+      "max_root_z_deviation_m": 0.02822813391685486,
+      "last_1s_z_range_m": 1.1920928955078125e-07,
+      "last_1s_xy_displacement_m": 0.0016577346250414848,
+      "minimum_wheel_bottom_z_m": -9.913018549356778e-06,
+      "wheel_names": [
+        "front_left_link",
+        "front_right_link",
+        "back_left_link",
+        "back_right_link"
+      ],
+      "wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "last_1s_wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wheel_support": true,
+      "arm_max_deviation_deg": [
+        0.05726616457104683,
+        0.8516471982002258,
+        0.5458987355232239,
+        0.07830949127674103,
+        1.1829766035079956,
+        0.033237751573324203
+      ],
+      "mean_actual_body_planar_velocity": [
+        2.6926048417762015e-06,
+        6.725977513569908e-07,
+        -1.520709915430879e-06
+      ],
+      "mean_actual_world_root_velocity": [
+        2.688485437829513e-06,
+        7.012299647612963e-07,
+        -0.0048160855658352375,
+        -0.00013265603047329932,
+        -0.001659868867136538,
+        -1.5207072010525735e-06
+      ],
+      "mean_target_world": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "last_1s_mean_body_planar_velocity": [
+        2.2056999596141262e-08,
+        -1.7208666735348905e-08,
+        3.4527524116848933e-07
+      ],
+      "post_solver_body_velocity_std": [
+        5.676823925321302e-07,
+        4.056492876499755e-07,
+        6.336348897956092e-07
+      ],
+      "max_preserved_component_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_abs_before_vz_wx_wy": [
+        0.6540000438690186,
+        0.02949565276503563,
+        0.26434341073036194
+      ],
+      "max_abs_after_vz_wx_wy": [
+        0.6540000438690186,
+        0.02949565276503563,
+        0.26434341073036194
+      ],
+      "flags": {
+        "nan_inf": false,
+        "tipped": false,
+        "large_roll_pitch": false,
+        "ground_penetration": false,
+        "persistent_bouncing": false,
+        "flying": false,
+        "arm_hold_failed": false,
+        "nonplanar_velocity_overwritten": false
+      },
+      "physical_pass": true,
+      "velocity_reference": "Root COM world velocity; pose is root link/actor. Samples taken after each physics solve.",
+      "sampling": "root_pose/rpy/arm_q have N+1 samples; other arrays have N pre-write/post-step paired samples.",
+      "name": "zero",
+      "global_start_step": 0,
+      "command_body": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "average_normal_impulse_Ns": 2.3298758263435513,
+      "max_friction_anchor_impulse_Ns": 0.0,
+      "pre_step_wz_mean": 0.0,
+      "post_step_wz_range": [
+        -0.02880576066672802,
+        0.02982337586581707
+      ],
+      "normal_only_support_pass": true,
+      "semantic_pass": true,
+      "max_write_readback_error": 0.0,
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta2_formal/zero.log",
+      "pass": true,
+      "preservation_exact": true,
+      "transform_audit_max_error": 0.0,
+      "pairwise_contact_reconstruction_matches_npz": true,
+      "full_log_review_complete": true
+    },
+    "x_positive": {
+      "status": "PASS",
+      "steps": 240,
+      "duration_s": 2.0,
+      "dt_s": 0.008333333333333333,
+      "initial_root_xyz": [
+        -0.003277124837040901,
+        -0.0007202469278126955,
+        -0.0002643316984176636
+      ],
+      "final_root_xyz": [
+        0.3935084342956543,
+        -0.001809591194614768,
+        -0.0002642422914505005
+      ],
+      "displacement_world_m": [
+        0.39678555727005005,
+        -0.0010893442668020725,
+        8.940696716308594e-08
+      ],
+      "displacement_initial_body_xy_m": [
+        0.3967859618909722,
+        -0.0009303629892171621
+      ],
+      "initial_rpy_deg": [
+        1.28539062204309e-05,
+        0.00014677660356018885,
+        -0.022956862451368302
+      ],
+      "final_rpy_deg": [
+        1.5421258738424993e-05,
+        0.0001449939092131712,
+        -0.055374316889205404
+      ],
+      "yaw_change_rad": -0.0005657913150555049,
+      "xy_displacement_m": 0.3967870771884918,
+      "max_abs_roll_deg": 1.6611163188430506e-05,
+      "max_abs_pitch_deg": 0.00014844772267498115,
+      "max_root_z_deviation_m": 1.1175870895385742e-07,
+      "last_1s_z_range_m": 1.862645149230957e-07,
+      "last_1s_xy_displacement_m": 0.19839321076869965,
+      "minimum_wheel_bottom_z_m": -9.728247819806857e-07,
+      "wheel_names": [
+        "front_left_link",
+        "front_right_link",
+        "back_left_link",
+        "back_right_link"
+      ],
+      "wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "last_1s_wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wheel_support": true,
+      "arm_max_deviation_deg": [
+        0.0016512660076841712,
+        0.1439966857433319,
+        0.04477990046143532,
+        0.0030337197240442038,
+        0.16025327146053314,
+        0.0002564038150012493
+      ],
+      "mean_actual_body_planar_velocity": [
+        0.20000002925234528,
+        4.5070447548612276e-07,
+        3.350787913802833e-07
+      ],
+      "mean_actual_world_root_velocity": [
+        0.20000027120113373,
+        -0.0001364969793939963,
+        -0.0002399360091658309,
+        -9.161564958048984e-05,
+        -0.0013001913903281093,
+        3.3507879493299697e-07
+      ],
+      "mean_target_world": [
+        0.20000046491622925,
+        -0.00013647618470713496,
+        0.0
+      ],
+      "last_1s_mean_body_planar_velocity": [
+        0.20000004135366126,
+        4.546820474380338e-07,
+        3.4864924908598974e-07
+      ],
+      "post_solver_body_velocity_std": [
+        6.535114200630626e-07,
+        4.1951162136837593e-07,
+        7.532636778815102e-07
+      ],
+      "max_preserved_component_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_abs_before_vz_wx_wy": [
+        0.00024109894002322108,
+        9.931175736710429e-05,
+        0.0013125165132805705
+      ],
+      "max_abs_after_vz_wx_wy": [
+        0.00024109894002322108,
+        9.931175736710429e-05,
+        0.0013125165132805705
+      ],
+      "flags": {
+        "nan_inf": false,
+        "tipped": false,
+        "large_roll_pitch": false,
+        "ground_penetration": false,
+        "persistent_bouncing": false,
+        "flying": false,
+        "arm_hold_failed": false,
+        "nonplanar_velocity_overwritten": false
+      },
+      "physical_pass": true,
+      "velocity_reference": "Root COM world velocity; pose is root link/actor. Samples taken after each physics solve.",
+      "sampling": "root_pose/rpy/arm_q have N+1 samples; other arrays have N pre-write/post-step paired samples.",
+      "name": "x_positive",
+      "global_start_step": 240,
+      "command_body": [
+        0.2,
+        0.0,
+        0.0
+      ],
+      "actual_to_command_ratio": [
+        1.0000001462617263
+      ],
+      "velocity_gate_note": "Nominal-model gate: mean component errors <[.005 m/s,.005 m/s,.008 rad/s]; not real-world accuracy.",
+      "average_normal_impulse_Ns": 2.3298759228337955,
+      "max_friction_anchor_impulse_Ns": 0.0,
+      "pre_step_wz_mean": 0.0,
+      "post_step_wz_range": [
+        -1.579359150127857e-06,
+        2.154356479877606e-06
+      ],
+      "normal_only_support_pass": true,
+      "semantic_pass": true,
+      "max_write_readback_error": 0.0,
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta2_formal/x_positive.log",
+      "pass": true,
+      "preservation_exact": true,
+      "transform_audit_max_error": 7.434161120034588e-09,
+      "pairwise_contact_reconstruction_matches_npz": true,
+      "full_log_review_complete": true
+    },
+    "x_negative": {
+      "status": "PASS",
+      "steps": 240,
+      "duration_s": 2.0,
+      "dt_s": 0.008333333333333333,
+      "initial_root_xyz": [
+        -0.003277124837040901,
+        -0.0007202469278126955,
+        -0.0002643316984176636
+      ],
+      "final_root_xyz": [
+        -0.40649014711380005,
+        -0.0012636841274797916,
+        -0.00026419758796691895
+      ],
+      "displacement_world_m": [
+        -0.4032130241394043,
+        -0.0005434371996670961,
+        1.341104507446289e-07
+      ],
+      "displacement_initial_body_xy_m": [
+        -0.4032127740332351,
+        -0.0007049936574977144
+      ],
+      "initial_rpy_deg": [
+        1.28539062204309e-05,
+        0.00014677660356018885,
+        -0.022956862451368302
+      ],
+      "final_rpy_deg": [
+        1.5327347759376066e-05,
+        0.00014609943363490236,
+        -0.055370591635059675
+      ],
+      "yaw_change_rad": -0.0005657262971051884,
+      "xy_displacement_m": 0.40321338176727295,
+      "max_abs_roll_deg": 1.6559314750134456e-05,
+      "max_abs_pitch_deg": 0.0001577054717322872,
+      "max_root_z_deviation_m": 1.564621925354004e-07,
+      "last_1s_z_range_m": 1.9371509552001953e-07,
+      "last_1s_xy_displacement_m": 0.2016066014766693,
+      "minimum_wheel_bottom_z_m": -9.122523225296719e-07,
+      "wheel_names": [
+        "front_left_link",
+        "front_right_link",
+        "back_left_link",
+        "back_right_link"
+      ],
+      "wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "last_1s_wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wheel_support": true,
+      "arm_max_deviation_deg": [
+        0.0016529649728909135,
+        0.14399676024913788,
+        0.04479160159826279,
+        0.0030390708707273006,
+        0.16025333106517792,
+        0.0002615532139316201
+      ],
+      "mean_actual_body_planar_velocity": [
+        -0.1999999724749877,
+        -4.930492653247584e-07,
+        3.3391040273518985e-07
+      ],
+      "mean_actual_world_root_velocity": [
+        -0.2000001072883606,
+        0.00013645431317854673,
+        -0.00023980208788998425,
+        -9.141548798652366e-05,
+        -0.001299942610785365,
+        3.3391026477147534e-07
+      ],
+      "mean_target_world": [
+        -0.20000046491622925,
+        0.000136475995532237,
+        0.0
+      ],
+      "last_1s_mean_body_planar_velocity": [
+        -0.19999996259095518,
+        -4.923491408402757e-07,
+        3.419023504610171e-07
+      ],
+      "post_solver_body_velocity_std": [
+        7.556290894948918e-07,
+        4.6588018376626673e-07,
+        7.118097060444194e-07
+      ],
+      "max_preserved_component_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_abs_before_vz_wx_wy": [
+        0.0002478647802490741,
+        0.000130723332404159,
+        0.0013125193072482944
+      ],
+      "max_abs_after_vz_wx_wy": [
+        0.0002478647802490741,
+        0.000130723332404159,
+        0.0013125193072482944
+      ],
+      "flags": {
+        "nan_inf": false,
+        "tipped": false,
+        "large_roll_pitch": false,
+        "ground_penetration": false,
+        "persistent_bouncing": false,
+        "flying": false,
+        "arm_hold_failed": false,
+        "nonplanar_velocity_overwritten": false
+      },
+      "physical_pass": true,
+      "velocity_reference": "Root COM world velocity; pose is root link/actor. Samples taken after each physics solve.",
+      "sampling": "root_pose/rpy/arm_q have N+1 samples; other arrays have N pre-write/post-step paired samples.",
+      "name": "x_negative",
+      "global_start_step": 240,
+      "command_body": [
+        -0.2,
+        0.0,
+        0.0
+      ],
+      "actual_to_command_ratio": [
+        0.9999998623749384
+      ],
+      "velocity_gate_note": "Nominal-model gate: mean component errors <[.005 m/s,.005 m/s,.008 rad/s]; not real-world accuracy.",
+      "average_normal_impulse_Ns": 2.3298755182466815,
+      "max_friction_anchor_impulse_Ns": 0.0,
+      "pre_step_wz_mean": 0.0,
+      "post_step_wz_range": [
+        -1.5818293377378723e-06,
+        2.438249339320464e-06
+      ],
+      "normal_only_support_pass": true,
+      "semantic_pass": true,
+      "max_write_readback_error": 0.0,
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta2_formal/x_negative.log",
+      "pass": true,
+      "preservation_exact": true,
+      "transform_audit_max_error": 7.431929460732789e-09,
+      "pairwise_contact_reconstruction_matches_npz": true,
+      "full_log_review_complete": true
+    },
+    "y_positive": {
+      "status": "PASS",
+      "steps": 240,
+      "duration_s": 2.0,
+      "dt_s": 0.008333333333333333,
+      "initial_root_xyz": [
+        -0.003277124837040901,
+        -0.0007202469278126955,
+        -0.0002643316984176636
+      ],
+      "final_root_xyz": [
+        -0.006217639893293381,
+        0.39846327900886536,
+        -0.0002642422914505005
+      ],
+      "displacement_world_m": [
+        -0.0029405150562524796,
+        0.3991835117340088,
+        8.940696716308594e-08
+      ],
+      "displacement_initial_body_xy_m": [
+        -0.0031004568055524183,
+        0.3991823015073295
+      ],
+      "initial_rpy_deg": [
+        1.28539062204309e-05,
+        0.00014677660356018885,
+        -0.022956862451368302
+      ],
+      "final_rpy_deg": [
+        1.5394679182687422e-05,
+        0.00014478712294427876,
+        -0.055373566502358806
+      ],
+      "yaw_change_rad": -0.000565778218334368,
+      "xy_displacement_m": 0.3991943299770355,
+      "max_abs_roll_deg": 1.6316957052591112e-05,
+      "max_abs_pitch_deg": 0.00014805068162993082,
+      "max_root_z_deviation_m": 1.1920928955078125e-07,
+      "last_1s_z_range_m": 1.4901161193847656e-07,
+      "last_1s_xy_displacement_m": 0.19959713518619537,
+      "minimum_wheel_bottom_z_m": -9.215772289739022e-07,
+      "wheel_names": [
+        "front_left_link",
+        "front_right_link",
+        "back_left_link",
+        "back_right_link"
+      ],
+      "wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "last_1s_wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wheel_support": true,
+      "arm_max_deviation_deg": [
+        0.0016514883609488606,
+        0.14399665594100952,
+        0.04477989673614502,
+        0.003033984452486038,
+        0.16025333106517792,
+        0.0002620038576424122
+      ],
+      "mean_actual_body_planar_velocity": [
+        -4.6564495266057696e-07,
+        0.1999999815618968,
+        3.350157336730793e-07
+      ],
+      "mean_actual_world_root_velocity": [
+        0.00013648367894347757,
+        0.20000028610229492,
+        -0.00023996226082090288,
+        -9.145296644419432e-05,
+        -0.001300700823776424,
+        3.350156987380615e-07
+      ],
+      "mean_target_world": [
+        0.000136477843625471,
+        0.20000046491622925,
+        0.0
+      ],
+      "last_1s_mean_body_planar_velocity": [
+        -4.5360995090165966e-07,
+        0.19999999615492667,
+        3.4744277973193977e-07
+      ],
+      "post_solver_body_velocity_std": [
+        5.606032296624992e-07,
+        3.754339061569216e-07,
+        7.33248415250707e-07
+      ],
+      "max_preserved_component_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_abs_before_vz_wx_wy": [
+        0.00024087265774141997,
+        9.94800211628899e-05,
+        0.0013126760022714734
+      ],
+      "max_abs_after_vz_wx_wy": [
+        0.00024087265774141997,
+        9.94800211628899e-05,
+        0.0013126760022714734
+      ],
+      "flags": {
+        "nan_inf": false,
+        "tipped": false,
+        "large_roll_pitch": false,
+        "ground_penetration": false,
+        "persistent_bouncing": false,
+        "flying": false,
+        "arm_hold_failed": false,
+        "nonplanar_velocity_overwritten": false
+      },
+      "physical_pass": true,
+      "velocity_reference": "Root COM world velocity; pose is root link/actor. Samples taken after each physics solve.",
+      "sampling": "root_pose/rpy/arm_q have N+1 samples; other arrays have N pre-write/post-step paired samples.",
+      "name": "y_positive",
+      "global_start_step": 240,
+      "command_body": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "actual_to_command_ratio": [
+        0.999999907809484
+      ],
+      "velocity_gate_note": "Nominal-model gate: mean component errors <[.005 m/s,.005 m/s,.008 rad/s]; not real-world accuracy.",
+      "average_normal_impulse_Ns": 2.329875358556037,
+      "max_friction_anchor_impulse_Ns": 0.0,
+      "pre_step_wz_mean": 0.0,
+      "post_step_wz_range": [
+        -1.401518829879933e-06,
+        2.3931822852318874e-06
+      ],
+      "normal_only_support_pass": true,
+      "semantic_pass": true,
+      "max_write_readback_error": 0.0,
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta2_formal/y_positive.log",
+      "pass": true,
+      "preservation_exact": true,
+      "transform_audit_max_error": 7.432817861197094e-09,
+      "pairwise_contact_reconstruction_matches_npz": true,
+      "full_log_review_complete": true
+    },
+    "y_negative": {
+      "status": "PASS",
+      "steps": 240,
+      "duration_s": 2.0,
+      "dt_s": 0.008333333333333333,
+      "initial_root_xyz": [
+        -0.003277124837040901,
+        -0.0007202469278126955,
+        -0.0002643316984176636
+      ],
+      "final_root_xyz": [
+        -0.0067634619772434235,
+        -0.4015360176563263,
+        -0.00026422739028930664
+      ],
+      "displacement_world_m": [
+        -0.0034863371402025223,
+        -0.40081578493118286,
+        1.043081283569336e-07
+      ],
+      "displacement_initial_body_xy_m": [
+        -0.003325740867510217,
+        -0.4008171496385073
+      ],
+      "initial_rpy_deg": [
+        1.28539062204309e-05,
+        0.00014677660356018885,
+        -0.022956862451368302
+      ],
+      "final_rpy_deg": [
+        1.5031460585364186e-05,
+        0.00014416495974531955,
+        -0.05537228584257634
+      ],
+      "yaw_change_rad": -0.0005657558666045661,
+      "xy_displacement_m": 0.4008309543132782,
+      "max_abs_roll_deg": 1.6758131103396268e-05,
+      "max_abs_pitch_deg": 0.00014819817580761813,
+      "max_root_z_deviation_m": 1.1175870895385742e-07,
+      "last_1s_z_range_m": 1.4156103134155273e-07,
+      "last_1s_xy_displacement_m": 0.20041528344154358,
+      "minimum_wheel_bottom_z_m": -9.255492550985789e-07,
+      "wheel_names": [
+        "front_left_link",
+        "front_right_link",
+        "back_left_link",
+        "back_right_link"
+      ],
+      "wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "last_1s_wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wheel_support": true,
+      "arm_max_deviation_deg": [
+        0.0016512911533936858,
+        0.14399667084217072,
+        0.044779907912015915,
+        0.003032480599358678,
+        0.1602533608675003,
+        0.00025965957320295274
+      ],
+      "mean_actual_body_planar_velocity": [
+        4.777331027532704e-07,
+        -0.20000001693763045,
+        3.35332322857577e-07
+      ],
+      "mean_actual_world_root_velocity": [
+        -0.00013646787556353956,
+        -0.20000030100345612,
+        -0.00023994229559320956,
+        -9.141809277934954e-05,
+        -0.0013006296940147877,
+        3.3533220289427845e-07
+      ],
+      "mean_target_world": [
+        -0.00013647413288708776,
+        -0.20000046491622925,
+        0.0
+      ],
+      "last_1s_mean_body_planar_velocity": [
+        4.872239627169594e-07,
+        -0.2000000045678566,
+        3.447316044476641e-07
+      ],
+      "post_solver_body_velocity_std": [
+        5.256234002423965e-07,
+        4.338194749706088e-07,
+        6.109589206067966e-07
+      ],
+      "max_preserved_component_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_abs_before_vz_wx_wy": [
+        0.00024086183111649007,
+        9.978481102734804e-05,
+        0.001312628504820168
+      ],
+      "max_abs_after_vz_wx_wy": [
+        0.00024086183111649007,
+        9.978481102734804e-05,
+        0.001312628504820168
+      ],
+      "flags": {
+        "nan_inf": false,
+        "tipped": false,
+        "large_roll_pitch": false,
+        "ground_penetration": false,
+        "persistent_bouncing": false,
+        "flying": false,
+        "arm_hold_failed": false,
+        "nonplanar_velocity_overwritten": false
+      },
+      "physical_pass": true,
+      "velocity_reference": "Root COM world velocity; pose is root link/actor. Samples taken after each physics solve.",
+      "sampling": "root_pose/rpy/arm_q have N+1 samples; other arrays have N pre-write/post-step paired samples.",
+      "name": "y_negative",
+      "global_start_step": 240,
+      "command_body": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "actual_to_command_ratio": [
+        1.0000000846881523
+      ],
+      "velocity_gate_note": "Nominal-model gate: mean component errors <[.005 m/s,.005 m/s,.008 rad/s]; not real-world accuracy.",
+      "average_normal_impulse_Ns": 2.329875599557549,
+      "max_friction_anchor_impulse_Ns": 0.0,
+      "pre_step_wz_mean": 0.0,
+      "post_step_wz_range": [
+        -1.4277870832302142e-06,
+        2.092283011734253e-06
+      ],
+      "normal_only_support_pass": true,
+      "semantic_pass": true,
+      "max_write_readback_error": 0.0,
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta2_formal/y_negative.log",
+      "pass": true,
+      "preservation_exact": true,
+      "transform_audit_max_error": 7.434864696120869e-09,
+      "pairwise_contact_reconstruction_matches_npz": true,
+      "full_log_review_complete": true
+    },
+    "yaw_positive": {
+      "status": "PASS",
+      "steps": 240,
+      "duration_s": 2.0,
+      "dt_s": 0.008333333333333333,
+      "initial_root_xyz": [
+        -0.003277124837040901,
+        -0.0007202469278126955,
+        -0.0002643316984176636
+      ],
+      "final_root_xyz": [
+        3.0463561415672302e-05,
+        -0.015245430171489716,
+        -0.0002643018960952759
+      ],
+      "displacement_world_m": [
+        0.0033075883984565735,
+        -0.014525183476507664,
+        2.9802322387695312e-08
+      ],
+      "displacement_initial_body_xy_m": [
+        0.0033134079792555035,
+        -0.014523857049792996
+      ],
+      "initial_rpy_deg": [
+        1.28539062204309e-05,
+        0.00014677660356018885,
+        -0.022956862451368302
+      ],
+      "final_rpy_deg": [
+        2.1096543107376752e-05,
+        0.00014272630422980742,
+        45.773369716324424
+      ],
+      "yaw_change_rad": 0.799296684118228,
+      "xy_displacement_m": 0.014897016808390617,
+      "max_abs_roll_deg": 2.2682443037978195e-05,
+      "max_abs_pitch_deg": 0.00014902147493102262,
+      "max_root_z_deviation_m": 1.1175870895385742e-07,
+      "last_1s_z_range_m": 1.564621925354004e-07,
+      "last_1s_xy_displacement_m": 0.007599674630910158,
+      "minimum_wheel_bottom_z_m": -9.560459166557678e-07,
+      "wheel_names": [
+        "front_left_link",
+        "front_right_link",
+        "back_left_link",
+        "back_right_link"
+      ],
+      "wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "last_1s_wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wheel_support": true,
+      "arm_max_deviation_deg": [
+        0.0016729972558096051,
+        0.1442260444164276,
+        0.044760361313819885,
+        0.0030310803558677435,
+        0.16019286215305328,
+        0.0026372496504336596
+      ],
+      "mean_actual_body_planar_velocity": [
+        5.7863107669168535e-05,
+        1.8587160702179696e-05,
+        0.3998533237725496
+      ],
+      "mean_actual_world_root_velocity": [
+        4.4791162508772686e-05,
+        3.860635115415789e-05,
+        -0.0002394979674136266,
+        0.0004270975186955184,
+        -0.0011816525366157293,
+        0.39985373616218567
+      ],
+      "mean_target_world": [
+        0.0,
+        0.0,
+        0.4000009298324585
+      ],
+      "last_1s_mean_body_planar_velocity": [
+        5.777344337547701e-05,
+        1.865030982394877e-05,
+        0.39985361670454345
+      ],
+      "post_solver_body_velocity_std": [
+        6.55887157305317e-07,
+        3.644362764855983e-07,
+        7.15550552244615e-07
+      ],
+      "max_preserved_component_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_abs_before_vz_wx_wy": [
+        0.00024061300791800022,
+        0.0008668814552947879,
+        0.0013084884267300367
+      ],
+      "max_abs_after_vz_wx_wy": [
+        0.00024061300791800022,
+        0.0008700650068931282,
+        0.0013080118224024773
+      ],
+      "flags": {
+        "nan_inf": false,
+        "tipped": false,
+        "large_roll_pitch": false,
+        "ground_penetration": false,
+        "persistent_bouncing": false,
+        "flying": false,
+        "arm_hold_failed": false,
+        "nonplanar_velocity_overwritten": false
+      },
+      "physical_pass": true,
+      "velocity_reference": "Root COM world velocity; pose is root link/actor. Samples taken after each physics solve.",
+      "sampling": "root_pose/rpy/arm_q have N+1 samples; other arrays have N pre-write/post-step paired samples.",
+      "name": "yaw_positive",
+      "global_start_step": 240,
+      "command_body": [
+        0.0,
+        0.0,
+        0.4
+      ],
+      "actual_to_command_ratio": [
+        0.999633309431374
+      ],
+      "velocity_gate_note": "Nominal-model gate: mean component errors <[.005 m/s,.005 m/s,.008 rad/s]; not real-world accuracy.",
+      "average_normal_impulse_Ns": 2.329875398341554,
+      "max_friction_anchor_impulse_Ns": 0.0,
+      "pre_step_wz_mean": 0.40000006556510925,
+      "post_step_wz_range": [
+        0.3997379541397095,
+        0.3999653458595276
+      ],
+      "normal_only_support_pass": true,
+      "semantic_pass": true,
+      "max_write_readback_error": 0.0,
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta2_formal/yaw_positive.log",
+      "pass": true,
+      "preservation_exact": true,
+      "transform_audit_max_error": 0.0,
+      "pairwise_contact_reconstruction_matches_npz": true,
+      "full_log_review_complete": true
+    },
+    "yaw_negative": {
+      "status": "PASS",
+      "steps": 240,
+      "duration_s": 2.0,
+      "dt_s": 0.008333333333333333,
+      "initial_root_xyz": [
+        -0.003277124837040901,
+        -0.0007202469278126955,
+        -0.0002643316984176636
+      ],
+      "final_root_xyz": [
+        -0.0015058442950248718,
+        0.012805682606995106,
+        -0.0002643689513206482
+      ],
+      "displacement_world_m": [
+        0.0017712805420160294,
+        0.013525929301977158,
+        -3.725290298461914e-08
+      ],
+      "displacement_initial_body_xy_m": [
+        0.0017658609275325277,
+        0.013526637920238083
+      ],
+      "initial_rpy_deg": [
+        1.28539062204309e-05,
+        0.00014677660356018885,
+        -0.022956862451368302
+      ],
+      "final_rpy_deg": [
+        1.2061740284744245e-05,
+        0.00014403782193181562,
+        -45.867160982823826
+      ],
+      "yaw_change_rad": -0.8001323048568502,
+      "xy_displacement_m": 0.013641415163874626,
+      "max_abs_roll_deg": 1.733142102564785e-05,
+      "max_abs_pitch_deg": 0.000149713426064358,
+      "max_root_z_deviation_m": 1.4901161193847656e-07,
+      "last_1s_z_range_m": 1.6391277313232422e-07,
+      "last_1s_xy_displacement_m": 0.006959682796150446,
+      "minimum_wheel_bottom_z_m": -9.509063843421428e-07,
+      "wheel_names": [
+        "front_left_link",
+        "front_right_link",
+        "back_left_link",
+        "back_right_link"
+      ],
+      "wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "last_1s_wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wheel_support": true,
+      "arm_max_deviation_deg": [
+        0.0016810869565233588,
+        0.14430919289588928,
+        0.044760361313819885,
+        0.0032423194497823715,
+        0.16019286215305328,
+        0.004095450975000858
+      ],
+      "mean_actual_body_planar_velocity": [
+        6.215663125251293e-05,
+        -5.5159494415048495e-06,
+        -0.3998475605001052
+      ],
+      "mean_actual_world_root_velocity": [
+        5.362437877920456e-05,
+        -2.8590240617631935e-05,
+        -0.00023976185184437782,
+        -0.0005493930075317621,
+        -0.0011350252898409963,
+        -0.39984819293022156
+      ],
+      "mean_target_world": [
+        0.0,
+        0.0,
+        -0.4000009298324585
+      ],
+      "last_1s_mean_body_planar_velocity": [
+        6.203842408689695e-05,
+        -5.43993800877726e-06,
+        -0.3998472283283869
+      ],
+      "post_solver_body_velocity_std": [
+        7.478668315546836e-07,
+        3.0682883095267685e-07,
+        7.519791267121951e-07
+      ],
+      "max_preserved_component_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_abs_before_vz_wx_wy": [
+        0.00024164524802472442,
+        0.0009721624664962292,
+        0.0013084884267300367
+      ],
+      "max_abs_after_vz_wx_wy": [
+        0.00024164524802472442,
+        0.0009745215065777302,
+        0.0013003094354644418
+      ],
+      "flags": {
+        "nan_inf": false,
+        "tipped": false,
+        "large_roll_pitch": false,
+        "ground_penetration": false,
+        "persistent_bouncing": false,
+        "flying": false,
+        "arm_hold_failed": false,
+        "nonplanar_velocity_overwritten": false
+      },
+      "physical_pass": true,
+      "velocity_reference": "Root COM world velocity; pose is root link/actor. Samples taken after each physics solve.",
+      "sampling": "root_pose/rpy/arm_q have N+1 samples; other arrays have N pre-write/post-step paired samples.",
+      "name": "yaw_negative",
+      "global_start_step": 240,
+      "command_body": [
+        0.0,
+        0.0,
+        -0.4
+      ],
+      "actual_to_command_ratio": [
+        0.999618901250263
+      ],
+      "velocity_gate_note": "Nominal-model gate: mean component errors <[.005 m/s,.005 m/s,.008 rad/s]; not real-world accuracy.",
+      "average_normal_impulse_Ns": 2.329875907577778,
+      "max_friction_anchor_impulse_Ns": 0.0,
+      "pre_step_wz_mean": -0.40000006556510925,
+      "post_step_wz_range": [
+        -0.400005042552948,
+        -0.3997816741466522
+      ],
+      "normal_only_support_pass": true,
+      "semantic_pass": true,
+      "max_write_readback_error": 0.0,
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta2_formal/yaw_negative.log",
+      "pass": true,
+      "preservation_exact": true,
+      "transform_audit_max_error": 0.0,
+      "pairwise_contact_reconstruction_matches_npz": true,
+      "full_log_review_complete": true
+    },
+    "body_forward_90": {
+      "status": "PASS",
+      "steps": 240,
+      "duration_s": 2.0,
+      "dt_s": 0.008333333333333333,
+      "initial_root_xyz": [
+        0.012584601528942585,
+        -0.02451518550515175,
+        -0.0002643093466758728
+      ],
+      "final_root_xyz": [
+        0.014672825112938881,
+        0.3722677230834961,
+        -0.0002643316984176636
+      ],
+      "displacement_world_m": [
+        0.002088223583996296,
+        0.39678290486335754,
+        -2.2351741790771484e-08
+      ],
+      "displacement_initial_body_xy_m": [
+        0.39678729582454864,
+        -0.0009360244564876289
+      ],
+      "initial_rpy_deg": [
+        2.2486040443634852e-05,
+        0.00013953913044510743,
+        89.8336225308891
+      ],
+      "final_rpy_deg": [
+        2.2662282471921576e-05,
+        0.00013916077414103317,
+        89.79866534208715
+      ],
+      "yaw_change_rad": -0.0006101180418354168,
+      "xy_displacement_m": 0.3967883884906769,
+      "max_abs_roll_deg": 2.4321191201930685e-05,
+      "max_abs_pitch_deg": 0.00015077523615376957,
+      "max_root_z_deviation_m": 1.1920928955078125e-07,
+      "last_1s_z_range_m": 2.0116567611694336e-07,
+      "last_1s_xy_displacement_m": 0.1983945071697235,
+      "minimum_wheel_bottom_z_m": -9.814924773615674e-07,
+      "wheel_names": [
+        "front_left_link",
+        "front_right_link",
+        "back_left_link",
+        "back_right_link"
+      ],
+      "wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "last_1s_wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wheel_support": true,
+      "arm_max_deviation_deg": [
+        0.0016550644068047404,
+        0.14398589730262756,
+        0.04479476436972618,
+        0.0030437586829066277,
+        0.1602381020784378,
+        0.00027513911481946707
+      ],
+      "mean_actual_body_planar_velocity": [
+        0.20000003891014956,
+        5.122044801453861e-07,
+        3.4599515987091913e-07
+      ],
+      "mean_actual_world_root_velocity": [
+        0.0006415321840904653,
+        0.19999898970127106,
+        -0.00023962807608768344,
+        0.0012966177891939878,
+        -9.615048475097865e-05,
+        3.459951471995737e-07
+      ],
+      "mean_target_world": [
+        0.0006415040697902441,
+        0.19999879598617554,
+        0.0
+      ],
+      "last_1s_mean_body_planar_velocity": [
+        0.20000002539347816,
+        5.165344242683385e-07,
+        3.6027359039773426e-07
+      ],
+      "post_solver_body_velocity_std": [
+        1.4114916001127072e-06,
+        5.638178262945673e-07,
+        1.0220841556567918e-06
+      ],
+      "max_preserved_component_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_abs_before_vz_wx_wy": [
+        0.0002478706883266568,
+        0.0013106794795021415,
+        0.00013388521620072424
+      ],
+      "max_abs_after_vz_wx_wy": [
+        0.0002478706883266568,
+        0.0013106794795021415,
+        0.00013388521620072424
+      ],
+      "flags": {
+        "nan_inf": false,
+        "tipped": false,
+        "large_roll_pitch": false,
+        "ground_penetration": false,
+        "persistent_bouncing": false,
+        "flying": false,
+        "arm_hold_failed": false,
+        "nonplanar_velocity_overwritten": false
+      },
+      "physical_pass": true,
+      "velocity_reference": "Root COM world velocity; pose is root link/actor. Samples taken after each physics solve.",
+      "sampling": "root_pose/rpy/arm_q have N+1 samples; other arrays have N pre-write/post-step paired samples.",
+      "name": "body_forward_90",
+      "global_start_step": 831,
+      "command_body": [
+        0.2,
+        0.0,
+        0.0
+      ],
+      "actual_to_command_ratio": [
+        1.0000001945507477
+      ],
+      "velocity_gate_note": "Nominal-model gate: mean component errors <[.005 m/s,.005 m/s,.008 rad/s]; not real-world accuracy.",
+      "average_normal_impulse_Ns": 2.3298756427837457,
+      "max_friction_anchor_impulse_Ns": 0.0,
+      "pre_step_wz_mean": 0.0,
+      "post_step_wz_range": [
+        -2.0398608739924384e-06,
+        3.6711182929138886e-06
+      ],
+      "normal_only_support_pass": true,
+      "semantic_pass": true,
+      "max_write_readback_error": 0.0,
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta2_formal/body_forward_90.log",
+      "pass": true,
+      "preservation_exact": true,
+      "transform_audit_max_error": 1.1067335840798335e-07,
+      "pairwise_contact_reconstruction_matches_npz": true,
+      "full_log_review_complete": true
+    },
+    "combined": {
+      "status": "PASS",
+      "steps": 360,
+      "duration_s": 3.0,
+      "dt_s": 0.008333333333333333,
+      "initial_root_xyz": [
+        -0.003277124837040901,
+        -0.0007202469278126955,
+        -0.0002643316984176636
+      ],
+      "final_root_xyz": [
+        0.3005348742008209,
+        0.41755229234695435,
+        -0.00026438385248184204
+      ],
+      "displacement_world_m": [
+        0.3038119971752167,
+        0.4182725250720978,
+        -5.21540641784668e-08
+      ],
+      "displacement_initial_body_xy_m": [
+        0.30364438235418867,
+        0.41839422070880206
+      ],
+      "initial_rpy_deg": [
+        1.28539062204309e-05,
+        0.00014677660356018885,
+        -0.022956862451368302
+      ],
+      "final_rpy_deg": [
+        2.11262113596121e-05,
+        0.0001466074333044031,
+        42.89022614075498
+      ],
+      "yaw_change_rad": 0.7489763359168192,
+      "xy_displacement_m": 0.5169658064842224,
+      "max_abs_roll_deg": 2.266748723338007e-05,
+      "max_abs_pitch_deg": 0.0001618283512314441,
+      "max_root_z_deviation_m": 1.6391277313232422e-07,
+      "last_1s_z_range_m": 3.0547380447387695e-07,
+      "last_1s_xy_displacement_m": 0.1759587973356247,
+      "minimum_wheel_bottom_z_m": -1.0530403089098472e-06,
+      "wheel_names": [
+        "front_left_link",
+        "front_right_link",
+        "back_left_link",
+        "back_right_link"
+      ],
+      "wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "last_1s_wheel_contact_fraction": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wheel_support": true,
+      "arm_max_deviation_deg": [
+        0.0016832302790135145,
+        0.14408047497272491,
+        0.044760361313819885,
+        0.0030310803558677435,
+        0.16019286215305328,
+        0.0012887973571196198
+      ],
+      "mean_actual_body_planar_velocity": [
+        0.15022979960372712,
+        0.09969761963584287,
+        0.249911646793286
+      ],
+      "mean_actual_world_root_velocity": [
+        0.10085786134004593,
+        0.14437717199325562,
+        -0.00023982420680113137,
+        0.0003868802450597286,
+        -0.0012025341857224703,
+        0.2499115765094757
+      ],
+      "mean_target_world": [
+        0.10084139555692673,
+        0.14436030387878418,
+        0.25
+      ],
+      "last_1s_mean_body_planar_velocity": [
+        0.1502297708571619,
+        0.09969764288047657,
+        0.24991174067060154
+      ],
+      "post_solver_body_velocity_std": [
+        1.1046935276636093e-06,
+        1.2722633041413848e-06,
+        5.970754155748587e-06
+      ],
+      "max_preserved_component_error": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_abs_before_vz_wx_wy": [
+        0.0002475090732332319,
+        0.0008150527137331665,
+        0.0013084884267300367
+      ],
+      "max_abs_after_vz_wx_wy": [
+        0.0002475090732332319,
+        0.0008214886183850467,
+        0.0013015748700127006
+      ],
+      "flags": {
+        "nan_inf": false,
+        "tipped": false,
+        "large_roll_pitch": false,
+        "ground_penetration": false,
+        "persistent_bouncing": false,
+        "flying": false,
+        "arm_hold_failed": false,
+        "nonplanar_velocity_overwritten": false
+      },
+      "physical_pass": true,
+      "velocity_reference": "Root COM world velocity; pose is root link/actor. Samples taken after each physics solve.",
+      "sampling": "root_pose/rpy/arm_q have N+1 samples; other arrays have N pre-write/post-step paired samples.",
+      "name": "combined",
+      "global_start_step": 240,
+      "command_body": [
+        0.15,
+        0.1,
+        0.25
+      ],
+      "actual_to_command_ratio": [
+        1.0015319973581809,
+        0.9969761963584286,
+        0.999646587173144
+      ],
+      "velocity_gate_note": "Nominal-model gate: mean component errors <[.005 m/s,.005 m/s,.008 rad/s]; not real-world accuracy.",
+      "average_normal_impulse_Ns": 2.329875731577178,
+      "max_friction_anchor_impulse_Ns": 0.0,
+      "pre_step_wz_mean": 0.25,
+      "post_step_wz_range": [
+        0.24986322224140167,
+        0.24995747208595276
+      ],
+      "normal_only_support_pass": true,
+      "semantic_pass": true,
+      "max_write_readback_error": 0.0,
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta2_formal/combined.log",
+      "pass": true,
+      "preservation_exact": true,
+      "transform_audit_max_error": 4.6609116427509534e-08,
+      "pairwise_contact_reconstruction_matches_npz": true,
+      "full_log_review_complete": true
+    },
+    "clamp": {
+      "status": "PASS",
+      "command": [
+        1.0,
+        -1.0,
+        2.0
+      ],
+      "clamped_body_target": [
+        0.30000001192092896,
+        -0.30000001192092896,
+        0.6000000238418579
+      ],
+      "full_world_target": [
+        0.30000001192092896,
+        -0.30000001192092896,
+        -0.16350001096725464,
+        8.17829082233601e-10,
+        -1.2333877918990765e-08,
+        0.6000000238418579
+      ],
+      "pass_test": true,
+      "physical_write": false,
+      "note": "Software safety configuration only, not real speed limits"
+    }
+  },
   "phases": {
     "zero": true,
     "x_positive_settle": true,
@@ -17,710 +1416,42 @@
     "y_negative": true,
     "y_negative_stop": true,
     "yaw_positive_settle": true,
-    "yaw_positive": false,
+    "yaw_positive": true,
     "yaw_positive_stop": true,
     "yaw_negative_settle": true,
-    "yaw_negative": false,
+    "yaw_negative": true,
     "yaw_negative_stop": true,
-    "body_transform_settle": true,
+    "body_forward_90_settle": true,
+    "body_turn_90": true,
+    "body_turn_stop": true,
     "body_forward_90": true,
+    "body_forward_90_stop": true,
     "combined_settle": true,
     "combined": true,
-    "combined_stop": true
+    "combined_stop": true,
+    "clamp_settle": true
   },
-  "full_log_review_pending": false,
-  "model": "Nominal ideal planar velocity controller; not real-base identification",
-  "tests": {
-    "zero": {
-      "status": "PASS",
-      "steps": 600,
-      "command_body": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "mean_target_world": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "mean_actual_body_planar_velocity": [
-        0.000274631593223784,
-        9.285939848234067e-05,
-        0.00032411878881351595
-      ],
-      "displacement_world_m": [
-        1.2561678886413574e-05,
-        -1.908355625346303e-05,
-        -0.028218165040016174
-      ],
-      "yaw_change_rad": 1.7270215335768608e-06,
-      "max_abs_roll_deg": 0.0032307528438793786,
-      "max_abs_pitch_deg": 0.08805372989766258,
-      "max_root_z_deviation_m": 0.028219133615493774,
-      "wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "last_1s_wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "arm_max_deviation_deg": [
-        0.09589619934558868,
-        0.8370121121406555,
-        0.4842374324798584,
-        0.11179005354642868,
-        1.171594262123108,
-        0.024390071630477905
-      ],
-      "minimum_wheel_bottom_z_m": -9.690749521895636e-06,
-      "post_solver_body_velocity_std": [
-        6.421405368777897e-06,
-        1.3357716380048231e-05,
-        3.207889486731835e-05
-      ],
-      "flags": {
-        "nan_inf": false,
-        "tipped": false,
-        "large_roll_pitch": false,
-        "ground_penetration": false,
-        "persistent_bouncing": false,
-        "flying": false,
-        "arm_hold_failed": false,
-        "nonplanar_velocity_overwritten": false
-      },
-      "preservation_exact": true,
-      "transform_audit_max_error": 0.0,
-      "max_abs_before_vz_wx_wy": [
-        0.6540000438690186,
-        0.07709948718547821,
-        0.21134130656719208
-      ],
-      "wheel_contact_lost_count": 0,
-      "arm_ground_contact_count": 0
-    },
-    "x_positive": {
-      "status": "PASS",
-      "steps": 240,
-      "command_body": [
-        0.2,
-        0.0,
-        0.0
-      ],
-      "mean_target_world": [
-        0.19995468854904175,
-        0.0038664049934595823,
-        0.0
-      ],
-      "mean_actual_body_planar_velocity": [
-        0.15642999070044183,
-        -0.00160523589276253,
-        0.01771611566955471
-      ],
-      "displacement_world_m": [
-        0.32658836245536804,
-        0.004593691788613796,
-        8.381903171539307e-05
-      ],
-      "yaw_change_rad": 0.034560450464603744,
-      "max_abs_roll_deg": 0.0017064694659206798,
-      "max_abs_pitch_deg": 0.27084913183448195,
-      "max_root_z_deviation_m": 0.000878460705280304,
-      "wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "last_1s_wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "arm_max_deviation_deg": [
-        0.047140564769506454,
-        0.22832442820072174,
-        0.05047263205051422,
-        0.051616113632917404,
-        0.16025984287261963,
-        0.03256886824965477
-      ],
-      "minimum_wheel_bottom_z_m": -1.2928549092405817e-08,
-      "post_solver_body_velocity_std": [
-        0.0011888146781863821,
-        0.000981546774131863,
-        0.009482884253353762
-      ],
-      "flags": {
-        "nan_inf": false,
-        "tipped": false,
-        "large_roll_pitch": false,
-        "ground_penetration": false,
-        "persistent_bouncing": false,
-        "flying": false,
-        "arm_hold_failed": false,
-        "nonplanar_velocity_overwritten": false
-      },
-      "preservation_exact": true,
-      "transform_audit_max_error": 7.425576820097035e-09,
-      "max_abs_before_vz_wx_wy": [
-        0.026894250884652138,
-        0.006615267135202885,
-        0.16187182068824768
-      ],
-      "wheel_contact_lost_count": 0,
-      "arm_ground_contact_count": 0
-    },
-    "x_negative": {
-      "status": "PASS",
-      "steps": 240,
-      "command_body": [
-        -0.2,
-        0.0,
-        0.0
-      ],
-      "mean_target_world": [
-        -0.1999882012605667,
-        -0.001802891492843628,
-        0.0
-      ],
-      "mean_actual_body_planar_velocity": [
-        -0.14998746765048535,
-        -4.261608530228198e-05,
-        0.016825452460731565
-      ],
-      "displacement_world_m": [
-        -0.2966543734073639,
-        -0.004736574832350016,
-        2.60770320892334e-07
-      ],
-      "yaw_change_rad": 0.021237236869889233,
-      "max_abs_roll_deg": 0.0010241056176094991,
-      "max_abs_pitch_deg": 0.00019545526429946898,
-      "max_root_z_deviation_m": 4.9173831939697266e-06,
-      "wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "last_1s_wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "arm_max_deviation_deg": [
-        0.037072472274303436,
-        0.1635853499174118,
-        0.1427980363368988,
-        0.10667493939399719,
-        0.34458470344543457,
-        0.03881336376070976
-      ],
-      "minimum_wheel_bottom_z_m": 1.31447772504234e-06,
-      "post_solver_body_velocity_std": [
-        0.0006915583554748234,
-        0.00028736874141570284,
-        0.010318380193243049
-      ],
-      "flags": {
-        "nan_inf": false,
-        "tipped": false,
-        "large_roll_pitch": false,
-        "ground_penetration": false,
-        "persistent_bouncing": false,
-        "flying": false,
-        "arm_hold_failed": false,
-        "nonplanar_velocity_overwritten": false
-      },
-      "preservation_exact": true,
-      "transform_audit_max_error": 7.417030850609407e-09,
-      "max_abs_before_vz_wx_wy": [
-        0.00267524691298604,
-        0.0020236996933817863,
-        0.012527983635663986
-      ],
-      "wheel_contact_lost_count": 0,
-      "arm_ground_contact_count": 0
-    },
-    "y_positive": {
-      "status": "PASS",
-      "steps": 240,
-      "command_body": [
-        0.0,
-        0.2,
-        0.0
-      ],
-      "mean_target_world": [
-        -0.005360417068004608,
-        0.1999046802520752,
-        0.0
-      ],
-      "mean_actual_body_planar_velocity": [
-        0.0008339119999603017,
-        0.1472655714079102,
-        0.02337181793094108
-      ],
-      "displacement_world_m": [
-        -0.007746625691652298,
-        0.29231834411621094,
-        8.940696716308594e-08
-      ],
-      "yaw_change_rad": 0.053281891384190865,
-      "max_abs_roll_deg": 0.002061945700369547,
-      "max_abs_pitch_deg": 0.00036201923282061955,
-      "max_root_z_deviation_m": 8.657574653625488e-06,
-      "wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "last_1s_wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "arm_max_deviation_deg": [
-        0.2541666328907013,
-        0.14895527064800262,
-        0.04734044894576073,
-        0.49525347352027893,
-        0.17570142447948456,
-        0.19350938498973846
-      ],
-      "minimum_wheel_bottom_z_m": 2.719080843677224e-07,
-      "post_solver_body_velocity_std": [
-        9.059267589360115e-05,
-        8.888287009905176e-05,
-        0.0012576741671917995
-      ],
-      "flags": {
-        "nan_inf": false,
-        "tipped": false,
-        "large_roll_pitch": false,
-        "ground_penetration": false,
-        "persistent_bouncing": false,
-        "flying": false,
-        "arm_hold_failed": false,
-        "nonplanar_velocity_overwritten": false
-      },
-      "preservation_exact": true,
-      "transform_audit_max_error": 7.472576502021155e-09,
-      "max_abs_before_vz_wx_wy": [
-        0.0018033739179372787,
-        0.008690597489476204,
-        0.0025934353470802307
-      ],
-      "wheel_contact_lost_count": 0,
-      "arm_ground_contact_count": 0
-    },
-    "y_negative": {
-      "status": "PASS",
-      "steps": 240,
-      "command_body": [
-        0.0,
-        -0.2,
-        0.0
-      ],
-      "mean_target_world": [
-        -0.0038862167857587337,
-        -0.19994916021823883,
-        0.0
-      ],
-      "mean_actual_body_planar_velocity": [
-        0.0007620030653672026,
-        -0.1473683246798517,
-        -0.024383071804186328
-      ],
-      "displacement_world_m": [
-        -0.008918797597289085,
-        -0.2906655967235565,
-        4.842877388000488e-07
-      ],
-      "yaw_change_rad": -0.03944102288843773,
-      "max_abs_roll_deg": 0.0019421597220393408,
-      "max_abs_pitch_deg": 0.00031495729579785863,
-      "max_root_z_deviation_m": 8.367002010345459e-06,
-      "wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "last_1s_wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "arm_max_deviation_deg": [
-        0.2519073188304901,
-        0.1490744799375534,
-        0.0482654869556427,
-        0.49013206362724304,
-        0.17039161920547485,
-        0.1944340318441391
-      ],
-      "minimum_wheel_bottom_z_m": 6.749634169911367e-07,
-      "post_solver_body_velocity_std": [
-        1.7243207194255037e-05,
-        2.2999545276475696e-05,
-        0.00017508227657396725
-      ],
-      "flags": {
-        "nan_inf": false,
-        "tipped": false,
-        "large_roll_pitch": false,
-        "ground_penetration": false,
-        "persistent_bouncing": false,
-        "flying": false,
-        "arm_hold_failed": false,
-        "nonplanar_velocity_overwritten": false
-      },
-      "preservation_exact": true,
-      "transform_audit_max_error": 7.438416049776464e-09,
-      "max_abs_before_vz_wx_wy": [
-        0.0021848916076123714,
-        0.009814033284783363,
-        0.003196562407538295
-      ],
-      "wheel_contact_lost_count": 0,
-      "arm_ground_contact_count": 0
-    },
-    "yaw_positive": {
-      "status": "FAIL",
-      "steps": 240,
-      "command_body": [
-        0.0,
-        0.0,
-        0.4
-      ],
-      "mean_target_world": [
-        0.0,
-        0.0,
-        0.4000009298324585
-      ],
-      "mean_actual_body_planar_velocity": [
-        0.0004348084945108194,
-        -0.00019518140281313194,
-        -0.0030418856333805405
-      ],
-      "displacement_world_m": [
-        -1.845136284828186e-05,
-        6.614107405766845e-05,
-        -3.725290298461914e-08
-      ],
-      "yaw_change_rad": 0.000651019018806488,
-      "max_abs_roll_deg": 7.49433176236433e-05,
-      "max_abs_pitch_deg": 0.00018104811816972857,
-      "max_root_z_deviation_m": 2.0116567611694336e-07,
-      "wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "last_1s_wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "arm_max_deviation_deg": [
-        0.5093479752540588,
-        0.14437343180179596,
-        0.05195533484220505,
-        0.990960955619812,
-        0.18525393307209015,
-        0.2228812277317047
-      ],
-      "minimum_wheel_bottom_z_m": 1.2263864702377614e-06,
-      "post_solver_body_velocity_std": [
-        9.923594760275694e-05,
-        3.9625591397561796e-05,
-        0.00041054801039284685
-      ],
-      "flags": {
-        "nan_inf": false,
-        "tipped": false,
-        "large_roll_pitch": false,
-        "ground_penetration": false,
-        "persistent_bouncing": false,
-        "flying": false,
-        "arm_hold_failed": false,
-        "nonplanar_velocity_overwritten": false
-      },
-      "preservation_exact": true,
-      "transform_audit_max_error": 0.0,
-      "max_abs_before_vz_wx_wy": [
-        0.0003118995518889278,
-        0.0034665113780647516,
-        0.0046000429429113865
-      ],
-      "wheel_contact_lost_count": 0,
-      "arm_ground_contact_count": 0
-    },
-    "yaw_negative": {
-      "status": "FAIL",
-      "steps": 240,
-      "command_body": [
-        0.0,
-        0.0,
-        -0.4
-      ],
-      "mean_target_world": [
-        0.0,
-        0.0,
-        -0.4000009298324585
-      ],
-      "mean_actual_body_planar_velocity": [
-        0.0001003878566374653,
-        0.0002282280570588717,
-        0.003399651207534286
-      ],
-      "displacement_world_m": [
-        -4.0257349610328674e-05,
-        -8.815544424578547e-05,
-        4.470348358154297e-07
-      ],
-      "yaw_change_rad": -0.0005092114158711883,
-      "max_abs_roll_deg": 0.00029991772946097965,
-      "max_abs_pitch_deg": 0.0003839386644704164,
-      "max_root_z_deviation_m": 7.227063179016113e-07,
-      "wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "last_1s_wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "arm_max_deviation_deg": [
-        0.5036470890045166,
-        0.17847083508968353,
-        0.0641724243760109,
-        0.9890152812004089,
-        0.2018127292394638,
-        0.23373328149318695
-      ],
-      "minimum_wheel_bottom_z_m": 1.373093228840272e-07,
-      "post_solver_body_velocity_std": [
-        5.2327395797895945e-05,
-        5.878922591622057e-05,
-        0.00020752859690265652
-      ],
-      "flags": {
-        "nan_inf": false,
-        "tipped": false,
-        "large_roll_pitch": false,
-        "ground_penetration": false,
-        "persistent_bouncing": false,
-        "flying": false,
-        "arm_hold_failed": false,
-        "nonplanar_velocity_overwritten": false
-      },
-      "preservation_exact": true,
-      "transform_audit_max_error": 0.0,
-      "max_abs_before_vz_wx_wy": [
-        0.0006632659933529794,
-        0.0022387097124010324,
-        0.004066633991897106
-      ],
-      "wheel_contact_lost_count": 0,
-      "arm_ground_contact_count": 0
-    },
-    "body_forward_90": {
-      "status": "PASS",
-      "steps": 240,
-      "command_body": [
-        0.2,
-        0.0,
-        0.0
-      ],
-      "mean_target_world": [
-        -0.0011924841674044728,
-        0.19999198615550995,
-        0.0
-      ],
-      "mean_actual_body_planar_velocity": [
-        0.1569233859342383,
-        -0.0008102660834380295,
-        0.004774462186226932
-      ],
-      "displacement_world_m": [
-        -0.001325356774032116,
-        0.3255607485771179,
-        0.003275752067565918
-      ],
-      "yaw_change_rad": 0.020056264899782406,
-      "max_abs_roll_deg": 0.0003421467543271324,
-      "max_abs_pitch_deg": 1.0152257911572515,
-      "max_root_z_deviation_m": 0.003305986523628235,
-      "wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "last_1s_wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "arm_max_deviation_deg": [
-        0.04534872993826866,
-        0.22609776258468628,
-        0.0524253323674202,
-        0.09004902094602585,
-        0.16043445467948914,
-        0.031105846166610718
-      ],
-      "minimum_wheel_bottom_z_m": -1.4997168787389548e-06,
-      "post_solver_body_velocity_std": [
-        0.0041063552896976165,
-        0.0009088186970125885,
-        0.011394358024438103
-      ],
-      "flags": {
-        "nan_inf": false,
-        "tipped": false,
-        "large_roll_pitch": false,
-        "ground_penetration": false,
-        "persistent_bouncing": false,
-        "flying": false,
-        "arm_hold_failed": false,
-        "nonplanar_velocity_overwritten": false
-      },
-      "preservation_exact": true,
-      "transform_audit_max_error": 9.592998576788369e-08,
-      "max_abs_before_vz_wx_wy": [
-        0.03716859593987465,
-        0.22129561007022858,
-        0.01042909361422062
-      ],
-      "wheel_contact_lost_count": 10,
-      "arm_ground_contact_count": 0
-    },
-    "combined": {
-      "status": "PASS",
-      "steps": 360,
-      "command_body": [
-        0.15,
-        0.1,
-        0.25
-      ],
-      "mean_target_world": [
-        0.11521346122026443,
-        0.13561201095581055,
-        0.25
-      ],
-      "mean_actual_body_planar_velocity": [
-        0.10992787705267462,
-        0.06975441614865877,
-        0.1954073973827892
-      ],
-      "displacement_world_m": [
-        0.2468334436416626,
-        0.27547141909599304,
-        4.917383193969727e-07
-      ],
-      "yaw_change_rad": 0.5587322288067995,
-      "max_abs_roll_deg": 0.00038406554995938554,
-      "max_abs_pitch_deg": 0.003637060140247964,
-      "max_root_z_deviation_m": 1.0006129741668701e-05,
-      "wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "last_1s_wheel_contact_fraction": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "arm_max_deviation_deg": [
-        0.19749468564987183,
-        0.22241520881652832,
-        0.04455084353685379,
-        0.46108001470565796,
-        0.16064228117465973,
-        0.14950351417064667
-      ],
-      "minimum_wheel_bottom_z_m": -8.578212498666637e-07,
-      "post_solver_body_velocity_std": [
-        0.00024223898489829924,
-        0.00021307219171015835,
-        0.0043217373792909415
-      ],
-      "flags": {
-        "nan_inf": false,
-        "tipped": false,
-        "large_roll_pitch": false,
-        "ground_penetration": false,
-        "persistent_bouncing": false,
-        "flying": false,
-        "arm_hold_failed": false,
-        "nonplanar_velocity_overwritten": false
-      },
-      "preservation_exact": true,
-      "transform_audit_max_error": 4.627632424480943e-08,
-      "max_abs_before_vz_wx_wy": [
-        0.007005682215094566,
-        0.0021516603883355856,
-        0.04150927811861038
-      ],
-      "wheel_contact_lost_count": 0,
-      "arm_ground_contact_count": 0
-    }
-  },
-  "clamp": {
-    "command": [
-      1.0,
-      -1.0,
-      2.0
-    ],
-    "clamped_body_target": [
-      0.30000001192092896,
-      -0.30000001192092896,
-      0.6000000238418579
-    ],
-    "full_world_target": [
-      0.30000001192092896,
-      -0.30000001192092896,
-      -0.16350001096725464,
-      8.17829082233601e-10,
-      -1.2333877918990765e-08,
-      0.6000000238418579
-    ],
-    "pass_test": true,
-    "physical_write": false,
-    "note": "Software safety configuration only, not real speed limits"
+  "trial_gates": {
+    "zero": true,
+    "x_positive": true,
+    "x_negative": true,
+    "y_positive": true,
+    "y_negative": true,
+    "yaw_positive": true,
+    "yaw_negative": true,
+    "body_forward_90": true,
+    "combined": true,
+    "clamp": true
   },
   "maxima": {
-    "roll_deg": 0.0032307528438793786,
-    "pitch_deg": 1.0152257911572515,
-    "z_deviation_m": 0.028219133615493774,
-    "motion_z_deviation_m": 0.003305986523628235,
-    "arm_deviation_deg": 1.171594262123108
+    "roll_deg": 0.0004560562064490754,
+    "pitch_deg": 0.005910471898310311,
+    "z_deviation_m": 0.03027188777923584,
+    "motion_z_deviation_m": 2.384185791015625e-07,
+    "arm_deviation_deg": 1.1829768419265747
   },
   "logs": {
-    "generated/beta2_base_control.log": {
+    "zero": {
       "physx_errors": [],
       "other_errors": [
         {
@@ -729,13 +1460,10 @@
           "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
         }
       ],
-      "physx_warnings": {
-        "PxShape material/face-index warning (includes lines truncated by console interleaving)": 39357,
-        "PhysX war": 1
-      },
+      "physx_warnings": {},
       "invalid_physics_messages": []
     },
-    "generated/beta2_remaining.log": {
+    "x_positive": {
       "physx_errors": [],
       "other_errors": [
         {
@@ -744,14 +1472,2476 @@
           "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
         }
       ],
-      "physx_warnings": {
-        "PxShape material/face-index warning (includes lines truncated by console interleaving)": 26646
-      },
+      "physx_warnings": {},
+      "invalid_physics_messages": []
+    },
+    "x_negative": {
+      "physx_errors": [],
+      "other_errors": [
+        {
+          "severity": "Error",
+          "source": "omni.kit.stage_templates.new_stage",
+          "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+        }
+      ],
+      "physx_warnings": {},
+      "invalid_physics_messages": []
+    },
+    "y_positive": {
+      "physx_errors": [],
+      "other_errors": [
+        {
+          "severity": "Error",
+          "source": "omni.kit.stage_templates.new_stage",
+          "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+        }
+      ],
+      "physx_warnings": {},
+      "invalid_physics_messages": []
+    },
+    "y_negative": {
+      "physx_errors": [],
+      "other_errors": [
+        {
+          "severity": "Error",
+          "source": "omni.kit.stage_templates.new_stage",
+          "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+        }
+      ],
+      "physx_warnings": {},
+      "invalid_physics_messages": []
+    },
+    "yaw_positive": {
+      "physx_errors": [],
+      "other_errors": [
+        {
+          "severity": "Error",
+          "source": "omni.kit.stage_templates.new_stage",
+          "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+        }
+      ],
+      "physx_warnings": {},
+      "invalid_physics_messages": []
+    },
+    "yaw_negative": {
+      "physx_errors": [],
+      "other_errors": [
+        {
+          "severity": "Error",
+          "source": "omni.kit.stage_templates.new_stage",
+          "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+        }
+      ],
+      "physx_warnings": {},
+      "invalid_physics_messages": []
+    },
+    "body_forward_90": {
+      "physx_errors": [],
+      "other_errors": [
+        {
+          "severity": "Error",
+          "source": "omni.kit.stage_templates.new_stage",
+          "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+        }
+      ],
+      "physx_warnings": {},
+      "invalid_physics_messages": []
+    },
+    "combined": {
+      "physx_errors": [],
+      "other_errors": [
+        {
+          "severity": "Error",
+          "source": "omni.kit.stage_templates.new_stage",
+          "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+        }
+      ],
+      "physx_warnings": {},
+      "invalid_physics_messages": []
+    },
+    "clamp": {
+      "physx_errors": [],
+      "other_errors": [
+        {
+          "severity": "Error",
+          "source": "omni.kit.stage_templates.new_stage",
+          "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+        }
+      ],
+      "physx_warnings": {},
       "invalid_physics_messages": []
     }
   },
-  "interface_scope": "Nominal ideal pre-solver root-COM planar velocity target, yaw-projected body frame",
-  "actual_velocity_note": "Post-solver motion is affected by unchanged contact constraints; no compensation, model/friction edits or real-base identification.",
-  "body_frame_90_setup": "Initial pose only; not evidence of successful yaw actuation",
-  "ground_contact_caveat": "Reports include BOTH /World/Ground/geom and /World/Ground/collisionPlane, also present in alpha/beta1. Audit possible overlapping support constraints next; no ground edits this round."
+  "contact_audits": {
+    "zero": {
+      "ground_colliders": [
+        {
+          "path": "/World/Ground/geom",
+          "shape_type": "Mesh",
+          "collisionEnabled": false
+        },
+        {
+          "path": "/World/Ground/collisionPlane",
+          "shape_type": "Plane",
+          "collisionEnabled": true
+        }
+      ],
+      "enabled_ground_collider_count": 1,
+      "effective_pairs": [
+        {
+          "wheel": "back_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "back_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        }
+      ],
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "evidence": "PhysX runtime material paths + material parameters + PxCombineMode rule; contact impulses checked per phase",
+      "identity_note": "Contact handles are stage-scoped collider/actor identities, not C++ pointers. Disabled mesh may remain registered in PhysX statistics.",
+      "ground_contact_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "physical_ground_collider_count": 1,
+      "contact_material_pairs": [
+        [
+          "/World/Materials/PlanarWheelSupport",
+          "/physicsScene/defaultMaterial"
+        ]
+      ],
+      "articulation_shape_material_values": [
+        [
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ]
+        ]
+      ],
+      "pass_test": true
+    },
+    "x_positive": {
+      "ground_colliders": [
+        {
+          "path": "/World/Ground/geom",
+          "shape_type": "Mesh",
+          "collisionEnabled": false
+        },
+        {
+          "path": "/World/Ground/collisionPlane",
+          "shape_type": "Plane",
+          "collisionEnabled": true
+        }
+      ],
+      "enabled_ground_collider_count": 1,
+      "effective_pairs": [
+        {
+          "wheel": "back_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "back_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        }
+      ],
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "evidence": "PhysX runtime material paths + material parameters + PxCombineMode rule; contact impulses checked per phase",
+      "identity_note": "Contact handles are stage-scoped collider/actor identities, not C++ pointers. Disabled mesh may remain registered in PhysX statistics.",
+      "ground_contact_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "physical_ground_collider_count": 1,
+      "contact_material_pairs": [
+        [
+          "/World/Materials/PlanarWheelSupport",
+          "/physicsScene/defaultMaterial"
+        ]
+      ],
+      "articulation_shape_material_values": [
+        [
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ]
+        ]
+      ],
+      "pass_test": true
+    },
+    "x_negative": {
+      "ground_colliders": [
+        {
+          "path": "/World/Ground/geom",
+          "shape_type": "Mesh",
+          "collisionEnabled": false
+        },
+        {
+          "path": "/World/Ground/collisionPlane",
+          "shape_type": "Plane",
+          "collisionEnabled": true
+        }
+      ],
+      "enabled_ground_collider_count": 1,
+      "effective_pairs": [
+        {
+          "wheel": "back_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "back_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        }
+      ],
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "evidence": "PhysX runtime material paths + material parameters + PxCombineMode rule; contact impulses checked per phase",
+      "identity_note": "Contact handles are stage-scoped collider/actor identities, not C++ pointers. Disabled mesh may remain registered in PhysX statistics.",
+      "ground_contact_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "physical_ground_collider_count": 1,
+      "contact_material_pairs": [
+        [
+          "/World/Materials/PlanarWheelSupport",
+          "/physicsScene/defaultMaterial"
+        ]
+      ],
+      "articulation_shape_material_values": [
+        [
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ]
+        ]
+      ],
+      "pass_test": true
+    },
+    "y_positive": {
+      "ground_colliders": [
+        {
+          "path": "/World/Ground/geom",
+          "shape_type": "Mesh",
+          "collisionEnabled": false
+        },
+        {
+          "path": "/World/Ground/collisionPlane",
+          "shape_type": "Plane",
+          "collisionEnabled": true
+        }
+      ],
+      "enabled_ground_collider_count": 1,
+      "effective_pairs": [
+        {
+          "wheel": "back_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "back_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        }
+      ],
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "evidence": "PhysX runtime material paths + material parameters + PxCombineMode rule; contact impulses checked per phase",
+      "identity_note": "Contact handles are stage-scoped collider/actor identities, not C++ pointers. Disabled mesh may remain registered in PhysX statistics.",
+      "ground_contact_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "physical_ground_collider_count": 1,
+      "contact_material_pairs": [
+        [
+          "/World/Materials/PlanarWheelSupport",
+          "/physicsScene/defaultMaterial"
+        ]
+      ],
+      "articulation_shape_material_values": [
+        [
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ]
+        ]
+      ],
+      "pass_test": true
+    },
+    "y_negative": {
+      "ground_colliders": [
+        {
+          "path": "/World/Ground/geom",
+          "shape_type": "Mesh",
+          "collisionEnabled": false
+        },
+        {
+          "path": "/World/Ground/collisionPlane",
+          "shape_type": "Plane",
+          "collisionEnabled": true
+        }
+      ],
+      "enabled_ground_collider_count": 1,
+      "effective_pairs": [
+        {
+          "wheel": "back_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "back_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        }
+      ],
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "evidence": "PhysX runtime material paths + material parameters + PxCombineMode rule; contact impulses checked per phase",
+      "identity_note": "Contact handles are stage-scoped collider/actor identities, not C++ pointers. Disabled mesh may remain registered in PhysX statistics.",
+      "ground_contact_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "physical_ground_collider_count": 1,
+      "contact_material_pairs": [
+        [
+          "/World/Materials/PlanarWheelSupport",
+          "/physicsScene/defaultMaterial"
+        ]
+      ],
+      "articulation_shape_material_values": [
+        [
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ]
+        ]
+      ],
+      "pass_test": true
+    },
+    "yaw_positive": {
+      "ground_colliders": [
+        {
+          "path": "/World/Ground/geom",
+          "shape_type": "Mesh",
+          "collisionEnabled": false
+        },
+        {
+          "path": "/World/Ground/collisionPlane",
+          "shape_type": "Plane",
+          "collisionEnabled": true
+        }
+      ],
+      "enabled_ground_collider_count": 1,
+      "effective_pairs": [
+        {
+          "wheel": "back_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "back_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        }
+      ],
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "evidence": "PhysX runtime material paths + material parameters + PxCombineMode rule; contact impulses checked per phase",
+      "identity_note": "Contact handles are stage-scoped collider/actor identities, not C++ pointers. Disabled mesh may remain registered in PhysX statistics.",
+      "ground_contact_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "physical_ground_collider_count": 1,
+      "contact_material_pairs": [
+        [
+          "/World/Materials/PlanarWheelSupport",
+          "/physicsScene/defaultMaterial"
+        ]
+      ],
+      "articulation_shape_material_values": [
+        [
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ]
+        ]
+      ],
+      "pass_test": true
+    },
+    "yaw_negative": {
+      "ground_colliders": [
+        {
+          "path": "/World/Ground/geom",
+          "shape_type": "Mesh",
+          "collisionEnabled": false
+        },
+        {
+          "path": "/World/Ground/collisionPlane",
+          "shape_type": "Plane",
+          "collisionEnabled": true
+        }
+      ],
+      "enabled_ground_collider_count": 1,
+      "effective_pairs": [
+        {
+          "wheel": "back_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "back_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        }
+      ],
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "evidence": "PhysX runtime material paths + material parameters + PxCombineMode rule; contact impulses checked per phase",
+      "identity_note": "Contact handles are stage-scoped collider/actor identities, not C++ pointers. Disabled mesh may remain registered in PhysX statistics.",
+      "ground_contact_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "physical_ground_collider_count": 1,
+      "contact_material_pairs": [
+        [
+          "/World/Materials/PlanarWheelSupport",
+          "/physicsScene/defaultMaterial"
+        ]
+      ],
+      "articulation_shape_material_values": [
+        [
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ]
+        ]
+      ],
+      "pass_test": true
+    },
+    "body_forward_90": {
+      "ground_colliders": [
+        {
+          "path": "/World/Ground/geom",
+          "shape_type": "Mesh",
+          "collisionEnabled": false
+        },
+        {
+          "path": "/World/Ground/collisionPlane",
+          "shape_type": "Plane",
+          "collisionEnabled": true
+        }
+      ],
+      "enabled_ground_collider_count": 1,
+      "effective_pairs": [
+        {
+          "wheel": "back_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "back_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        }
+      ],
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "evidence": "PhysX runtime material paths + material parameters + PxCombineMode rule; contact impulses checked per phase",
+      "identity_note": "Contact handles are stage-scoped collider/actor identities, not C++ pointers. Disabled mesh may remain registered in PhysX statistics.",
+      "ground_contact_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "physical_ground_collider_count": 1,
+      "contact_material_pairs": [
+        [
+          "/World/Materials/PlanarWheelSupport",
+          "/physicsScene/defaultMaterial"
+        ]
+      ],
+      "articulation_shape_material_values": [
+        [
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ]
+        ]
+      ],
+      "pass_test": true
+    },
+    "combined": {
+      "ground_colliders": [
+        {
+          "path": "/World/Ground/geom",
+          "shape_type": "Mesh",
+          "collisionEnabled": false
+        },
+        {
+          "path": "/World/Ground/collisionPlane",
+          "shape_type": "Plane",
+          "collisionEnabled": true
+        }
+      ],
+      "enabled_ground_collider_count": 1,
+      "effective_pairs": [
+        {
+          "wheel": "back_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "back_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        }
+      ],
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "evidence": "PhysX runtime material paths + material parameters + PxCombineMode rule; contact impulses checked per phase",
+      "identity_note": "Contact handles are stage-scoped collider/actor identities, not C++ pointers. Disabled mesh may remain registered in PhysX statistics.",
+      "ground_contact_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "physical_ground_collider_count": 1,
+      "contact_material_pairs": [
+        [
+          "/World/Materials/PlanarWheelSupport",
+          "/physicsScene/defaultMaterial"
+        ]
+      ],
+      "articulation_shape_material_values": [
+        [
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ]
+        ]
+      ],
+      "pass_test": true
+    },
+    "clamp": {
+      "ground_colliders": [
+        {
+          "path": "/World/Ground/geom",
+          "shape_type": "Mesh",
+          "collisionEnabled": false
+        },
+        {
+          "path": "/World/Ground/collisionPlane",
+          "shape_type": "Plane",
+          "collisionEnabled": true
+        }
+      ],
+      "enabled_ground_collider_count": 1,
+      "effective_pairs": [
+        {
+          "wheel": "back_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "back_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_left_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        },
+        {
+          "wheel": "front_right_link",
+          "collider": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": {
+            "path": "/World/Materials/PlanarWheelSupport",
+            "static": 0.0,
+            "dynamic": 0.0,
+            "restitution": 0.0,
+            "combine": "min"
+          },
+          "ground_material": {
+            "path": "/physicsScene/defaultMaterial",
+            "static": 0.5,
+            "dynamic": 0.5,
+            "restitution": 0.0,
+            "combine": "average"
+          },
+          "combine": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0
+        }
+      ],
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "evidence": "PhysX runtime material paths + material parameters + PxCombineMode rule; contact impulses checked per phase",
+      "identity_note": "Contact handles are stage-scoped collider/actor identities, not C++ pointers. Disabled mesh may remain registered in PhysX statistics.",
+      "ground_contact_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "physical_ground_collider_count": 1,
+      "contact_material_pairs": [
+        [
+          "/World/Materials/PlanarWheelSupport",
+          "/physicsScene/defaultMaterial"
+        ]
+      ],
+      "articulation_shape_material_values": [
+        [
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ],
+          [
+            0.5,
+            0.5,
+            0.0
+          ]
+        ]
+      ],
+      "pass_test": true
+    }
+  },
+  "protected_assets_and_beta1_unchanged": true,
+  "protected_hashes_before": {
+    "assets/configuration/mobile_manipulator_base.usd": "71ed89f8f5117127268d4a41e3c62098b0224621907ca05c8c1c2b583baf182c",
+    "assets/configuration/mobile_manipulator_physics.usd": "8c9938aaf28a3bd2aa53f3a8346e5ede50bd959f1469dc559fd0c14387cd9a45",
+    "assets/configuration/mobile_manipulator_sensor.usd": "d994a609218b1b0108a93d0817315da2655485c2f25b06c99278f49c34f01250",
+    "assets/configuration/mobile_manipulator_v02_base.usd": "ed3efd90410ef015725b20621d3392813ea41fb27b6460a792785f46f5d25e6b",
+    "assets/configuration/mobile_manipulator_v02_merged_base.usd": "1b3dd4f2fa373a2a910c4692cbbd057e533238ed45cb57eb64b267c94cd48cd3",
+    "assets/configuration/mobile_manipulator_v02_merged_physics.usd": "c22364e93254d268655e5e5ea5f4be31fff99e3db51fcda89c673d919d2ec79b",
+    "assets/configuration/mobile_manipulator_v02_merged_sensor.usd": "d994a609218b1b0108a93d0817315da2655485c2f25b06c99278f49c34f01250",
+    "assets/configuration/mobile_manipulator_v02_physics.usd": "037ded6b52b5e1c303729ecd080b31460ed86b88fe798e77fd35508a4d8fc766",
+    "assets/configuration/mobile_manipulator_v02_sensor.usd": "d994a609218b1b0108a93d0817315da2655485c2f25b06c99278f49c34f01250",
+    "assets/mobile_manipulator.usd": "c7ddab91e4f9c0dc2c813eebec742d92b77ec52a9772d9fed700bbe1c1869c92",
+    "assets/mobile_manipulator_v02.usd": "dc66267ac2646e6edec4afdb5966edd128b0efa0c2fcbca872da4b2109ccaa57",
+    "assets/mobile_manipulator_v02_collisionfix.usd": "745e6347fdcd80dbacbb532b60b6c45cff6572707317f1f89cc161e02fd719c0",
+    "assets/mobile_manipulator_v02_merged.usd": "81c74682dd4b926b9037bdecd3aab9eae91368b1d5ef41eb690a48ff668b3a5c",
+    "generated/mobile_manipulator_v02.urdf": "6f79c194fcb9f3e1487c18210f1a025217c4de359755d7e9b8e43bb28d3e198a",
+    "generated/mobile_manipulator_v02_isaac.urdf": "319fc531ba014b78c84af7d59f5f10e643ed49e5b98a331a74390f84c3b60d5f",
+    "mobile_manipulator/assets/mobile_manipulator_cfg.py": "b7f11928c92fbff87d2e1efe2e01172df56c3e542e80a7c2c74e25beaebcc16f",
+    "mobile_manipulator/control/planar_base.py": "1b2e6090ce5de8f82d6ad8e5bc0203764e5737c288ef1b59735a8d2f5c3336f6",
+    "scripts/test_arm_position_control.py": "9356e53830a274c63991db1df4919c3953ae0e1d6dd73d26b275de56559f9cff"
+  },
+  "protected_hashes_after": {
+    "assets/configuration/mobile_manipulator_base.usd": "71ed89f8f5117127268d4a41e3c62098b0224621907ca05c8c1c2b583baf182c",
+    "assets/configuration/mobile_manipulator_physics.usd": "8c9938aaf28a3bd2aa53f3a8346e5ede50bd959f1469dc559fd0c14387cd9a45",
+    "assets/configuration/mobile_manipulator_sensor.usd": "d994a609218b1b0108a93d0817315da2655485c2f25b06c99278f49c34f01250",
+    "assets/configuration/mobile_manipulator_v02_base.usd": "ed3efd90410ef015725b20621d3392813ea41fb27b6460a792785f46f5d25e6b",
+    "assets/configuration/mobile_manipulator_v02_merged_base.usd": "1b3dd4f2fa373a2a910c4692cbbd057e533238ed45cb57eb64b267c94cd48cd3",
+    "assets/configuration/mobile_manipulator_v02_merged_physics.usd": "c22364e93254d268655e5e5ea5f4be31fff99e3db51fcda89c673d919d2ec79b",
+    "assets/configuration/mobile_manipulator_v02_merged_sensor.usd": "d994a609218b1b0108a93d0817315da2655485c2f25b06c99278f49c34f01250",
+    "assets/configuration/mobile_manipulator_v02_physics.usd": "037ded6b52b5e1c303729ecd080b31460ed86b88fe798e77fd35508a4d8fc766",
+    "assets/configuration/mobile_manipulator_v02_sensor.usd": "d994a609218b1b0108a93d0817315da2655485c2f25b06c99278f49c34f01250",
+    "assets/mobile_manipulator.usd": "c7ddab91e4f9c0dc2c813eebec742d92b77ec52a9772d9fed700bbe1c1869c92",
+    "assets/mobile_manipulator_v02.usd": "dc66267ac2646e6edec4afdb5966edd128b0efa0c2fcbca872da4b2109ccaa57",
+    "assets/mobile_manipulator_v02_collisionfix.usd": "745e6347fdcd80dbacbb532b60b6c45cff6572707317f1f89cc161e02fd719c0",
+    "assets/mobile_manipulator_v02_merged.usd": "81c74682dd4b926b9037bdecd3aab9eae91368b1d5ef41eb690a48ff668b3a5c",
+    "generated/mobile_manipulator_v02.urdf": "6f79c194fcb9f3e1487c18210f1a025217c4de359755d7e9b8e43bb28d3e198a",
+    "generated/mobile_manipulator_v02_isaac.urdf": "319fc531ba014b78c84af7d59f5f10e643ed49e5b98a331a74390f84c3b60d5f",
+    "mobile_manipulator/assets/mobile_manipulator_cfg.py": "b7f11928c92fbff87d2e1efe2e01172df56c3e542e80a7c2c74e25beaebcc16f",
+    "mobile_manipulator/control/planar_base.py": "1b2e6090ce5de8f82d6ad8e5bc0203764e5737c288ef1b59735a8d2f5c3336f6",
+    "scripts/test_arm_position_control.py": "9356e53830a274c63991db1df4919c3953ae0e1d6dd73d26b275de56559f9cff"
+  },
+  "full_log_review_pending": false,
+  "independent_simulation_initialization": true,
+  "model": "Nominal holonomic planar base model; body-frame [vx,vy,wz] [m/s,m/s,rad/s]",
+  "body_frame_90_setup": "Command +0.4 rad/s yaw to approximately 90deg, stop, then body +x; no yaw pose reset",
+  "history": {
+    "first_beta2": "FAIL: pure yaw",
+    "contact_diagnostic": "fixed-cylinder tangential friction is primary cause",
+    "previous_acceptance": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta2_formal/previous_acceptance.json"
+  }
 }

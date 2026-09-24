@@ -1,16 +1,11 @@
 """Finalize all beta2 results, including failed/not-run tests and complete logs."""
 from collections import Counter, defaultdict
-import hashlib
 import json
 from pathlib import Path
 import re
 import numpy as np
-from audit_beta1_sources import asset_hashes
 
 PROJECT = Path(__file__).resolve().parents[1]
-OUT = PROJECT/'generated'
-TESTS = ('zero', 'x_positive', 'x_negative', 'y_positive', 'y_negative',
-         'yaw_positive', 'yaw_negative', 'body_forward_90', 'combined')
 
 
 def scan_log(path):
@@ -37,96 +32,85 @@ def scan_log(path):
                                           if any(w in t.lower() for w in ('invalid transform', 'contact solver error', 'articulation error'))])
 
 
-def main():
-    acceptance = json.loads((OUT/'beta2_acceptance.json').read_text())
-    audit = json.loads((OUT/'beta2_runtime_audit.json').read_text())
-    log_paths = set()
-    for name in acceptance['phases']:
-        phase = json.loads((OUT/f'beta2_{name}.json').read_text())
-        path = Path(phase.get('console_log_file', 'generated/beta2_base_control.log'))
-        log_paths.add(path if path.is_absolute() else PROJECT/path)
-    logs = {str(p.relative_to(PROJECT)): scan_log(p) for p in sorted(log_paths)}
-    log_ok = not any(r['physx_errors'] or r['invalid_physics_messages'] for r in logs.values())
-    current = asset_hashes()
-    for name in ('mobile_manipulator/assets/mobile_manipulator_cfg.py', 'scripts/test_arm_position_control.py'):
-        current[name] = hashlib.sha256((PROJECT/name).read_bytes()).hexdigest()
-    unchanged = current == audit['protected_hashes']
-    rows = {}
+def summarize_formal(out):
+    from run_beta2_regression import TRIALS, protected_hashes
+    manifest = json.loads((out/'run_manifest.json').read_text())
+    baseline = manifest['protected_hashes_before']
+    unchanged = protected_hashes() == baseline == manifest.get('protected_hashes_after')
+    rows = {}; phases = {}; audits = {}; logs = {}; gates = {}
     maximum = dict(roll_deg=0., pitch_deg=0., z_deviation_m=0., motion_z_deviation_m=0., arm_deviation_deg=0.)
-    for name in TESTS:
-        if name not in acceptance['phases']:
-            rows[name] = dict(status='NOT_RUN')
-            continue
-        path = OUT/f'beta2_{name}.json'
-        r = json.loads(path.read_text())
-        d = np.load(OUT/f'beta2_{name}_trajectory.npz')
-        # Reconcile contact state by (wheel, ground shape), not just wheel name.
-        by_step = defaultdict(list)
-        for e in r['contact_events']:
-            by_step[e['step']].append(e)
-        end_step = max(by_step)
-        start_step = r.get('global_start_step', end_step-r['steps'])+1
-        pairs = set(); reconstructed = []
-        for step in range(start_step, start_step+r['steps']):
-            for e in by_step[step]:
-                for wheel, collider in audit['support_paths'].items():
-                    if collider not in e['paths']:
-                        continue
-                    ground = next(p for p in e['paths'] if '/Ground' in p)
-                    if 'LOST' in e['type']:
-                        pairs.discard((wheel, ground))
-                    elif e['points'] > 0:
-                        pairs.add((wheel, ground))
-            reconstructed.append([any(w == wheel for w, _ in pairs) for wheel in r['wheel_names']])
-        r['pairwise_contact_reconstruction_matches_npz'] = bool(np.array_equal(reconstructed, d['wheel_contact']))
-        assert r['pairwise_contact_reconstruction_matches_npz'], 'Contact telemetry must be reconciled before reporting'
-        r['ground_shape_event_counts'] = dict(Counter(p for e in r['contact_events'] for p in e['paths'] if '/Ground' in p))
-        before = d['before_root_velocity']; written = d['written_root_velocity']
-        preserved = bool(np.array_equal(before[:, 2:5], written[:, 2:5]))
-        # Independent reference calculation audits official quaternion utility use.
-        yaw = d['rpy_rad'][:-1, 2]; cmd = d['clamped_body']
-        expected = np.column_stack((np.cos(yaw)*cmd[:, 0]-np.sin(yaw)*cmd[:, 1],
-                                    np.sin(yaw)*cmd[:, 0]+np.cos(yaw)*cmd[:, 1], cmd[:, 2]))
-        transform_error = float(np.abs(d['target_world']-expected).max())
-        r['transform_audit_max_error'] = transform_error
-        r['full_log_review_complete'] = True
-        r['preservation_exact'] = preserved
-        r['pass'] = bool(r['pass'] and preserved and transform_error < 1e-6 and log_ok and unchanged)
-        r['wheel_contact_lost_count'] = sum('LOST' in e['type'] and any(p in audit['support_paths'].values() for p in e['paths']) for e in r['contact_events'])
-        r['arm_ground_contact_count'] = sum(e['points'] > 0 and any('/Robot/xarm_' in p for p in e['paths']) for e in r['contact_events'])
-        if name == 'body_forward_90':
-            r['setup_note'] = 'One-time initial root yaw=90deg followed by zero-command settling; NOT achieved by yaw controller. Measured phase contains no pose writes.'
-        path.write_text(json.dumps(r, indent=2)+'\n')
-        rows[name] = dict(status='PASS' if r['pass'] else 'FAIL', **{k: r[k] for k in (
-            'steps', 'command_body', 'mean_target_world', 'mean_actual_body_planar_velocity',
-            'displacement_world_m', 'yaw_change_rad', 'max_abs_roll_deg', 'max_abs_pitch_deg',
-            'max_root_z_deviation_m', 'wheel_contact_fraction', 'last_1s_wheel_contact_fraction',
-            'arm_max_deviation_deg', 'minimum_wheel_bottom_z_m', 'post_solver_body_velocity_std',
-            'flags', 'preservation_exact', 'transform_audit_max_error', 'max_abs_before_vz_wx_wy',
-            'wheel_contact_lost_count', 'arm_ground_contact_count')})
-        maximum['roll_deg'] = max(maximum['roll_deg'], r['max_abs_roll_deg'])
-        maximum['pitch_deg'] = max(maximum['pitch_deg'], r['max_abs_pitch_deg'])
-        maximum['z_deviation_m'] = max(maximum['z_deviation_m'], r['max_root_z_deviation_m'])
-        maximum['arm_deviation_deg'] = max(maximum['arm_deviation_deg'], max(r['arm_max_deviation_deg']))
-        if name != 'zero':
-            maximum['motion_z_deviation_m'] = max(maximum['motion_z_deviation_m'], r['max_root_z_deviation_m'])
-    clamp = json.loads((OUT/'beta2_clamp.json').read_text())
-    np.savez_compressed(OUT/'beta2_clamp_trajectory.npz', command_body=[clamp['command']],
-                        clamped_body=[clamp['clamped_body_target']], written_candidate_world=[clamp['full_world_target']],
-                        physical_write=False)
-    acceptance.update(tests=rows, clamp=clamp, maxima=maximum, logs=logs, full_log_review_pending=False,
-                      protected_assets_and_beta1_unchanged=unchanged,
-                      interface_scope='Nominal ideal pre-solver root-COM planar velocity target, yaw-projected body frame',
-                      actual_velocity_note='Post-solver motion is affected by unchanged contact constraints; no compensation, model/friction edits or real-base identification.',
-                      body_frame_90_setup='Initial pose only; not evidence of successful yaw actuation',
-                      ground_contact_caveat='Reports include BOTH /World/Ground/geom and /World/Ground/collisionPlane, also present in alpha/beta1. Audit possible overlapping support constraints next; no ground edits this round.',
-                      pass_test=bool(all(r['status']=='PASS' for r in rows.values()) and clamp['pass_test'] and log_ok and unchanged))
-    acceptance.pop('log', None)  # replaced by complete, separately classified logs above
-    (OUT/'beta2_acceptance.json').write_text(json.dumps(acceptance, indent=2)+'\n')
-    print('BETA2_FINAL', acceptance['pass_test'], 'maxima', maximum)
-    for name, row in rows.items():
-        print(name, row['status'], row.get('mean_actual_body_planar_velocity'), row.get('displacement_world_m'), row.get('yaw_change_rad'))
+    for trial in TRIALS:
+        entry = manifest['trials'].get(trial)
+        if not entry:
+            rows[trial] = dict(status='NOT_RUN'); gates[trial] = False; continue
+        logs[trial] = scan_log(Path(entry['log']))
+        log_ok = not (logs[trial]['physx_errors'] or logs[trial]['invalid_physics_messages'])
+        result_path = out/f'{trial}_result.json'
+        if not result_path.exists():
+            rows[trial] = dict(status='FAIL', reason='Missing trial result'); gates[trial] = False; continue
+        result = json.loads(result_path.read_text())
+        audits[trial] = result['contact_audit']
+        trial_ok = (entry['exit_code'] == 0 and result['pass_test'] and log_ok
+                    and result['protected_hashes'] == baseline and audits[trial].get('pass_test', False))
+        for name in result['phases']:
+            r = json.loads((out/f'beta2_{name}.json').read_text())
+            with np.load(out/f'beta2_{name}_trajectory.npz') as d:
+                preserved = np.array_equal(d['before_root_velocity'][:,2:5], d['written_root_velocity'][:,2:5])
+                yaw = d['rpy_rad'][:-1,2]; cmd = d['clamped_body']
+                expected = np.column_stack((np.cos(yaw)*cmd[:,0]-np.sin(yaw)*cmd[:,1],
+                                            np.sin(yaw)*cmd[:,0]+np.cos(yaw)*cmd[:,1], cmd[:,2]))
+                transform_error = float(np.abs(d['target_world']-expected).max())
+                finite = all(np.isfinite(d[k]).all() for k in d.files)
+                # Reconstruct pairwise contact events independently of runtime telemetry.
+                by_step = defaultdict(list)
+                for event in r['contact_events']: by_step[event['step']].append(event)
+                audit = json.loads((out/f'{trial}_runtime_audit.json').read_text())
+                pairs = set(); reconstructed = []
+                for step in range(r['global_start_step']+1, r['global_start_step']+r['steps']+1):
+                    for event in by_step[step]:
+                        for wheel, collider in audit['support_paths'].items():
+                            if collider not in event['paths']: continue
+                            ground = next(p for p in event['paths'] if '/Ground/' in p)
+                            if 'LOST' in event['type']: pairs.discard((wheel, ground))
+                            elif event['points'] > 0: pairs.add((wheel, ground))
+                    reconstructed.append([any(w == wheel for w, _ in pairs) for wheel in r['wheel_names']])
+                contact_match = np.array_equal(reconstructed, d['wheel_contact'])
+            r.update(preservation_exact=bool(preserved), transform_audit_max_error=transform_error,
+                     pairwise_contact_reconstruction_matches_npz=bool(contact_match), full_log_review_complete=True)
+            r['pass'] = bool(r['pass'] and preserved and finite and contact_match and transform_error < 1e-6 and log_ok and unchanged)
+            phases[name] = r['pass']; trial_ok &= r['pass']
+            r.pop('contact_events')
+            r.pop('log', None)
+            if name == trial: rows[trial] = dict(status='PASS' if r['pass'] else 'FAIL', **r)
+            maximum['roll_deg'] = max(maximum['roll_deg'], r['max_abs_roll_deg'])
+            maximum['pitch_deg'] = max(maximum['pitch_deg'], r['max_abs_pitch_deg'])
+            maximum['z_deviation_m'] = max(maximum['z_deviation_m'], r['max_root_z_deviation_m'])
+            maximum['arm_deviation_deg'] = max(maximum['arm_deviation_deg'], max(r['arm_max_deviation_deg']))
+            if not name.endswith('_settle') and name != 'zero':
+                maximum['motion_z_deviation_m'] = max(maximum['motion_z_deviation_m'], r['max_root_z_deviation_m'])
+        clamp = json.loads((out/f'{trial}_clamp.json').read_text())
+        trial_ok &= clamp['pass_test']
+        if trial == 'clamp': rows[trial] = dict(status='PASS' if trial_ok else 'FAIL', **clamp)
+        gates[trial] = bool(trial_ok)
+        rows.setdefault(trial, dict(reason=result.get('failure') or 'Measured phase missing'))
+        rows[trial]['status'] = 'PASS' if trial_ok else 'FAIL'
+    result = dict(pass_test=bool(manifest['complete'] and unchanged and all(gates.values())),
+                  tests=rows, phases=phases, trial_gates=gates, maxima=maximum, logs=logs,
+                  contact_audits=audits, protected_assets_and_beta1_unchanged=unchanged,
+                  protected_hashes_before=baseline, protected_hashes_after=protected_hashes(),
+                  full_log_review_pending=False, independent_simulation_initialization=True,
+                  model='Nominal holonomic planar base model; body-frame [vx,vy,wz] [m/s,m/s,rad/s]',
+                  body_frame_90_setup='Command +0.4 rad/s yaw to approximately 90deg, stop, then body +x; no yaw pose reset',
+                  history=dict(first_beta2='FAIL: pure yaw', contact_diagnostic='fixed-cylinder tangential friction is primary cause',
+                               previous_acceptance=str(out/'previous_acceptance.json')))
+    (PROJECT/'generated/beta2_acceptance.json').write_text(json.dumps(result, indent=2, allow_nan=False)+'\n')
+    print('BETA2_FINAL', result['pass_test'], 'maxima', maximum)
+    for name, row in rows.items(): print(name, row['status'], row.get('mean_actual_body_planar_velocity'), row.get('yaw_change_rad'))
+    return result
 
 
 if __name__ == '__main__':
-    main()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output-dir', type=Path, default=PROJECT/'generated/beta2_formal')
+    summarize_formal(parser.parse_args().output_dir)

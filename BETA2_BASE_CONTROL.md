@@ -1,8 +1,12 @@
 # v0.2-beta2：平面底盘速度接口
 
-**当前结论：接口已实现，整体验收 FAIL，原因是纯 ±yaw 指令几乎不能让底盘转动。** 零指令、±x、±y、90° 朝向下的坐标转换、组合指令与软件 clamp 已完成测试。没有为消除失败修改资产、摩擦或执行器。
+**正式状态：v0.2-beta2 PASS。** 已应用正式 scene/contact abstraction，10项独立初始化完整回归及全部附加阶段通过；最终数据见文末。
+
+**第一次 beta2 结论（历史）：接口已实现，整体验收 FAIL，原因是纯 ±yaw 指令几乎不能让底盘转动。** 零指令、±x、±y、90° 朝向下的坐标转换、组合指令与软件 clamp 已完成测试。没有为消除失败修改资产、摩擦或执行器。
 
 本轮基于 `e7c3524` / `v0.2-beta1`，仍在 `control-v0.2-beta` 分支。alpha/beta1 的 USD、URDF 和机器人配置均保留，前后哈希一致。
+
+下文至“正式 contact abstraction”之前保留第一次失败记录；本轮正式配置与最终状态见文末。
 
 ## 模型定位与接口
 
@@ -94,3 +98,82 @@ python scripts/summarize_beta2.py
 总表：[generated/beta2_acceptance.json](generated/beta2_acceptance.json)。各阶段 `beta2_<name>.json` / `beta2_<name>_trajectory.npz`，另有 `beta2_clamp.json` / NPZ。轨迹包括每步 command、clamped target、world target、写入前/写入后的六维速度、求解后速度、root xyz/quaternion/RPY、轮接触和 arm q。pose 与 arm q 为 N+1 帧，其余为 N 组对应物理步；dt 随文件保存。
 
 **已建立可复用的 body-frame 指令写入接口，但不能宣布完整 planar base control 验收通过。建议先单独查清原地 yaw 的接触/摩擦响应，再将 beta2 标记为完成并进入 G2。** 本轮停止，没有开始 G2、camera、RL、task environment 或实车参数辨识。
+
+
+## 正式 contact abstraction（2026-09-24）
+
+过程保留：**第一次 beta2 pure yaw FAIL → contact diagnostic 确定 fixed-cylinder tangential friction 为主要原因 → 正式 contact abstraction + 完整独立回归**。诊断记录见 [BETA2_CONTACT_DIAGNOSTIC.md](BETA2_CONTACT_DIAGNOSTIC.md)，没有重跑已完成的因果实验。
+
+当前正式模型是 **Nominal holonomic planar base model**，action semantics 为 body-frame `[vx, vy, wz]`，单位 `[m/s, m/s, rad/s]`。PlanarBaseController 不变，仍只更新 floating root COM 的 world vx/vy/wz，原样保留 vz/wx/wy；不写 pose、不锁轴、不配置 contact。
+
+四个 fixed-cylinder support colliders 只承担 normal/gravity support、z dynamics、roll/pitch 和接触几何，不承担真实 mecanum planar traction。**wheel-ground effective tangential friction=0 是仿真抽象，不是实车摩擦系数估计。** 精确的 nominal velocity tracking 不能解释为真实底盘也会精确跟踪。
+
+当前不包含 real command-to-speed calibration、lateral efficiency、physical deadzone、acceleration response、lag、delay、noise、wheel asymmetry、x/y response difference 或 cross coupling。未来这些归属于 **real-base identification + sim-to-real response model**，在 command → base response model 层建模，不能用 fixed-cylinder wheel friction 替代。
+
+### Scene 配置与 runtime 验证
+
+新增 `mobile_manipulator/scene/planar_support.py`，提供 `PlanarSupportCfg`、`configure_planar_support()` 和 `audit_planar_support()`。在 ground/robot spawn 后、`sim.reset()` 前调用配置；reset 后审计 PhysX 实际材质绑定。四轮 collider 路径由调用方明确传入，正式测试沿用按冻结 frame transform 定位支撑 Cylinder 的方式，不依赖导入编号猜测轮位。
+
+本机 Isaac Sim 4.5 `GroundPlane.__init__()` 先 `addGroundPlane()` 创建 visual Mesh 和 Plane，随后用 `SingleGeometryPrim(..., collision=True)` 包装 `/geom`，使视觉 Mesh 也成为 collider。正式配置遍历 Ground collision prim，保留唯一 native Plane，设置其他 ground collider `physics:collisionEnabled=false`。`/World/Ground/geom` 的视觉几何保留；没有删除 Ground，也没有修改 SDK。
+
+四轮共享专用 runtime physics material `/World/Materials/PlanarWheelSupport`：static=0、dynamic=0、restitution=0、friction combine=`min`、restitution combine=`average`。其他 robot collider 不改。Ground 继续使用 runtime scene default static/dynamic=0.5、restitution=0、combine=`average`。PhysX 选择优先级较高的 `min`，所以 pair=0，而不是 average 得到的0.25；规则见 [PhysX PxCombineMode](https://nvidia-omniverse.github.io/PhysX/physx/5.1.0/_build/physx/latest/struct_px_combine_mode.html)。
+
+每个独立初始化的 trial 均记录：ground prim path/type/collisionEnabled、PhysX shape/actor 统计、接触报告 collider/actor/stage handles、实际材质路径、shape material tensors、contact material IDs 对应路径和计算出的 pair static/dynamic friction；逐步采样 normal impulse 与 friction-anchor impulse。有效 pair 值由 PhysX 实际绑定加合成规则计算，API 未提供直接 pair-mu getter；切向冲量为零提供独立行为证据。禁用的 Mesh 可能仍计入 PhysX 注册 shape/actor 统计，因此实际物理地面数以启用配置与运行时接触身份共同验收，不能误把注册数当作活跃接触数。
+
+```python
+from mobile_manipulator.scene import configure_planar_support, audit_planar_support
+# ground + robot 已创建；wheel_paths 为四轮名称到 support collider path 的映射
+configure_planar_support(sim.stage, wheel_paths)
+sim.reset()
+contact_audit = audit_planar_support(sim.stage, wheel_paths)
+```
+
+### 正式回归与门限
+
+```bash
+conda activate env_isaaclab
+python scripts/run_beta2_regression.py
+# 离线重新核对完整日志、轨迹、hash 与各 gate：
+python scripts/summarize_beta2.py
+```
+
+runner 串行启动10个独立 Python/SimulationApp/SimulationContext：zero、±x、±y、±yaw、90° body +x、combined、clamp。每项从全新物理场景开始，运动项先独立落地，随后测量及 zero stop；不存在跨项物理状态沿用。CPU physics、dt=1/120 s，保持 beta1 原 xArm position targets/drive 参数。只测试保守命令，不测试实车最大速度。clamp 只调用 `compute()`，不将大输入写入物理。
+
+正式 nominal gate：平均实际 body 三分量相对指令的绝对误差小于 `[0.005 m/s, 0.005 m/s, 0.008 rad/s]`；pure yaw 2 s 角度误差<0.02 rad、xy漂移<0.02 m；±x/±y 正交位移<0.01 m、yaw漂移<0.02 rad。zero/stop 沿用末1 s xy位移<0.02 m、yaw变化<3°。四轮测量期间接触覆盖率必须100%，平均末1 s法向冲量接近 `mass*g*dt`（差<0.05 N·s），最大切向冲量<1e-9 N·s。沿用姿态、穿地、持续弹跳、arm hold<5°等物理门限，并离线验证所有 settle/stop/turn 阶段；任何缺项、子进程失败、hash变化、日志物理错误或contact gate失败都不能标记PASS。
+
+90° 测试在本轮通过 +0.4 rad/s 指令先转约90°、zero stop，再 body vx=+0.2；不再用90° pose初始化代替转动。NPZ包含逐步target、pre-step直接读回、post-step实际速度、pose/RPY、轮接触、冲量、非平面分量及arm q，继续被Git忽略。详细记录放在 `generated/beta2_formal/`；汇总仍为 `generated/beta2_acceptance.json`，第一次验收JSON另存 `generated/beta2_formal/previous_acceptance.json`，原旧阶段文件与诊断数据保留。
+
+### 正式完整回归结果：PASS
+
+10个独立simulation进程均正常退出（exit=0），离线逐步坐标转换、非平面分量保留、轮接触事件重建、完整退出日志和冻结hash复核通过。`generated/beta2_acceptance.json` 最终 `pass_test=true`。
+
+| 测试 | 平均实际 body 速度（关注分量） | 位移/姿态 | 结果 |
+| --- | --- | --- | --- |
+| zero，5 s | mean vx/vy/wz≈0 | root xy总位移=8.355 mm，末1 s=1.658 mm；Δyaw=-0.07184° | PASS |
+| +x，2 s | [+0.20000003, +0.00000045, +0.00000034] | world Δxy=[+0.396786, -0.001089] m；Δyaw=-0.000566 rad | PASS |
+| −x，2 s | [-0.19999997, -0.00000049, +0.00000033] | world Δxy=[-0.403213, -0.000543] m；Δyaw=-0.000566 rad | PASS |
+| +y，2 s | [-0.00000047, +0.19999998, +0.00000034] | world Δxy=[-0.002941, +0.399184] m；Δyaw=-0.000566 rad | PASS |
+| −y，2 s | [+0.00000048, -0.20000002, +0.00000034] | world Δxy=[-0.003486, -0.400816] m；Δyaw=-0.000566 rad | PASS |
+| +yaw，2 s | wz=+0.39985332 rad/s | Δyaw=+0.79929668 rad / +45.79633°；root xy drift=14.897 mm | PASS |
+| −yaw，2 s | wz=-0.39984756 rad/s | Δyaw=-0.80013230 rad / -45.84420°；root xy drift=13.641 mm | PASS |
+| 90° 后 body +x，2 s | [+0.20000004, +0.00000051, +0.00000035] | world Δxy=[+0.002088, +0.396783] m；Δyaw=-0.000610 rad | PASS |
+| combined，3 s | [+0.15022980, +0.09969762, +0.24991165] | world Δxy=[+0.303812, +0.418273] m；Δyaw=+0.748976 rad | PASS |
+| configurable clamp | `[1,-1,2] → [0.3,-0.3,0.6]` | compute-only；不写物理；不代表实车最大速度 | PASS |
+
+±yaw target/pre-step readback 分别为±0.4 / ±0.40000007 rad/s，写入/直接读回最大误差=0。正向post-step wz范围 `[0.39973795,0.39996535]`，负向 `[-0.40000504,-0.39978167]` rad/s，均无被solver压至零的现象。预期2 s yaw为±0.8 rad，实际符合gate。所有逐步数据保存在NPZ；表中root xy drift是root link原点的位移，不能用近零root COM线速度推断其严格为零。
+
+zero有小量持续root xy位移（末1 s约1.66 mm），如实记录并符合原稳定性门限；不声称严格位置保持。±x/y平均速度近乎精确而位移不严格等于command×time，也保留上述实际结果，不以速度记录替代pose实测。
+
+90°测试的测量起始yaw=**89.83362253°**，由yaw指令达到；之后body +x主要产生world +y位移。combined平均实际 `[0.15022980,0.09969762,0.24991165]`，符合nominal gate。
+
+每项runtime确认：`/World/Ground/geom` 是Mesh、collisionEnabled=false，视觉保留；`/World/Ground/collisionPlane` 是Plane、collisionEnabled=true，**physical ground collider count=1**。本轮各独立stage接触报告Plane collider handle=51201、actor handle=51201、actor path=`/World/Ground/collisionPlane`、stage_id=9223001；这些数值可在不同进程重复，不是全局唯一C++指针。没有来自geom的接触。注册统计仍为2个static rigids、1个triangle mesh、1个plane，与“禁用mesh仍注册”一致。
+
+四个wheel的PhysX实际材质路径均为 `/World/Materials/PlanarWheelSupport`，ground为 `/physicsScene/defaultMaterial`；contact material IDs与这些路径一致；shape material tensor中恰有四个 `[0,0,0]`，其他shape保持 `[0.5,0.5,0]`。每项effective pair static=0、dynamic=0，combine=min。所有阶段最大friction-anchor impulse=0；落地后四轮接触覆盖率100%，末1 s平均法向冲量约 **2.32988 N·s/step**，匹配28.500002097 kg的重力支撑。零切向摩擦没有取消法向支撑。
+
+全程（含各项落地）最大roll=**0.000456056°**，pitch=**0.005910472°**；最大z变化=**30.271888 mm**，来自初始30 mm placement落地。settle之后所有运动/停止阶段最大z变化=**0.000238419 mm**；主测量root z约−0.000264 m。无倾覆、持续弹跳或solver instability。xArm六关节全程最大joint deviation=**1.182976842°**（<5°）。
+
+每步vz/wx/wy写入前后差严格为0；zero落地期间它们的绝对最大值分别约 **0.654 m/s、0.02950 rad/s、0.26434 rad/s**，证明保留的是非零PhysX自由响应，而非把三分量锁死。scene配置仅更改ground collision enable和四轮physics material，没有锁轴、root pose控制或质量/惯量覆盖。
+
+完整10份退出日志无NaN/Inf、PhysX Error/Fatal、PhysX warning、invalid transform、solver/articulation error；仍存在既有Kit Documents目录创建Error，每个进程1条，单独分类，不属于物理错误。冻结校验覆盖18个文件：所有USD/依赖层、v0.2 URDF、beta1 robot cfg/test以及PlanarBaseController，修改前后SHA-256完全一致；原beta2基线中的保护hash也一致。精确hash保存在验收JSON。
+
+**正式结论：v0.2-beta2 PASS，可以准备 `v0.2-beta2` Git tag。** 本轮没有创建tag或开始beta3、camera、ROS2、task、RL、real calibration。

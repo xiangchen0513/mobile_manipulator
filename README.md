@@ -504,3 +504,16 @@ pure yaw failure 表现为：±0.4 rad/s 指令在 physics step 前正确写入�
 当前正式推荐方案为：**单一 ground collider；四轮负责 normal support，wheel effective tangential friction=0；planar controller 负责 x/y/yaw。** 后续应通过 scene/runtime configuration 显式启用，不改通用 collisionfix 资产或 controller 算法。这里的零摩擦指最终 wheel-ground 接触对的有效值；诊断通过 wheel-only 材质及 `min` combine mode 实现，ground 材质保持不变。该方案属于仿真抽象，不是实车摩擦标定结果。
 
 **本轮未正式应用该配置到 beta2 final setup，beta2 总验收仍未更新为 PASS。** `BETA2_BASE_CONTROL.md`、`BETA2_CONTACT_DIAGNOSTIC.md`、`generated/beta2_acceptance.json` 和 `generated/beta2_contact/contact_diagnostic_summary.json` 均已保存；保留原始失败结果及全部诊断数据。本次收尾只追加 README 日志，未继续修改 controller、scene、asset 或测试逻辑，未开始 beta3/G2、camera、RL 或真实底盘参数标定。
+
+
+### formal beta2 contact abstraction + regression（2026-09-24，v0.2-beta2 PASS）
+
+正式采用 **Nominal holonomic planar base model**：body-frame `[vx,vy,wz]`（m/s、m/s、rad/s）→ 不变的PlanarBaseController → floating root planar motion。新增独立 `mobile_manipulator/scene/planar_support.py` scene/runtime配置，保留Ground视觉Mesh但关闭其collision，只让一个native Plane参与物理接触。重复碰撞来自本机GroundPlane构造时给`/geom`追加的`collision=True`包装；没有修改SDK或冻结robot asset。
+
+四个fixed-cylinder wheel support colliders绑定专用zero static/dynamic friction、`min` combine材质；ground仍为0.5/average，runtime有效pair friction确认为0，切向冲量为0。四轮继续承担normal/gravity support、z、roll/pitch和接触几何，不承担真实麦轮planar traction。**friction=0是simulation abstraction，不是实车摩擦模型或摩擦系数估计**。未来x/y response difference、lateral efficiency、deadzone、acceleration、lag、delay、noise、wheel asymmetry、cross coupling属于real-base identification + sim-to-real response model，在command→base response层建模，不用fixed-cylinder friction替代。
+
+完整回归由 `scripts/run_beta2_regression.py` 串行启动10个独立simulation进程；zero、±x、±y、pure ±yaw、实际转到约90°后的body +x、combined和configurable clamp全部PASS，所有落地/停止段及日志复核通过。±x/±y平均实际≈±0.2 m/s；pure ±yaw平均实际为+0.399853/−0.399848 rad/s，2 s yaw为+0.799297/−0.800132 rad。90°测试由yaw指令达到89.834°后，body +x得到world Δy=0.396783 m、Δx=0.002088 m。combined实际≈[0.150230,0.099698,0.249912]；clamp只验证软件，不测试真车最大速度。
+
+每项runtime确认physical ground collider count=1、四轮effective static/dynamic friction=0、落地后接触覆盖率100%，法向冲量约2.32988 N·s/step。最大roll/pitch为0.000456°/0.005910°；全程最大z变化30.272 mm（落地），运动阶段最大0.000238 mm。zero末1 s仍有1.66 mm的root xy位移，符合既有稳定性门限，未宣称严格位置保持。vz/wx/wy继续由PhysX自由响应，逐步保留差为0；xArm最大joint deviation=1.182977°。无NaN/Inf、倾覆、PhysX Error/Fatal、PhysX warning或持续solver instability；既有Kit目录Error单独记录。18个冻结文件SHA-256前后一致，controller、USD、URDF、mass/inertia、wheel fixed joints和beta1 actuator参数均未修改。
+
+历史链保留：**第一次beta2 pure yaw FAIL → contact diagnostic确定原因 → formal contact abstraction applied → full regression PASS**。详见 [BETA2_BASE_CONTROL.md](BETA2_BASE_CONTROL.md)；`generated/beta2_acceptance.json`最终`pass_test=true`，详细日志/轨迹位于`generated/beta2_formal/`，轨迹继续Git ignore。**可以正式认为v0.2-beta2 PASS并准备同名tag；本轮未创建tag。** 未开始G2 beta3、camera、ROS2、scene task、RL或实车标定。
