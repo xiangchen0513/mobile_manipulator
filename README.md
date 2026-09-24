@@ -517,3 +517,67 @@ pure yaw failure 表现为：±0.4 rad/s 指令在 physics step 前正确写入�
 每项runtime确认physical ground collider count=1、四轮effective static/dynamic friction=0、落地后接触覆盖率100%，法向冲量约2.32988 N·s/step。最大roll/pitch为0.000456°/0.005910°；全程最大z变化30.272 mm（落地），运动阶段最大0.000238 mm。zero末1 s仍有1.66 mm的root xy位移，符合既有稳定性门限，未宣称严格位置保持。vz/wx/wy继续由PhysX自由响应，逐步保留差为0；xArm最大joint deviation=1.182977°。无NaN/Inf、倾覆、PhysX Error/Fatal、PhysX warning或持续solver instability；既有Kit目录Error单独记录。18个冻结文件SHA-256前后一致，controller、USD、URDF、mass/inertia、wheel fixed joints和beta1 actuator参数均未修改。
 
 历史链保留：**第一次beta2 pure yaw FAIL → contact diagnostic确定原因 → formal contact abstraction applied → full regression PASS**。详见 [BETA2_BASE_CONTROL.md](BETA2_BASE_CONTROL.md)；`generated/beta2_acceptance.json`最终`pass_test=true`，详细日志/轨迹位于`generated/beta2_formal/`，轨迹继续Git ignore。**可以正式认为v0.2-beta2 PASS并准备同名tag；本轮未创建tag。** 未开始G2 beta3、camera、ROS2、scene task、RL或实车标定。
+
+### GUI visualization demo added（2026-09-24）
+
+新增 `scripts/demo_mobile_manipulator_gui.py`，仅用于GUI人工观察和manual smoke；不是新的正式控制阶段，不写beta1/beta2 acceptance。demo复用 `MOBILE_MANIPULATOR_CFG`、beta1 reset后的xArm absolute joint-position hold、正式 `PlanarBaseController` 及 `configure_planar_support()` / `audit_planar_support()`。地面仍由原GroundPlane创建，碰撞启用/轮材质全部交由冻结的正式planar support helper配置；没有另写一套ground/friction override。无G2控制、ROS2或sensor实例。
+
+键盘辅助代码为 `scripts/demo_keyboard.py`；可选GUI事件注入smoke为 `scripts/demo_gui_smoke.py`。本机API依据为Lab `devices/keyboard/se2_keyboard.py`、Kit `omni.kit.ui_test/input.py`、安装版本的 `carb/input.pyi` 和 `omni.appwindow/_appwindow.pyi`。使用 `carb.input` keyboard subscription、KEY_PRESS/KEY_RELEASE及SHIFT modifier；COMMA/PERIOD+Shift分别对应用户习惯中的`<`/`>`，不假设收到大写字符事件。
+
+#### How to run GUI demo
+
+```bash
+cd /home/xiangchen/isaac/projects/mobile_manipulator
+conda activate env_isaaclab
+python scripts/demo_mobile_manipulator_gui.py
+```
+
+同一环境的直接路径（无需激活）：
+
+```bash
+cd /home/xiangchen/isaac/projects/mobile_manipulator
+/home/xiangchen/miniconda3/envs/env_isaaclab/bin/python scripts/demo_mobile_manipulator_gui.py
+```
+
+要求桌面会话可用、`HEADLESS=0`和`LIVESTREAM=0`（未设置时默认为0）；不要加`--headless`。AppLauncher以GUI、CPU physics、performance rendering、单GPU启动，physics dt保持1/120 s。自动设置斜后方俯视第三人称viewport，可用鼠标调整；没有新增camera sensor。落地2 s仿真时间并确认四轮支撑后打印`DEMO_READY`，即可操作。
+
+**key-state mode：** 点击GUI viewport取得焦点，按住运动键持续运动，松开该键停止。先按住Shift再按movement key；本次按键的holonomic映射保持到movement key释放，先松Shift不会意外转成yaw。多键时最新movement key生效，松开它停止，不恢复较早的键。k/K/SPACE、reset、窗口焦点变化或暂停均清除运动状态，按键自动repeat不会重新启动；要重新松开再按。ESC交给Kit；关闭窗口或Ctrl+C退出。不要边驾驶边在属性/文本框输入。
+
+下表L=`linear_speed`、W=`yaw_speed`，向量为**body-frame [vx,vy,wz]**：
+
+| 按键 | 指令/行为 |
+| --- | --- |
+| i / , | `[+L,0,0]` / `[-L,0,0]` |
+| j / l | `[0,0,+W]` / `[0,0,-W]` |
+| u / o | `[+L,0,+W]` / `[+L,0,-W]` |
+| m / . | `[-L,0,-W]` / `[-L,0,+W]` |
+| Shift+J / L | `[0,+L,0]` / `[0,-L,0]` |
+| Shift+U / O | `[+L,+L,0]` / `[+L,-L,0]` |
+| Shift+M / >（Shift+句号） | `[-L,+L,0]` / `[-L,-L,0]` |
+| Shift+I / <（Shift+逗号） | `[+L,0,0]` / `[-L,0,0]` |
+| k / K / SPACE | 清除按键状态并stop |
+| q / z | L和W同时×1.1 / ×0.9 |
+| w / x | 仅L×1.1 / ×0.9 |
+| e / c | 仅W×1.1 / ×0.9 |
+| R（r也可） | command=0；恢复初始root pose、零root速度、初始关节位置和arm hold；重新正常落地，不重启App |
+| t / b | 忽略；不提供vz指令 |
+
+初始L=**0.20 m/s**、W=**0.40 rad/s**。每次调速打印当前设置；默认2 Hz显示speed、body command、world实际vx/vy/wz和x/y/yaw。`--status-hz`支持2～5 Hz。reset保留速度设置。
+
+默认demo安全范围：L在[0.02,0.50] m/s、W在[0.05,1.00] rad/s，可用 `--linear-speed-min/max`、`--yaw-speed-min/max` 配置，范围需包含初始速度。限幅只属于demo：平面x/y各自限幅，holonomic对角线不归一化（保持teleop键位语义），不代表真机极限或sim-to-real标定。所有运动仍经正式controller；只有显式reset执行一次性root/joint状态恢复，正常循环不写pose，vz/wx/wy不锁死。
+
+建议依次观察前后、pure yaw、前后+yaw、Shift横移/四个对角线、stop、调速、reset；最后用j/l转约90°再按i，确认i始终是车体前向。xArm始终hold，无机械臂或夹爪teleop。
+
+可选自动GUI smoke（仍创建真实GUI并render，经Carb input provider注入press/release/Shift事件；不是正式regression）：
+
+```bash
+python scripts/demo_mobile_manipulator_gui.py --smoke > generated/gui_demo_smoke.log 2>&1
+```
+
+独立输出 `generated/gui_demo_smoke.json`、`gui_demo_smoke.log` 和 `gui_demo_initial.png`；不更新任何正式acceptance。低GUI吞吐需与physics correctness分别判断，不为FPS改physics/controller参数。
+
+本轮真实GUI自动smoke已通过，正常退出码0：2756个physics/render steps、311个已接收键盘事件，覆盖8个普通movement、8个Shift movement、转90°和随后body forward，以及调速六键/上下限、松键/k/K/SPACE stop、运动中reset及reset后恢复控制。90°测试起始yaw=89.84675°，body +x产生world Δxy=[0.001997,0.396784] m。截图确认底盘、四轮与xArm完整可见。runtime只有Plane参与地面接触，physical ground=1，四轮effective friction=0；四轮motion samples均保持normal contact。xArm最大偏差1.182977°，最大roll/pitch=0.000456°/0.005910°；vz/wx/wy保留误差=0，落地有非零自由响应。无NaN/Inf、PhysX Error/Fatal、PhysX warning或观察到的持续solver instability。
+
+GUI日志包含4条既有Kit Documents/screenshots/shared目录Error，以及TLAS容量提示、Hydra prim尚未populated与menu delegate Warning；已与`generated/lab_gui_lowmem.log`、`generated/exit_check_gui.log`对照，属此前GUI也出现的非阻塞类型，实际viewport截图成功。smoke阶段墙钟约101.82 s、平均约27.07个physics+render steps/s（含额外输入/截图render开销，不等同纯viewport FPS）；没有因此调整physics dt、solver、contact或controller。本次覆盖范围内未发现GUI相对headless beta2的控制行为差异。
+
+本轮仅README和三个demo相关Python文件为Git变更；43个原有源码/资产/URDF/验收文件SHA-256前后一致，beta1/beta2 PASS JSON原字节保持不变，`git diff --check`通过。GUI smoke只作独立观察记录，不改变beta2验收结论；到此停止。
