@@ -480,3 +480,27 @@ python scripts/check_static_stability.py --mode C2 --collisionfix --steps 1500 -
 正式单关节基线用 joint1 ±0.15 rad：joint2 的先行实验触发了短时夹爪-ground 接触，记录已保留，未以此调驱动或模型。接口为六维**绝对关节角 rad** → `Articulation.set_joint_position_target()` → `write_data_to_sim()`，夹爪仅审计，未开发 vx/vy/wz。
 
 通俗说明、运行命令、源码依据、夹爪限制和完整指标见 [BETA1_CONTROL.md](BETA1_CONTROL.md)；机器可读结论为 `generated/beta1_acceptance.json`。alpha tag 与导入/碰撞修复 pipeline 均保留。
+
+### v0.2-beta2：Planar Base Control（2026-09-24，验收未通过）
+
+新增 `mobile_manipulator/control/planar_base.py`，通过 Isaac Lab 的 `quat_apply_yaw()` 转换 body-frame `[vx,vy,wz]`，只替换 root COM 世界速度的 vx/vy/wz，保留 PhysX 的 vz/wx/wy。提供可配置仿真安全限幅；没有加入真机 gain、lag、deadzone，也没有修改 alpha/beta1 资产或 xArm 参数。
+
+零指令、±x、±y、90° **初始朝向**下的 body +x、组合运动与软件 clamp 已验证；但纯 ±0.4 rad/s yaw 指令在物理步前正确写入后，几乎被求解过程抵消，2 s 仅旋转约 +0.037°/-0.029°，因此 **beta2 总验收 FAIL**。没有通过改摩擦或速度补偿处理失败。90° 坐标测试不代表已成功执行转向。
+
+支撑和 xArm hold 基本稳定，无 PhysX Error/Fatal 或 NaN；已知接触材质 Warning 单独保留。结果、边界与后续待查项见 [BETA2_BASE_CONTROL.md](BETA2_BASE_CONTROL.md)，机器可读总表为 `generated/beta2_acceptance.json`。当前定位为 nominal ideal **写入目标**接口，实际求解后速度不保证等于目标；建议先解决原地 yaw 响应再宣告 beta2 完成。本轮未开始 G2。
+
+### beta2-contact diagnostic（2026-09-24，仅实验候选）
+
+运行时确认 `Ground/geom` 与 `Ground/collisionPlane` 为两个独立重叠 collider。诊断场景禁用 geom 后，原摩擦下 pure yaw 仍接近零；同一单地面下，仅把四轮**有效接触对摩擦**改为 0，实际 wz 恢复至约 ±0.39985 rad/s，±x/±y 也恢复至约 ±0.2 m/s，法向支撑、arm hold 均正常。有效摩擦 0.05 也能转，但 yaw 仍衰减约 11%。
+
+推荐下一轮采用“单地面 + scene runtime 的 wheel-only 有效零切向摩擦”候选，不把材质逻辑藏进 controller。当前 formal asset、controller、质量和 xArm 参数均未改动；beta2 正式验收状态尚未晋升。证据、有效摩擦合成方式、冲量和 strong-inference 边界见 [BETA2_CONTACT_DIAGNOSTIC.md](BETA2_CONTACT_DIAGNOSTIC.md)，总表为 `generated/beta2_contact/contact_diagnostic_summary.json`。未开始 G2。
+
+### beta2-contact diagnostic 收尾记录（2026-09-24）
+
+pure yaw failure 表现为：±0.4 rad/s 指令在 physics step 前正确写入，求解后 wz 却接近零。USD schema、PhysX actor/shape 与独立接触冲量共同确认 `Ground/geom` 和 `Ground/collisionPlane` 是两个独立重叠 collider；仅消除重复 ground，仍不能恢复 pure yaw。
+
+四轮材质 A/B 实验确认 **fixed-cylinder wheel tangential friction 是 pure yaw failure 的主要原因**。单 ground + wheel effective friction=0 时，±0.4 rad/s 的实际平均 yaw 速度约为 +0.39985/-0.39985 rad/s，基本精确恢复；±x/±y 约为 ±0.2 m/s，z/roll/pitch 支撑、四轮 contact 和 xArm hold 均正常，无 PhysX Error/Fatal 或 NaN/Inf。low effective friction=0.05 时仍有约 11% yaw 速度损失。
+
+当前正式推荐方案为：**单一 ground collider；四轮负责 normal support，wheel effective tangential friction=0；planar controller 负责 x/y/yaw。** 后续应通过 scene/runtime configuration 显式启用，不改通用 collisionfix 资产或 controller 算法。这里的零摩擦指最终 wheel-ground 接触对的有效值；诊断通过 wheel-only 材质及 `min` combine mode 实现，ground 材质保持不变。该方案属于仿真抽象，不是实车摩擦标定结果。
+
+**本轮未正式应用该配置到 beta2 final setup，beta2 总验收仍未更新为 PASS。** `BETA2_BASE_CONTROL.md`、`BETA2_CONTACT_DIAGNOSTIC.md`、`generated/beta2_acceptance.json` 和 `generated/beta2_contact/contact_diagnostic_summary.json` 均已保存；保留原始失败结果及全部诊断数据。本次收尾只追加 README 日志，未继续修改 controller、scene、asset 或测试逻辑，未开始 beta3/G2、camera、RL 或真实底盘参数标定。

@@ -1,0 +1,1802 @@
+{
+  "variants": {
+    "original_original": {
+      "error": null,
+      "protected_unchanged": true,
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "log": {
+        "physx_errors": [],
+        "other_errors": [
+          {
+            "severity": "Error",
+            "source": "omni.kit.stage_templates.new_stage",
+            "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+          }
+        ],
+        "physx_warnings": {
+          "PxShape material/face-index warning (includes lines truncated by console interleaving)": 15378
+        },
+        "invalid_physics_messages": []
+      },
+      "phases": {
+        "yaw_positive": {
+          "steps": 240,
+          "command": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.0004239691885942891,
+            -0.00020140715072172955,
+            -0.0030702319655877847
+          ],
+          "pre_step_wz_mean": 0.40000006556510925,
+          "yaw_change_rad": 0.0006437121936626168,
+          "final_rpy_deg": [
+            -5.037790659997144e-05,
+            0.0001077001119946155,
+            0.03697692087524482
+          ],
+          "xy_displacement_m": 6.738491356372833e-05,
+          "max_abs_roll_deg": 8.724136777996154e-05,
+          "max_abs_pitch_deg": 0.0001627364119971652,
+          "max_root_z_deviation_m": 2.0116567611694336e-07,
+          "final_root_xyz": [
+            -6.3069164752960205e-06,
+            4.5601336751133204e-05,
+            -0.0002618953585624695
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.5104461312294006,
+            0.14446015655994415,
+            0.05195831507444382,
+            0.9911564588546753,
+            0.1852598488330841,
+            0.2228519171476364
+          ],
+          "average_normal_impulse_Ns": 2.329907348835051,
+          "average_friction_anchor_impulse_Ns": 1.3260982435489173,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": -0.3434362283728189,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              0.0,
+              0.24783616882288972
+            ],
+            "/World/Ground/geom": [
+              2.329907348835051,
+              1.0782620747260279
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": 0.036881991917975844
+        },
+        "yaw_negative": {
+          "steps": 240,
+          "command": [
+            0.0,
+            0.0,
+            -0.4
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.0001003878566374653,
+            0.0002282280570588717,
+            0.003399651207534286
+          ],
+          "pre_step_wz_mean": -0.40000006556510925,
+          "yaw_change_rad": -0.0005092114158711883,
+          "final_rpy_deg": [
+            0.0002735234575842956,
+            0.00037056729371985365,
+            -0.029156988684934607
+          ],
+          "xy_displacement_m": 9.691251761978492e-05,
+          "max_abs_roll_deg": 0.00029991772946097965,
+          "max_abs_pitch_deg": 0.0003839386644704164,
+          "max_root_z_deviation_m": 7.227063179016113e-07,
+          "final_root_xyz": [
+            -7.072277367115021e-05,
+            -6.61408412270248e-05,
+            -0.0002614036202430725
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.5036470890045166,
+            0.17847083508968353,
+            0.0641724243760109,
+            0.9890152812004089,
+            0.2018127292394638,
+            0.23373328149318695
+          ],
+          "average_normal_impulse_Ns": 2.3298489977654047,
+          "average_friction_anchor_impulse_Ns": 1.3663527546553074,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.3435342891226325,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              0.27523846141053243,
+              0.3246123800494602
+            ],
+            "/World/Ground/geom": [
+              2.054610536354873,
+              1.0417403746058462
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": -0.02917566500930007
+        },
+        "combined": {
+          "steps": 360,
+          "command": [
+            0.15,
+            0.1,
+            0.25
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.10992036310080448,
+            0.06971663510027884,
+            0.19587729130354192
+          ],
+          "pre_step_wz_mean": 0.25,
+          "yaw_change_rad": 0.5595242459594747,
+          "final_rpy_deg": [
+            -0.00025510836637064225,
+            0.00040389937522112743,
+            32.05826640127184
+          ],
+          "xy_displacement_m": 0.3706284165382385,
+          "max_abs_roll_deg": 0.0003831451626031415,
+          "max_abs_pitch_deg": 0.00366056663186571,
+          "max_root_z_deviation_m": 1.014024019241333e-05,
+          "final_root_xyz": [
+            0.24728654325008392,
+            0.27609699964523315,
+            -0.0002613738179206848
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.19829058647155762,
+            0.22252756357192993,
+            0.044536564499139786,
+            0.46324944496154785,
+            0.1606058031320572,
+            0.15065161883831024
+          ],
+          "average_normal_impulse_Ns": 2.329927151629245,
+          "average_friction_anchor_impulse_Ns": 1.4901982384449288,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": -0.09313026140953945,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              0.000991646829419369,
+              0.24817873142980923
+            ],
+            "/World/Ground/geom": [
+              2.3289355047998255,
+              1.24201950701512
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": 32.0583778287177
+        }
+      },
+      "ground_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        },
+        "/World/Ground/geom": {
+          "collider_id": 50945,
+          "actor_id": 50945,
+          "actor_path": "/World/Ground/geom",
+          "stage_id": 9223001
+        }
+      },
+      "effective_pair_parameters": [
+        {
+          "wheel": "back_left_link",
+          "ground": "/World/Ground/geom",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "back_left_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "back_right_link",
+          "ground": "/World/Ground/geom",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "back_right_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "front_left_link",
+          "ground": "/World/Ground/geom",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "front_left_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "front_right_link",
+          "ground": "/World/Ground/geom",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "front_right_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        }
+      ]
+    },
+    "single_original": {
+      "error": null,
+      "protected_unchanged": true,
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "log": {
+        "physx_errors": [],
+        "other_errors": [
+          {
+            "severity": "Error",
+            "source": "omni.kit.stage_templates.new_stage",
+            "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+          }
+        ],
+        "physx_warnings": {},
+        "invalid_physics_messages": []
+      },
+      "phases": {
+        "yaw_positive": {
+          "steps": 240,
+          "command": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.0018048108369439584,
+            0.002012475863103692,
+            0.014829771093597325
+          ],
+          "pre_step_wz_mean": 0.40000006556510925,
+          "yaw_change_rad": 0.0048557055453125764,
+          "final_rpy_deg": [
+            -0.00012228236458253165,
+            2.9311572454649724e-05,
+            0.2778771153033224
+          ],
+          "xy_displacement_m": 0.0005842790706083179,
+          "max_abs_roll_deg": 0.00015008951757899836,
+          "max_abs_pitch_deg": 0.0001616167515619856,
+          "max_root_z_deviation_m": 1.7136335372924805e-07,
+          "final_root_xyz": [
+            0.00039333850145339966,
+            0.0004286502371542156,
+            -0.0002644583582878113
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.4430575370788574,
+            0.14441178739070892,
+            0.05199683457612991,
+            0.9230158925056458,
+            0.18285195529460907,
+            0.2576769292354584
+          ],
+          "average_normal_impulse_Ns": 2.3299025042530492,
+          "average_friction_anchor_impulse_Ns": 1.163397484848116,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": -0.324490424210882,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.3299025042530506,
+              1.1633974848481174
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": 0.27821143430468054
+        },
+        "yaw_negative": {
+          "steps": 240,
+          "command": [
+            0.0,
+            0.0,
+            -0.4
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.0011977823794897871,
+            -0.0011028666154926032,
+            -0.007898073384543144
+          ],
+          "pre_step_wz_mean": -0.40000006556510925,
+          "yaw_change_rad": -0.00243825153571279,
+          "final_rpy_deg": [
+            0.0002556832296133682,
+            0.0004007555324228524,
+            -0.13984785447049164
+          ],
+          "xy_displacement_m": 0.0003962754854001105,
+          "max_abs_roll_deg": 0.00030763368006802807,
+          "max_abs_pitch_deg": 0.0004449425048878886,
+          "max_root_z_deviation_m": 9.5367431640625e-07,
+          "final_root_xyz": [
+            0.0002985578030347824,
+            -0.0002557088155299425,
+            -0.00026369839906692505
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.4560372531414032,
+            0.18362745642662048,
+            0.06744714081287384,
+            0.9495471715927124,
+            0.20892176032066345,
+            0.25075286626815796
+          ],
+          "average_normal_impulse_Ns": 2.3298359240137474,
+          "average_friction_anchor_impulse_Ns": 1.2166061594416584,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.3313842041185434,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.3298359240137474,
+              1.2166061594416575
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": -0.1397015223876344
+        },
+        "combined": {
+          "steps": 360,
+          "command": [
+            0.15,
+            0.1,
+            0.25
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.11687720467531533,
+            0.07568473374429158,
+            0.18986009330385262
+          ],
+          "pre_step_wz_mean": 0.25,
+          "yaw_change_rad": 0.575348265432559,
+          "final_rpy_deg": [
+            -9.60491909814128e-05,
+            0.00032517747656705444,
+            32.96476024503417
+          ],
+          "xy_displacement_m": 0.39107513427734375,
+          "max_abs_roll_deg": 0.00014420877847824083,
+          "max_abs_pitch_deg": 0.00047805616122391305,
+          "max_root_z_deviation_m": 2.682209014892578e-07,
+          "final_root_xyz": [
+            0.25698304176330566,
+            0.2947859764099121,
+            -0.0002642124891281128
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.1816718727350235,
+            0.20900821685791016,
+            0.04434885457158089,
+            0.41414713859558105,
+            0.1602962762117386,
+            0.12359950691461563
+          ],
+          "average_normal_impulse_Ns": 2.329906601474357,
+          "average_friction_anchor_impulse_Ns": 1.22651197553992,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": -0.08872321884865397,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.329906601474367,
+              1.226511975539921
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": 32.96502735945827
+        }
+      },
+      "ground_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "effective_pair_parameters": [
+        {
+          "wheel": "back_left_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "back_right_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "front_left_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "front_right_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/physicsScene/defaultMaterial",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.5,
+          "wheel_mu_d": 0.5,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "average",
+          "effective_static": 0.5,
+          "effective_dynamic": 0.5,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        }
+      ]
+    },
+    "single_zero": {
+      "error": null,
+      "protected_unchanged": true,
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "log": {
+        "physx_errors": [],
+        "other_errors": [
+          {
+            "severity": "Error",
+            "source": "omni.kit.stage_templates.new_stage",
+            "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+          }
+        ],
+        "physx_warnings": {},
+        "invalid_physics_messages": []
+      },
+      "phases": {
+        "yaw_positive": {
+          "steps": 240,
+          "command": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            5.786931690670222e-05,
+            1.85891851890213e-05,
+            0.39985334177811943
+          ],
+          "pre_step_wz_mean": 0.40000006556510925,
+          "yaw_change_rad": 0.799296852430869,
+          "final_rpy_deg": [
+            2.0867576206732856e-05,
+            0.00014300794246135097,
+            45.773115926848575
+          ],
+          "xy_displacement_m": 0.01489696279168129,
+          "max_abs_roll_deg": 2.1907826747208388e-05,
+          "max_abs_pitch_deg": 0.00014949533502273905,
+          "max_root_z_deviation_m": 1.1175870895385742e-07,
+          "final_root_xyz": [
+            3.460794687271118e-06,
+            -0.01525229774415493,
+            -0.0002643391489982605
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.0016692784847691655,
+            0.1442188024520874,
+            0.04477684944868088,
+            0.0030152583494782448,
+            0.16024737060070038,
+            0.0026359742041677237
+          ],
+          "average_normal_impulse_Ns": 2.3298750029877975,
+          "average_friction_anchor_impulse_Ns": 0.0,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.0,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.329875002987806,
+              0.0
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": 45.79633622237977
+        },
+        "yaw_negative": {
+          "steps": 240,
+          "command": [
+            0.0,
+            0.0,
+            -0.4
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            6.215663125251293e-05,
+            -5.5159494415048495e-06,
+            -0.3998475605001052
+          ],
+          "pre_step_wz_mean": -0.40000006556510925,
+          "yaw_change_rad": -0.8001323048568502,
+          "final_rpy_deg": [
+            1.2061740284744245e-05,
+            0.00014403782193181562,
+            -45.867160982823826
+          ],
+          "xy_displacement_m": 0.013641415163874626,
+          "max_abs_roll_deg": 1.733142102564785e-05,
+          "max_abs_pitch_deg": 0.000149713426064358,
+          "max_root_z_deviation_m": 1.4901161193847656e-07,
+          "final_root_xyz": [
+            -0.0015058442950248718,
+            0.012805682606995106,
+            -0.0002643689513206482
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.0016810869565233588,
+            0.14430919289588928,
+            0.044760361313819885,
+            0.0032423194497823715,
+            0.16019286215305328,
+            0.004095450975000858
+          ],
+          "average_normal_impulse_Ns": 2.329875678615703,
+          "average_friction_anchor_impulse_Ns": 0.0,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.0,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.329875678615707,
+              0.0
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": -45.84420412037245
+        },
+        "x_positive": {
+          "steps": 240,
+          "command": [
+            0.2,
+            0.0,
+            0.0
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.20000002294713556,
+            5.641795864672798e-07,
+            3.817163740649221e-07
+          ],
+          "pre_step_wz_mean": 0.0,
+          "yaw_change_rad": -0.0007074853010816098,
+          "final_rpy_deg": [
+            -6.659795640917007e-06,
+            0.00013519349764372395,
+            -0.07889100776145783
+          ],
+          "xy_displacement_m": 0.39678773283958435,
+          "max_abs_roll_deg": 7.204223958850718e-06,
+          "max_abs_pitch_deg": 0.00014221684226848634,
+          "max_root_z_deviation_m": 1.1920928955078125e-07,
+          "final_root_xyz": [
+            0.39339110255241394,
+            -0.0021179476752877235,
+            -0.0002643167972564697
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.0015811346238479018,
+            0.14398378133773804,
+            0.044789597392082214,
+            0.002960821148008108,
+            0.16023492813110352,
+            0.0005525567103177309
+          ],
+          "average_normal_impulse_Ns": 2.3298759830101177,
+          "average_friction_anchor_impulse_Ns": 0.0,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.0,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.329875983010117,
+              0.0
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": -0.04053592181951858
+        },
+        "x_negative": {
+          "steps": 240,
+          "command": [
+            -0.2,
+            0.0,
+            0.0
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            -0.19999999446579572,
+            -6.385436263864076e-07,
+            3.7227992966866925e-07
+          ],
+          "pre_step_wz_mean": 0.0,
+          "yaw_change_rad": -0.0007071413281834193,
+          "final_rpy_deg": [
+            -2.2151657940002954e-06,
+            0.00014152147923964417,
+            -0.07887129956612463
+          ],
+          "xy_displacement_m": 0.4032140374183655,
+          "max_abs_roll_deg": 7.247620924292256e-06,
+          "max_abs_pitch_deg": 0.00014809626920718003,
+          "max_root_z_deviation_m": 1.2665987014770508e-07,
+          "final_root_xyz": [
+            -0.40660834312438965,
+            -0.0013005910441279411,
+            -0.0002643018960952759
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.001583124860189855,
+            0.14398108422756195,
+            0.044804830104112625,
+            0.0029588700272142887,
+            0.16023501753807068,
+            0.0005616783746518195
+          ],
+          "average_normal_impulse_Ns": 2.3298776429884076,
+          "average_friction_anchor_impulse_Ns": 0.0,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.0,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.3298776429884063,
+              0.0
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": -0.04051621362418538
+        },
+        "y_positive": {
+          "steps": 240,
+          "command": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            -5.951782654946225e-07,
+            0.19999999077302416,
+            4.1180370106512026e-07
+          ],
+          "pre_step_wz_mean": 0.0,
+          "yaw_change_rad": -0.0007061411701691936,
+          "final_rpy_deg": [
+            -6.470438301063297e-06,
+            0.00013640258939888125,
+            -0.0788139947330633
+          ],
+          "xy_displacement_m": 0.3991471827030182,
+          "max_abs_roll_deg": 7.321554379824713e-06,
+          "max_abs_pitch_deg": 0.00014191251814545518,
+          "max_root_z_deviation_m": 9.685754776000977e-08,
+          "final_root_xyz": [
+            -0.006200376898050308,
+            0.3982910215854645,
+            -0.00026435405015945435
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.0015812695492058992,
+            0.14398588240146637,
+            0.04478583484888077,
+            0.0029599196277558804,
+            0.1602349728345871,
+            0.0005572940572164953
+          ],
+          "average_normal_impulse_Ns": 2.329875938379743,
+          "average_friction_anchor_impulse_Ns": 0.0,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.0,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.3298759383797476,
+              0.0
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": -0.040458908791124064
+        },
+        "y_negative": {
+          "steps": 240,
+          "command": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            5.914131650234934e-07,
+            -0.20000004797428855,
+            3.7659472068204044e-07
+          ],
+          "pre_step_wz_mean": 0.0,
+          "yaw_change_rad": -0.0007064672492829087,
+          "final_rpy_deg": [
+            -1.3063366654066008e-06,
+            0.00013912754493977647,
+            -0.07883267769006655
+          ],
+          "xy_displacement_m": 0.4008781313896179,
+          "max_abs_roll_deg": 7.089429285618885e-06,
+          "max_abs_pitch_deg": 0.00014229593756180463,
+          "max_root_z_deviation_m": 1.1175870895385742e-07,
+          "final_root_xyz": [
+            -0.007017278112471104,
+            -0.40170806646347046,
+            -0.00026436150074005127
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.0015842306893318892,
+            0.1439850926399231,
+            0.044785503298044205,
+            0.002956575946882367,
+            0.1602349877357483,
+            0.0005585378385148942
+          ],
+          "average_normal_impulse_Ns": 2.329877737810827,
+          "average_friction_anchor_impulse_Ns": 0.0,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.0,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.329877737810828,
+              0.0
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": -0.0404775917481273
+        },
+        "combined": {
+          "steps": 360,
+          "command": [
+            0.15,
+            0.1,
+            0.25
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.15022967588759728,
+            0.09969770929708681,
+            0.24991157013509008
+          ],
+          "pre_step_wz_mean": 0.25,
+          "yaw_change_rad": 0.7487721393067517,
+          "final_rpy_deg": [
+            -5.690150456628048e-07,
+            0.00013524215748412886,
+            42.863128313316665
+          ],
+          "xy_displacement_m": 0.5169328451156616,
+          "max_abs_roll_deg": 7.221764599219694e-06,
+          "max_abs_pitch_deg": 0.00014663845607854398,
+          "max_root_z_deviation_m": 1.1920928955078125e-07,
+          "final_root_xyz": [
+            0.3006037175655365,
+            0.4172500669956207,
+            -0.0002643167972564697
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.0015751364408060908,
+            0.1440667062997818,
+            0.04476657509803772,
+            0.0028018879238516092,
+            0.1601833552122116,
+            0.0014983576256781816
+          ],
+          "average_normal_impulse_Ns": 2.3298755624849923,
+          "average_friction_anchor_impulse_Ns": 0.0,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.0,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.329875562484993,
+              0.0
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": 42.90148339925861
+        }
+      },
+      "ground_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "effective_pair_parameters": [
+        {
+          "wheel": "back_left_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/World/DiagnosticMaterials/back_left_link",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.0,
+          "wheel_mu_d": 0.0,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "back_right_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/World/DiagnosticMaterials/back_right_link",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.0,
+          "wheel_mu_d": 0.0,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "front_left_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/World/DiagnosticMaterials/front_left_link",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.0,
+          "wheel_mu_d": 0.0,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "front_right_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/World/DiagnosticMaterials/front_right_link",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.0,
+          "wheel_mu_d": 0.0,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "min",
+          "effective_static": 0.0,
+          "effective_dynamic": 0.0,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        }
+      ]
+    },
+    "single_low": {
+      "error": null,
+      "protected_unchanged": true,
+      "runtime_stats": {
+        "numDynamicRigids": 13,
+        "numStaticRigids": 2,
+        "numKinematicBodies": 0,
+        "numArticulations": 1,
+        "numSphereShapes": 0,
+        "numBoxShapes": 1,
+        "numCapsuleShapes": 0,
+        "numCylinderShapes": 0,
+        "numConvexShapes": 13,
+        "numTriMeshShapes": 1,
+        "numPlaneShapes": 1,
+        "numConeShapes": 0,
+        "numConstraints": 0
+      },
+      "log": {
+        "physx_errors": [],
+        "other_errors": [
+          {
+            "severity": "Error",
+            "source": "omni.kit.stage_templates.new_stage",
+            "text": "Failed to create directory /home/xiangchen/Documents/Kit/apps/Isaac-Sim/scripts/new_stage"
+          }
+        ],
+        "physx_warnings": {},
+        "invalid_physics_messages": []
+      },
+      "phases": {
+        "yaw_positive": {
+          "steps": 240,
+          "command": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.00023319267627912803,
+            0.0011670889834050067,
+            0.3570669606328011
+          ],
+          "pre_step_wz_mean": 0.40000006556510925,
+          "yaw_change_rad": 0.7038502214199688,
+          "final_rpy_deg": [
+            1.2635446543603904e-05,
+            0.0001375261080886116,
+            40.3219267339445
+          ],
+          "xy_displacement_m": 0.011874651536345482,
+          "max_abs_roll_deg": 1.4041068376097275e-05,
+          "max_abs_pitch_deg": 0.00015775243551010263,
+          "max_root_z_deviation_m": 1.4156103134155273e-07,
+          "final_root_xyz": [
+            0.0019881250336766243,
+            -0.01162741333246231,
+            -0.0002643465995788574
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.04333752766251564,
+            0.14508311450481415,
+            0.04550500586628914,
+            0.09830290824174881,
+            0.1627517193555832,
+            0.024784568697214127
+          ],
+          "average_normal_impulse_Ns": 2.329882920249199,
+          "average_friction_anchor_impulse_Ns": 0.116494128055519,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": -0.0344008792312499,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.329882920249196,
+              0.11649412805551893
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": 40.3276470967127
+        },
+        "yaw_negative": {
+          "steps": 240,
+          "command": [
+            0.0,
+            0.0,
+            -0.4
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            -7.982097019653844e-05,
+            -0.0011637096317088263,
+            -0.35694123345116774
+          ],
+          "pre_step_wz_mean": -0.40000006556510925,
+          "yaw_change_rad": -0.704718328996591,
+          "final_rpy_deg": [
+            1.7155728347934113e-05,
+            0.00015092677080634647,
+            -40.383020779667476
+          ],
+          "xy_displacement_m": 0.010882207192480564,
+          "max_abs_roll_deg": 2.5586720702232917e-05,
+          "max_abs_pitch_deg": 0.00016230331657863457,
+          "max_root_z_deviation_m": 1.6391277313232422e-07,
+          "final_root_xyz": [
+            -0.0005379198119044304,
+            0.010918932035565376,
+            -0.00026432424783706665
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.04499565809965134,
+            0.1473538726568222,
+            0.045733608305454254,
+            0.09298346936702728,
+            0.16101232171058655,
+            0.022479290142655373
+          ],
+          "average_normal_impulse_Ns": 2.3298813409140537,
+          "average_friction_anchor_impulse_Ns": 0.11649404748001971,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.034479006475465764,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.3298813409140684,
+              0.11649404748001965
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": -40.37738599701649
+        },
+        "x_positive": {
+          "steps": 240,
+          "command": [
+            0.2,
+            0.0,
+            0.0
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.19592268463494802,
+            -4.969709997538527e-05,
+            0.0012250725718331522
+          ],
+          "pre_step_wz_mean": 0.0,
+          "yaw_change_rad": 0.002812124397208949,
+          "final_rpy_deg": [
+            -4.472571748444779e-06,
+            0.00014716219860316261,
+            0.1582089266252496
+          ],
+          "xy_displacement_m": 0.38770660758018494,
+          "max_abs_roll_deg": 9.065040319502877e-06,
+          "max_abs_pitch_deg": 0.00015992752472244754,
+          "max_root_z_deviation_m": 1.9371509552001953e-07,
+          "final_root_xyz": [
+            0.3874078691005707,
+            -0.00028310564812272787,
+            -0.00026438385248184204
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.007502209395170212,
+            0.1524094045162201,
+            0.04436774179339409,
+            0.011424979194998741,
+            0.16020041704177856,
+            0.004535982850939035
+          ],
+          "average_normal_impulse_Ns": 2.3298894300867503,
+          "average_friction_anchor_impulse_Ns": 0.11649444486178918,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.0016225880299959607,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.3298894300867525,
+              0.11649444486178907
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": 0.16112285942584348
+        },
+        "x_negative": {
+          "steps": 240,
+          "command": [
+            -0.2,
+            0.0,
+            0.0
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            -0.1959290947108947,
+            0.00014728587154713945,
+            -0.003060513462211626
+          ],
+          "pre_step_wz_mean": 0.0,
+          "yaw_change_rad": -0.007798880760589806,
+          "final_rpy_deg": [
+            1.2338190090804205e-05,
+            0.00013554465515455087,
+            -0.4524777351585624
+          ],
+          "xy_displacement_m": 0.39413297176361084,
+          "max_abs_roll_deg": 1.5289067498226876e-05,
+          "max_abs_pitch_deg": 0.00015274757954666715,
+          "max_root_z_deviation_m": 2.2351741790771484e-07,
+          "final_root_xyz": [
+            -0.3943452835083008,
+            0.0009560662438161671,
+            -0.0002642199397087097
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.004422318655997515,
+            0.1456228494644165,
+            0.05257311090826988,
+            0.009629230946302414,
+            0.17571085691452026,
+            0.0026205487083643675
+          ],
+          "average_normal_impulse_Ns": 2.3298788851527226,
+          "average_friction_anchor_impulse_Ns": 0.11649391754935369,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": -0.002999230282642286,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.3298788851527203,
+              0.1164939175493536
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": -0.4468429525075733
+        },
+        "y_positive": {
+          "steps": 240,
+          "command": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            2.3265277087356513e-05,
+            0.19591398180892292,
+            1.3822396982732244e-05
+          ],
+          "pre_step_wz_mean": 0.0,
+          "yaw_change_rad": 0.000269577462298887,
+          "final_rpy_deg": [
+            -8.569325541260385e-06,
+            0.00013808213269619172,
+            0.012531718040979413
+          ],
+          "xy_displacement_m": 0.39035820960998535,
+          "max_abs_roll_deg": 1.4383390945690659e-05,
+          "max_abs_pitch_deg": 0.0001517149132487462,
+          "max_root_z_deviation_m": 1.4901161193847656e-07,
+          "final_root_xyz": [
+            -0.003292754292488098,
+            0.39035212993621826,
+            -0.0002643167972564697
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.020056214183568954,
+            0.14583143591880798,
+            0.04530106484889984,
+            0.04695185273885727,
+            0.16232630610466003,
+            0.014464902691543102
+          ],
+          "average_normal_impulse_Ns": 2.329887426104222,
+          "average_friction_anchor_impulse_Ns": 0.11649434647091098,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": -0.007319088387782951,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.329887426104212,
+              0.1164943464709112
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": 0.015445650841573292
+        },
+        "y_negative": {
+          "steps": 240,
+          "command": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            2.6920553224728865e-05,
+            -0.19591428199517322,
+            1.983536202014117e-06
+          ],
+          "pre_step_wz_mean": 0.0,
+          "yaw_change_rad": -0.0015918105182475832,
+          "final_rpy_deg": [
+            2.066149549594591e-05,
+            0.00014897933727599195,
+            -0.0968388071311079
+          ],
+          "xy_displacement_m": 0.39204373955726624,
+          "max_abs_roll_deg": 2.3184944051258144e-05,
+          "max_abs_pitch_deg": 0.0001568355670633021,
+          "max_root_z_deviation_m": 1.564621925354004e-07,
+          "final_root_xyz": [
+            -0.003824184648692608,
+            -0.39198553562164307,
+            -0.0002643093466758728
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.022790754213929176,
+            0.14534401893615723,
+            0.04541084170341492,
+            0.03994487226009369,
+            0.16171829402446747,
+            0.014274421148002148
+          ],
+          "average_normal_impulse_Ns": 2.329880449805515,
+          "average_friction_anchor_impulse_Ns": 0.11649399626419556,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": 0.0073209804766770975,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.3298804498055317,
+              0.11649399626419546
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": -0.09120402448011883
+        },
+        "combined": {
+          "steps": 360,
+          "command": [
+            0.15,
+            0.1,
+            0.25
+          ],
+          "physical_pass": true,
+          "mean_actual_body_planar_velocity": [
+            0.14688321881992555,
+            0.09762604949895506,
+            0.24553675510817105
+          ],
+          "pre_step_wz_mean": 0.25,
+          "yaw_change_rad": 0.735396438862429,
+          "final_rpy_deg": [
+            6.778115067768397e-07,
+            0.00014754109027092306,
+            42.13219828296706
+          ],
+          "xy_displacement_m": 0.5048656463623047,
+          "max_abs_roll_deg": 9.531051304703017e-06,
+          "max_abs_pitch_deg": 0.00015599998129177427,
+          "max_root_z_deviation_m": 1.7136335372924805e-07,
+          "final_root_xyz": [
+            0.29854047298431396,
+            0.4069262146949768,
+            -0.00026438385248184204
+          ],
+          "wheel_contact_fraction": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "arm_max_deviation_deg": [
+            0.013221988454461098,
+            0.15088213980197906,
+            0.04436774179339409,
+            0.034769121557474136,
+            0.16020041704177856,
+            0.004716673865914345
+          ],
+          "average_normal_impulse_Ns": 2.329885091044115,
+          "average_friction_anchor_impulse_Ns": 0.11649422926426227,
+          "flags": {
+            "nan_inf": false,
+            "tipped": false,
+            "large_roll_pitch": false,
+            "ground_penetration": false,
+            "persistent_bouncing": false,
+            "flying": false,
+            "arm_hold_failed": false,
+            "nonplanar_velocity_overwritten": false
+          },
+          "mean_friction_angular_impulse_about_root_z_Nms": -0.006907158330938695,
+          "per_ground_mean_impulses_normal_tangent_Ns": {
+            "/World/Ground/collisionPlane": [
+              2.3298850910441145,
+              0.1164942292642624
+            ]
+          },
+          "write_readback_max_error": 0.0,
+          "yaw_delta_deg": 42.135112215767656
+        }
+      },
+      "ground_identities": {
+        "/World/Ground/collisionPlane": {
+          "collider_id": 51201,
+          "actor_id": 51201,
+          "actor_path": "/World/Ground/collisionPlane",
+          "stage_id": 9223001
+        }
+      },
+      "effective_pair_parameters": [
+        {
+          "wheel": "back_left_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/World/DiagnosticMaterials/back_left_link",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.05000000074505806,
+          "wheel_mu_d": 0.05000000074505806,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "min",
+          "effective_static": 0.05000000074505806,
+          "effective_dynamic": 0.05000000074505806,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "back_right_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/World/DiagnosticMaterials/back_right_link",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.05000000074505806,
+          "wheel_mu_d": 0.05000000074505806,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "min",
+          "effective_static": 0.05000000074505806,
+          "effective_dynamic": 0.05000000074505806,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "front_left_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/World/DiagnosticMaterials/front_left_link",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.05000000074505806,
+          "wheel_mu_d": 0.05000000074505806,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "min",
+          "effective_static": 0.05000000074505806,
+          "effective_dynamic": 0.05000000074505806,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        },
+        {
+          "wheel": "front_right_link",
+          "ground": "/World/Ground/collisionPlane",
+          "wheel_material": "/World/DiagnosticMaterials/front_right_link",
+          "ground_material": "/physicsScene/defaultMaterial",
+          "wheel_mu_s": 0.05000000074505806,
+          "wheel_mu_d": 0.05000000074505806,
+          "ground_mu_s": 0.5,
+          "ground_mu_d": 0.5,
+          "mode": "min",
+          "effective_static": 0.05000000074505806,
+          "effective_dynamic": 0.05000000074505806,
+          "restitution": 0.0,
+          "evidence": "USD resolved material + PhysX get_materials_paths + shape material tensors + PxCombineMode rule"
+        }
+      ]
+    }
+  },
+  "combine_rule_source": "https://nvidia-omniverse.github.io/PhysX/physx/5.1.0/_build/physx/latest/struct_px_combine_mode.html",
+  "interpretation": "Runtime-only diagnostic; no production asset/controller edits",
+  "identity_note": "Stage-scoped contact collider/actor handles, not exposed C++ PxShape pointers. Separate static actors + mesh/plane runtime shapes + simultaneous contact impulses establish two physical colliders.",
+  "single_ground_note": "collisionEnabled=False leaves geom registered in runtime shape statistics; only collisionPlane participates in contact reports.",
+  "slip_claim": "Strong inference only: no explicit static/sliding mode flag available in full contact report.",
+  "recommendation": "Candidate: single active ground + scene runtime wheel-only effective zero tangential friction (min combine), keep controller mathematical and asset unchanged. Not promoted this round."
+}

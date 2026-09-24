@@ -1,0 +1,265 @@
+"""Beta2 planar velocity acceptance, using unchanged beta1 robot/arm drives."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+import traceback
+
+PROJECT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT))
+from audit_beta1_sources import asset_hashes
+
+
+def protected_hashes():
+    values = asset_hashes()
+    for name in ('mobile_manipulator/assets/mobile_manipulator_cfg.py', 'scripts/test_arm_position_control.py'):
+        values[name] = hashlib.sha256((PROJECT/name).read_bytes()).hexdigest()
+    return values
+
+
+before_hashes = protected_hashes()
+from isaaclab.app import AppLauncher
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--remaining-diagnostics', action='store_true', help='Retain passed x/y records; characterize failed yaw and remaining tests without model changes')
+parser.add_argument('--console-log', type=Path, default=PROJECT/'generated/beta2_base_control.log')
+AppLauncher.add_app_launcher_args(parser)
+parser.set_defaults(device='cpu', rendering_mode='performance')
+args = parser.parse_args()
+if args.device != 'cpu':
+    parser.error('Acceptance uses CPU physics')
+launcher = AppLauncher(args, width=800, height=600, multi_gpu=False)
+app = launcher.app
+
+import carb.settings
+import numpy as np
+import omni.physx
+import torch
+from scipy.spatial.transform import Rotation
+from isaacsim.core.api.objects import GroundPlane
+from pxr import Usd, UsdGeom, UsdPhysics, PhysxSchema, PhysicsSchemaTools
+import isaaclab.sim as sim_utils
+from isaaclab.assets import Articulation
+from mobile_manipulator.assets import MOBILE_MANIPULATOR_CFG, ARM_JOINT_NAMES
+from mobile_manipulator.control import PlanarBaseController, PlanarBaseControllerCfg
+from beta1_metrics import WHEELS, log_diagnostics
+from beta2_metrics import summarize
+
+DT = 1/120
+sim = None
+subscription = None
+previous_contact_processing = None
+results = {}
+run_pass = False
+failure = None
+step_number = 0
+
+
+def arr(t):
+    return t.detach().cpu().numpy().copy() if isinstance(t, torch.Tensor) else np.asarray(t).copy()
+
+
+def save(name, value):
+    (PROJECT/f'generated/{name}.json').write_text(json.dumps(value, indent=2, allow_nan=False)+'\n')
+
+
+try:
+    sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT, device='cpu'))
+    if sim._app_control_on_stop_handle is not None:
+        sim._app_control_on_stop_handle.unsubscribe(); sim._app_control_on_stop_handle = None
+    sim.set_camera_view([2, 2, 1.5], [0, 0, .3])
+    GroundPlane('/World/Ground', size=10., z_position=0.)
+    light = sim_utils.DistantLightCfg(intensity=3000.)
+    light.func('/World/Light', light)
+    robot = Articulation(MOBILE_MANIPULATOR_CFG.copy())
+    prims = list(Usd.PrimRange(sim.stage.GetPrimAtPath('/World/Robot'), Usd.TraverseInstanceProxies()))
+    roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
+    assert len(roots) == 1
+    frames = {f['frame']: f for f in json.loads((PROJECT/'generated/merge_fixed_frame_validation_v02.json').read_text())['frames']}
+    cache = UsdGeom.XformCache(); root_matrix = np.asarray(cache.GetLocalToWorldTransform(roots[0]))
+    support_paths = {}
+    for p in prims:
+        if p.IsA(UsdGeom.Cylinder) and p.HasAPI(UsdPhysics.CollisionAPI):
+            relative = np.asarray(cache.GetLocalToWorldTransform(p)) @ np.linalg.inv(root_matrix)
+            matches = [w for w in WHEELS if np.allclose(relative[3, :3], frames[w]['merged_transform']['translation'], atol=1e-5)]
+            assert len(matches) == 1
+            support_paths[matches[0]] = str(p.GetPath())
+    assert set(support_paths) == set(WHEELS)
+    contact_active = set(); active_pairs = set(); events = []
+    previous_contact_processing = carb.settings.get_settings().get('/physics/disableContactProcessing')
+    carb.settings.get_settings().set_bool('/physics/disableContactProcessing', False)
+    PhysxSchema.PhysxContactReportAPI.Apply(roots[0]).CreateThresholdAttr(0.)
+
+    def on_contact(headers, data):
+        for h in headers:
+            paths = [str(PhysicsSchemaTools.intToSdfPath(x)) for x in (h.collider0, h.collider1)]
+            if not any('/Ground' in p for p in paths):
+                continue
+            kind = str(h.type)
+            events.append(dict(step=step_number, paths=paths, type=kind, points=int(h.num_contact_data)))
+            for w, path in support_paths.items():
+                if path in paths:
+                    ground = next(p for p in paths if '/Ground' in p)
+                    pair = (w, ground)
+                    if 'LOST' in kind:
+                        active_pairs.discard(pair)
+                    elif h.num_contact_data > 0:
+                        active_pairs.add(pair)
+            contact_active.clear()
+            contact_active.update(w for w, _ in active_pairs)
+
+    subscription = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(on_contact)
+    sim.reset(); robot.update(DT)
+    assert not robot.is_fixed_base and robot.num_bodies == 13 and robot.num_joints == 12
+    ids, names = robot.find_joints(ARM_JOINT_NAMES, preserve_order=True)
+    assert names == ARM_JOINT_NAMES
+    q0 = robot.data.joint_pos[:, ids].clone()
+    home_joints = robot.data.joint_pos.clone()
+    view = robot.root_physx_view  # read-only audit; all control writes use Articulation
+    robot.set_joint_position_target(view.get_dof_position_targets().clone())
+    robot.set_joint_velocity_target(view.get_dof_velocity_targets().clone())
+    robot.set_joint_position_target(q0, joint_ids=ids)
+    alpha = json.loads((PROJECT/'generated/static_C1_v02_collisionfix.json').read_text())
+    drives = {k: arr(fn())[0, ids].tolist() for k, fn in (
+        ('stiffness', view.get_dof_stiffnesses), ('damping', view.get_dof_dampings), ('max_force', view.get_dof_max_forces))}
+    assert all(np.allclose(v, alpha['runtime_arm_drive'][k]) for k, v in drives.items())
+    mass = float(arr(view.get_masses())[0].sum(dtype=np.float64))
+    assert abs(mass-28.5) < .3
+    controller = PlanarBaseController(robot, PlanarBaseControllerCfg(max_vx=.2, max_vy=.2, max_wz=.4))
+    save('beta2_runtime_audit', dict(mass_kg=mass, body_names=robot.body_names, joint_names=robot.joint_names,
+                                   arm_drives=drives, support_paths=support_paths, protected_hashes=before_hashes,
+                                   controller_limits=dict(max_vx=.2, max_vy=.2, max_wz=.4)))
+
+    # Test6 is software-only: never drive this first physical test above .2/.2/.4.
+    clamp = PlanarBaseController(robot, PlanarBaseControllerCfg(max_vx=.3, max_vy=.3, max_wz=.6))
+    before = robot.data.root_vel_w.clone()
+    clamped, written = clamp.compute([1., -1., 2.])
+    clamp_pass = bool(torch.allclose(clamped, torch.tensor([[.3, -.3, .6]], device=robot.device)))
+    clamp_pass &= bool(torch.equal(before, robot.data.root_vel_w) and torch.equal(before[:, 2:5], written[:, 2:5]))
+    save('beta2_clamp', dict(command=[1., -1., 2.], clamped_body_target=arr(clamped)[0].tolist(),
+                            full_world_target=arr(written)[0].tolist(), pass_test=clamp_pass,
+                            physical_write=False, note='Software safety configuration only, not real speed limits'))
+    assert clamp_pass
+
+    def phase(label, command, steps, settling=False, allow_semantic_failure=False):
+        global step_number
+        event_start = len(events)
+        start_step = step_number
+        pose = lambda: np.r_[arr(robot.data.root_pos_w)[0], arr(robot.data.root_quat_w)[0]]
+        data = dict(root_pose_wxyz=[pose()], arm_q=[arr(robot.data.joint_pos)[0, ids]],
+                    command_body=[], clamped_body=[], target_world=[], before_root_velocity=[],
+                    written_root_velocity=[], readback_before_physics=[], runtime_root_velocity=[], wheel_contact=[])
+        for i in range(steps):
+            if not app.is_running():
+                raise RuntimeError('Simulation window closed before completion')
+            before = robot.data.root_vel_w.clone()
+            limited, velocity = controller.apply(command)
+            assert torch.equal(velocity[:, 2:5], before[:, 2:5])
+            readback = arr(view.get_root_velocities())[0]
+            assert np.allclose(readback, arr(velocity)[0], atol=1e-6), 'Physics write/readback mismatch'
+            robot.set_joint_position_target(q0, joint_ids=ids)
+            robot.write_data_to_sim()
+            step_number += 1
+            sim.step(render=not args.headless); robot.update(DT)
+            data['command_body'].append(command)
+            data['clamped_body'].append(arr(limited)[0])
+            data['target_world'].append(arr(velocity)[0, [0, 1, 5]])
+            data['before_root_velocity'].append(arr(before)[0])
+            data['written_root_velocity'].append(arr(velocity)[0])
+            data['readback_before_physics'].append(readback)
+            data['runtime_root_velocity'].append(arr(robot.data.root_vel_w)[0])
+            data['root_pose_wxyz'].append(pose())
+            data['arm_q'].append(arr(robot.data.joint_pos)[0, ids])
+            data['wheel_contact'].append([w in contact_active for w in WHEELS])
+            if not all(np.isfinite(data[k][-1]).all() for k in ('root_pose_wxyz', 'arm_q', 'runtime_root_velocity')):
+                np.savez_compressed(PROJECT/f'generated/beta2_{label}_trajectory.npz', **data)
+                raise RuntimeError(f'{label}: NaN/Inf; stop')
+            angle = Rotation.from_quat(data['root_pose_wxyz'][-1][[4, 5, 6, 3]]).as_euler('xyz')
+            if np.abs(angle[:2]).max() > np.deg2rad(45):
+                break
+        data = {k: np.asarray(v) for k, v in data.items()}
+        report = summarize(data, DT, frames, arr(q0)[0], settling=settling)
+        report.update(name=label, global_start_step=start_step, command_body=command,
+                      contact_events=events[event_start:], log=log_diagnostics(args.console_log))
+        actual_body = np.asarray(report['mean_actual_body_planar_velocity'])
+        cmd = np.asarray(command)
+        if not np.any(cmd):
+            semantic_pass = report['last_1s_xy_displacement_m'] < .02 and abs(report['yaw_change_rad']) < np.deg2rad(3)
+        else:
+            moving = np.abs(cmd) > 1e-6
+            ratios = actual_body[moving]/cmd[moving]
+            report['actual_to_command_ratio'] = ratios.tolist()
+            semantic_pass = bool(np.all((ratios > .5) & (ratios < 1.5)))
+            report['velocity_gate_note'] = 'Broad sanity range: signed mean post-solver actual/command between .5 and 1.5; no real-world matching claim.'
+        if label == 'body_forward_90':
+            delta = report['displacement_world_m']
+            semantic_pass &= delta[1] > .2 and abs(delta[0]) < .05
+        report['semantic_pass'] = bool(semantic_pass)
+        report['max_write_readback_error'] = float(np.max(np.abs(data['readback_before_physics']-data['written_root_velocity'])))
+        report['console_log_file'] = str(args.console_log)
+        report['pass'] = bool(report['physical_pass'] and semantic_pass and not report['log']['physx_errors'] and not report['log']['invalid_physics_lines'])
+        np.savez_compressed(PROJECT/f'generated/beta2_{label}_trajectory.npz', **data, dt_s=DT)
+        save(f'beta2_{label}', report); results[label] = report
+        print('BETA2_PHASE', label, json.dumps({k: report[k] for k in (
+            'pass', 'mean_actual_body_planar_velocity', 'displacement_world_m', 'max_abs_roll_deg',
+            'max_abs_pitch_deg', 'wheel_support', 'flags')}), flush=True)
+        if not report['pass'] and (not allow_semantic_failure or not report['physical_pass']
+                                   or report['log']['physx_errors'] or report['log']['invalid_physics_lines']):
+            raise RuntimeError(f'{label} failed: stop; unchanged model/friction/drives; later physical tests NOT RUN')
+        return report
+
+    def reset_trial(label, yaw=0.):
+        # Test setup only, never used to constrain motion during a measured phase.
+        state = robot.data.default_root_state.clone()
+        state[:, 3:7] = torch.tensor([np.cos(yaw/2), 0., 0., np.sin(yaw/2)], dtype=state.dtype, device=robot.device)
+        robot.write_root_pose_to_sim(state[:, :7])
+        robot.write_root_velocity_to_sim(state[:, 7:])
+        robot.write_joint_state_to_sim(home_joints, torch.zeros_like(home_joints))
+        robot.reset(); robot.update(DT)
+        contact_active.clear(); active_pairs.clear()
+        phase(label+'_settle', [0., 0., 0.], 240, settling=True)
+
+    if args.remaining_diagnostics:
+        previous = json.loads((PROJECT/'generated/beta2_acceptance.json').read_text())
+        assert previous['protected_assets_and_beta1_unchanged']
+        assert all(previous['phases'].get(k) for k in ('zero', 'x_positive', 'x_negative', 'y_positive', 'y_negative'))
+        for name in previous['phases']:
+            results[name] = json.loads((PROJECT/f'generated/beta2_{name}.json').read_text())
+    else:
+        phase('zero', [0., 0., 0.], 600, settling=True)
+        for label, command in [('x_positive', [.2, 0., 0.]), ('x_negative', [-.2, 0., 0.]),
+                               ('y_positive', [0., .2, 0.]), ('y_negative', [0., -.2, 0.])]:
+            reset_trial(label)
+            phase(label, command, 240)
+            phase(label+'_stop', [0., 0., 0.], 240)
+    for label, command in [('yaw_positive', [0., 0., .4]), ('yaw_negative', [0., 0., -.4])]:
+        reset_trial(label)
+        phase(label, command, 240, allow_semantic_failure=True)
+        phase(label+'_stop', [0., 0., 0.], 240)
+    # Isolate coordinate semantics even if yaw motion fails. This is a one-time test
+    # initial pose, NOT controller actuation or a per-step orientation constraint.
+    reset_trial('body_transform', yaw=np.pi/2)
+    phase('body_forward_90', [.2, 0., 0.], 240)
+    reset_trial('combined')
+    phase('combined', [.15, .10, .25], 360, allow_semantic_failure=True)
+    phase('combined_stop', [0., 0., 0.], 240)
+    run_pass = all(r['pass'] for r in results.values())
+    if not run_pass:
+        failure = 'Characterization completed, but one or more motion semantics gates failed; no model/friction compensation applied.'
+except BaseException as exc:
+    failure = str(exc); traceback.print_exc(); print('BETA2_FAILED_STOP', failure, flush=True)
+finally:
+    unchanged = protected_hashes() == before_hashes
+    acceptance = dict(pass_test=run_pass and unchanged, protected_assets_and_beta1_unchanged=unchanged,
+                      failure=failure, phases={k: v['pass'] for k, v in results.items()},
+                      log=log_diagnostics(args.console_log), full_log_review_pending=True,
+                      model='Nominal ideal planar velocity controller; not real-base identification')
+    save('beta2_acceptance', acceptance)
+    print('BETA2_ACCEPTANCE', json.dumps(acceptance), flush=True)
+    subscription = None
+    if previous_contact_processing is not None:
+        carb.settings.get_settings().set_bool('/physics/disableContactProcessing', previous_contact_processing)
+    if sim is not None:
+        sim.clear_all_callbacks(); sim_utils.SimulationContext.clear_instance()
+    app.close(wait_for_replicator=False)
