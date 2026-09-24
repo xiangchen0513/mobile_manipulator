@@ -1,0 +1,1262 @@
+{
+  "metadata": {
+    "date": "2026-09-24",
+    "scope": "Current working tree and enabled CMake source path; flashed firmware identity UNKNOWN",
+    "source_modified": false,
+    "firmware_built": false,
+    "hardware_commands_sent": false,
+    "evidence_levels": [
+      "SOURCE_PROVEN",
+      "DERIVED",
+      "INFERRED",
+      "UNKNOWN"
+    ],
+    "unit_policy": "SI interface declarations do not prove physical speed tracking or deployed ROS scaling",
+    "markdown": "STM32_BASE_CONTROL_AUDIT.md"
+  },
+  "communication": {
+    "status": "SOURCE_PROVEN",
+    "value": {
+      "host_interface": "USB OTG FS CDC",
+      "USB_DMA": false,
+      "UART_RS485_enabled_in_control_path": false,
+      "frame_length": 21,
+      "header": {
+        "offset": 0,
+        "length": 4,
+        "type": "uint8_t[4]",
+        "ascii": "NUCB"
+      },
+      "payload_length": {
+        "offset": 4,
+        "type": "uint8_t",
+        "value": 12
+      },
+      "command_id": {
+        "offset": 5,
+        "length": 3,
+        "ascii": "101"
+      },
+      "fields": [
+        {
+          "name": "vx",
+          "C_type": "float",
+          "wire_type": "IEEE754 binary32 little-endian",
+          "offset": 8,
+          "length": 4,
+          "scale": 1,
+          "declared_unit": "m/s",
+          "physical_unit_verified": false,
+          "parser_min": null,
+          "parser_max": null,
+          "control_min": -1,
+          "control_max": 1,
+          "sign": "unchanged by decoder; see IK"
+        },
+        {
+          "name": "vy",
+          "C_type": "float",
+          "wire_type": "IEEE754 binary32 little-endian",
+          "offset": 12,
+          "length": 4,
+          "scale": 1,
+          "declared_unit": "m/s",
+          "physical_unit_verified": false,
+          "parser_min": null,
+          "parser_max": null,
+          "control_min": -1,
+          "control_max": 1,
+          "sign": "unchanged by decoder; see IK"
+        },
+        {
+          "name": "wz",
+          "C_type": "float",
+          "wire_type": "IEEE754 binary32 little-endian",
+          "offset": 16,
+          "length": 4,
+          "scale": 1,
+          "declared_unit": "rad/s",
+          "physical_unit_verified": false,
+          "parser_min": null,
+          "parser_max": null,
+          "control_min": -2,
+          "control_max": 2,
+          "sign": "unchanged by decoder; see IK"
+        }
+      ],
+      "checksum": {
+        "offset": 20,
+        "type": "CRC8",
+        "polynomial_hex": "07",
+        "init": 0,
+        "refin": false,
+        "refout": false,
+        "xorout": 0,
+        "covered_offsets": [
+          0,
+          19
+        ]
+      },
+      "sequence_number": false,
+      "host_timestamp": false,
+      "ack": false,
+      "finite_float_check": false,
+      "USB_ring_bytes": 512,
+      "USB_ring_usable_bytes": 511,
+      "CDC_line_baud_not_used_as_UART_clock": true,
+      "motor_output": {
+        "interface": "CAN1",
+        "bitrate": 1000000,
+        "standard_id": "0x200",
+        "DLC": 8,
+        "fields": "4 big-endian signed int16 current counts",
+        "ampere_per_count": "UNKNOWN",
+        "PWM_frequency": "UNKNOWN"
+      }
+    },
+    "evidence": [
+      {
+        "file": "User/protocol/ros_cmd.c",
+        "function": "ros_cmd_parse_legacy_frame / ros_cmd_feed_byte",
+        "lines": "78-149"
+      },
+      {
+        "file": "tools/send_ros_cmd.py",
+        "function": "build_frame",
+        "lines": "24-27"
+      },
+      {
+        "file": "User/protocol/ros_cmd.c",
+        "function": "ros_cmd_crc8",
+        "lines": "33-47"
+      },
+      {
+        "file": "USB_DEVICE/Target/usbd_conf.c",
+        "function": "USBD_LL_Init",
+        "lines": "327-345"
+      },
+      {
+        "file": "USB_DEVICE/App/usbd_cdc_if.c",
+        "function": "CDC_Control_FS / CDC_Receive_FS",
+        "lines": "223-229,262-268"
+      },
+      {
+        "file": "User/bsp/bsp_usb_cdc.c",
+        "function": "bsp_usb_cdc_rx_callback",
+        "lines": "3-31"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_send_current_all",
+        "lines": "164-177"
+      }
+    ]
+  },
+  "command_scaling": {
+    "ros_twist_to_packet": {
+      "status": "UNKNOWN",
+      "value": "STM32 源码只能确定从通信包字段之后的缩放，无法确定 geometry_msgs/Twist 到通信包之前的处理。",
+      "evidence": [
+        {
+          "file": "User/protocol/ros_cmd.c",
+          "function": "ros_cmd_parse_legacy_frame / ros_cmd_feed_byte",
+          "lines": "78-149"
+        },
+        {
+          "file": "tools/send_ros_cmd.py",
+          "function": "build_frame",
+          "lines": "24-27"
+        }
+      ]
+    },
+    "CLI": {
+      "status": "SOURCE_PROVEN",
+      "value": {
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "declared_units": [
+          "m/s",
+          "m/s",
+          "rad/s"
+        ],
+        "pack": "<fff"
+      },
+      "evidence": [
+        {
+          "file": "tools/send_ros_cmd.py",
+          "function": "build_frame / main",
+          "lines": "24-27,35-37,48-58"
+        }
+      ]
+    },
+    "packet_to_chassis": {
+      "status": "SOURCE_PROVEN",
+      "value": {
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "axis_abs_limits": [
+          1,
+          1,
+          2
+        ],
+        "no_integer_or_rpm_conversion_before_target": true
+      },
+      "evidence": [
+        {
+          "file": "User/protocol/ros_cmd.c",
+          "function": "ros_cmd_parse_legacy_frame / ros_cmd_feed_byte",
+          "lines": "78-149"
+        },
+        {
+          "file": "tools/send_ros_cmd.py",
+          "function": "build_frame",
+          "lines": "24-27"
+        },
+        {
+          "file": "User/chassis/chassis.c",
+          "function": "chassis_control_loop_1ms",
+          "lines": "8-26,44-98"
+        }
+      ]
+    },
+    "examples": {
+      "status": "DERIVED",
+      "value": [
+        {
+          "packet": [
+            1,
+            0,
+            0
+          ],
+          "decoded_and_clamped": [
+            1,
+            0,
+            0
+          ],
+          "wheel_speed": [
+            -1,
+            1,
+            1,
+            -1
+          ],
+          "target": [
+            -13.157894736842106,
+            13.157894736842106,
+            13.157894736842106,
+            -13.157894736842106
+          ]
+        },
+        {
+          "packet": [
+            0,
+            1,
+            0
+          ],
+          "decoded_and_clamped": [
+            0,
+            1,
+            0
+          ],
+          "wheel_speed": [
+            -1,
+            -1,
+            1,
+            1
+          ],
+          "target": [
+            -13.157894736842106,
+            -13.157894736842106,
+            13.157894736842106,
+            13.157894736842106
+          ]
+        },
+        {
+          "packet": [
+            0,
+            0,
+            1
+          ],
+          "decoded_and_clamped": [
+            0,
+            0,
+            1
+          ],
+          "wheel_speed": [
+            -0.43,
+            -0.43,
+            -0.43,
+            -0.43
+          ],
+          "target": [
+            -5.657894736842105,
+            -5.657894736842105,
+            -5.657894736842105,
+            -5.657894736842105
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "file": "User/chassis/mecanum.c",
+          "function": "mecanum_inverse",
+          "lines": "5-24"
+        },
+        {
+          "file": "User/chassis/chassis.c",
+          "function": "chassis_control_loop_1ms",
+          "lines": "8-26,44-98"
+        }
+      ]
+    },
+    "example_conditions": "fresh valid packet, other axes zero, normal closed-loop branch; not a prediction of measured motion"
+  },
+  "coordinate_convention": {
+    "status": "UNKNOWN",
+    "value": {
+      "script_declared_x": "forward",
+      "script_declared_y": "left",
+      "script_declared_w": "yaw rad/s",
+      "design_document_w": "CCW",
+      "physical_axes": "UNKNOWN",
+      "z_up_verified": false
+    },
+    "evidence": [
+      {
+        "file": "tools/send_ros_cmd.py",
+        "function": "main",
+        "lines": "35-37"
+      },
+      {
+        "file": "FREERTOS_CHASSIS_REFACTOR.md",
+        "function": "design guidance, not executable implementation",
+        "lines": "536-547"
+      }
+    ]
+  },
+  "mecanum_kinematics": {
+    "status": "SOURCE_PROVEN",
+    "value": {
+      "wheel_order": "index 0,1,2,3; physical positions UNKNOWN",
+      "yaw_scale_s": 0,
+      "k": 0.43,
+      "r": 0.076,
+      "raw_wheel_speed": [
+        "-x-y+(s-1)*k*w",
+        "x-y+(s-1)*k*w",
+        "x+y+(-s-1)*k*w",
+        "-x+y+(-s-1)*k*w"
+      ],
+      "wheel_target": [
+        "(-x-y-0.43*w)/0.076",
+        "(x-y-0.43*w)/0.076",
+        "(x+y-0.43*w)/0.076",
+        "(-x+y-0.43*w)/0.076"
+      ],
+      "target_type": "float",
+      "target_unit": "intended output-shaft rad/s; physical verification pending",
+      "wheel_specific_clamp": false
+    },
+    "evidence": [
+      {
+        "file": "User/chassis/mecanum.c",
+        "function": "mecanum_inverse",
+        "lines": "5-24"
+      }
+    ]
+  },
+  "geometry": {
+    "status": "DERIVED",
+    "value": {
+      "radius_code": 0.076,
+      "yaw_k_code": 0.43,
+      "full_wheelbase": "UNKNOWN",
+      "half_wheelbase": "UNKNOWN",
+      "full_track": "UNKNOWN",
+      "half_track": "UNKNOWN",
+      "gear_ratio_expression": "3591/187",
+      "gear_ratio": 19.203208556149733,
+      "user_measurement_mm": {
+        "radius": 75.3,
+        "wheelbase": 372,
+        "track": 478
+      },
+      "conditional_comparison": {
+        "assumption": "r uses metres; k represents half wheelbase plus half track",
+        "radius_code_mm": 76,
+        "radius_delta_mm": 0.7,
+        "radius_delta_percent": 0.9296148738379815,
+        "measured_half_sum_m": 0.425,
+        "k_delta_m": 0.005,
+        "k_delta_percent": 1.1764705882352942
+      }
+    },
+    "evidence": [
+      {
+        "file": "User/chassis/mecanum.c",
+        "function": "mecanum_inverse",
+        "lines": "5-24"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_rx_callback",
+        "lines": "6-13,69-105"
+      }
+    ],
+    "status_detail": "DERIVED; physical dimension interpretation conditional"
+  },
+  "wheel_mapping": {
+    "status": "SOURCE_PROVEN",
+    "value": [
+      {
+        "index": 0,
+        "motor_slot": 1,
+        "feedback_ID": "0x201",
+        "physical_wheel": "UNKNOWN",
+        "encoder": "CAN bytes 0-1 unsigned big-endian",
+        "feedback_polarity_multiplier": 1,
+        "ik_sign_x_y_w": [
+          -1,
+          -1,
+          -1
+        ],
+        "PID": [
+          1500,
+          10,
+          0
+        ],
+        "independent_PID_state": true,
+        "individual_scale": 1,
+        "output_sign_multiplier": 1,
+        "output_CAN_offsets": [
+          0,
+          1
+        ],
+        "physical_output_polarity": "UNKNOWN"
+      },
+      {
+        "index": 1,
+        "motor_slot": 2,
+        "feedback_ID": "0x202",
+        "physical_wheel": "UNKNOWN",
+        "encoder": "CAN bytes 0-1 unsigned big-endian",
+        "feedback_polarity_multiplier": 1,
+        "ik_sign_x_y_w": [
+          1,
+          -1,
+          -1
+        ],
+        "PID": [
+          1500,
+          10,
+          0
+        ],
+        "independent_PID_state": true,
+        "individual_scale": 1,
+        "output_sign_multiplier": 1,
+        "output_CAN_offsets": [
+          2,
+          3
+        ],
+        "physical_output_polarity": "UNKNOWN"
+      },
+      {
+        "index": 2,
+        "motor_slot": 3,
+        "feedback_ID": "0x203",
+        "physical_wheel": "UNKNOWN",
+        "encoder": "CAN bytes 0-1 unsigned big-endian",
+        "feedback_polarity_multiplier": 1,
+        "ik_sign_x_y_w": [
+          1,
+          1,
+          -1
+        ],
+        "PID": [
+          1500,
+          10,
+          0
+        ],
+        "independent_PID_state": true,
+        "individual_scale": 1,
+        "output_sign_multiplier": 1,
+        "output_CAN_offsets": [
+          4,
+          5
+        ],
+        "physical_output_polarity": "UNKNOWN"
+      },
+      {
+        "index": 3,
+        "motor_slot": 4,
+        "feedback_ID": "0x204",
+        "physical_wheel": "UNKNOWN",
+        "encoder": "CAN bytes 0-1 unsigned big-endian",
+        "feedback_polarity_multiplier": 1,
+        "ik_sign_x_y_w": [
+          -1,
+          1,
+          -1
+        ],
+        "PID": [
+          1500,
+          10,
+          0
+        ],
+        "independent_PID_state": true,
+        "individual_scale": 1,
+        "output_sign_multiplier": 1,
+        "output_CAN_offsets": [
+          6,
+          7
+        ],
+        "physical_output_polarity": "UNKNOWN"
+      }
+    ],
+    "evidence": [
+      {
+        "file": "User/chassis/mecanum.c",
+        "function": "mecanum_inverse",
+        "lines": "5-24"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_rx_callback",
+        "lines": "6-13,69-105"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_init_all / motor_c620_update_all",
+        "lines": "40-67,134-161"
+      },
+      {
+        "file": "User/control/pid.c",
+        "function": "pid_update",
+        "lines": "43-67"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_send_current_all",
+        "lines": "164-175"
+      }
+    ]
+  },
+  "encoder": {
+    "status": "SOURCE_PROVEN",
+    "value": {
+      "driver_protocol": "C620",
+      "exact_motor_model": "UNKNOWN",
+      "sensor_type": "UNKNOWN",
+      "angle_count_range": 8192,
+      "wrap_threshold": 4096,
+      "native_PPR": "UNKNOWN",
+      "quadrature_multiplier": "UNKNOWN",
+      "speed_from_encoder_delta": false,
+      "speed_source": "CAN bytes 2-3 signed int16 big-endian rpm_raw",
+      "speed_formula": "rpm_raw*(6.28318530718/60)/(3591/187)",
+      "speed_factor": 0.0054532426085707785,
+      "speed_unit_condition": "output rad/s if CAN raw field is motor-side rpm and configured gear ratio matches",
+      "delta_formula": "int16(encoder_raw-prev_encoder_raw)",
+      "round_formula": "delta<-4096: round++; delta>4096: round--",
+      "total_formula": "round*8192+encoder_raw",
+      "angle_formula": "total/8192*2*pi/(3591/187)",
+      "first_sample_baselined": false,
+      "long_term_signed_overflow_protection": false,
+      "STM32_filter": false,
+      "driver_internal_filter": "UNKNOWN",
+      "feedback_rate_Hz": "UNKNOWN",
+      "torque_and_temperature_in_control": false
+    },
+    "evidence": [
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_rx_callback",
+        "lines": "6-13,69-105"
+      }
+    ]
+  },
+  "control_rate": {
+    "status": "DERIVED",
+    "value": {
+      "RTOS_tick_Hz": 1000,
+      "command_scan_Hz": 100,
+      "host_command_Hz": "UNKNOWN",
+      "CLI_repeat_rate_default_Hz": 20,
+      "CLI_default_repeat": 1,
+      "IK_nominal_Hz": 1000,
+      "PID_nominal_Hz": 1000,
+      "PID_condition": "online && enabled",
+      "CAN_send_attempt_nominal_Hz": 1000,
+      "encoder_feedback_Hz": "UNKNOWN",
+      "PWM_Hz": "UNKNOWN",
+      "PID_fixed_dt_s": 0.001,
+      "measured_timing": "UNKNOWN",
+      "clock": {
+        "HSE_Hz": 12000000,
+        "PLL_M": 6,
+        "PLL_N": 168,
+        "PLL_P": 2,
+        "PLL_Q": 7,
+        "SYSCLK_Hz": 168000000,
+        "APB1_Hz": 42000000,
+        "APB2_Hz": 84000000,
+        "USB_Hz": 48000000
+      },
+      "SysTick": {
+        "clock_Hz": 168000000,
+        "reload": 167999,
+        "frequency_Hz": 1000
+      },
+      "TIM6": {
+        "clock": "2*APB1",
+        "clock_Hz": 84000000,
+        "prescaler": 83,
+        "period": 999,
+        "frequency_Hz": 1000,
+        "role": "HAL tick only"
+      },
+      "CAN": {
+        "prescaler": 3,
+        "BS1_TQ": 11,
+        "BS2_TQ": 2,
+        "SJW_TQ": 1,
+        "bitrate": 1000000
+      },
+      "overrun": "osDelayUntil error ignored; catch-up possible; fixed PI dt"
+    },
+    "evidence": [
+      {
+        "file": "Core/Src/freertos.c",
+        "function": "StartControlTask / StartCommTask",
+        "lines": "170-203"
+      },
+      {
+        "file": "Core/Inc/FreeRTOSConfig.h",
+        "function": "configuration",
+        "lines": "67-68"
+      },
+      {
+        "file": "Core/Src/main.c",
+        "function": "SystemClock_Config",
+        "lines": "123-161"
+      },
+      {
+        "file": "Core/Inc/stm32f4xx_hal_conf.h",
+        "function": "HSE definition",
+        "lines": "98-100"
+      },
+      {
+        "file": "Core/Src/stm32f4xx_hal_timebase_tim.c",
+        "function": "HAL_InitTick",
+        "lines": "41-101"
+      },
+      {
+        "file": "Core/Src/can.c",
+        "function": "MX_CAN1_Init",
+        "lines": "30-51"
+      },
+      {
+        "file": "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F/port.c",
+        "function": "vPortSetupTimerInterrupt",
+        "lines": "679-697"
+      }
+    ],
+    "status_detail": "DERIVED nominal configuration; actual timing UNKNOWN"
+  },
+  "pid": {
+    "status": "SOURCE_PROVEN",
+    "value": {
+      "controlled_quantity": "wheel speed",
+      "form": "positional-form PI (PID code with Kd=0)",
+      "instances": 4,
+      "same_parameter_values": true,
+      "independent_state": true,
+      "Kp": 1500,
+      "Ki": 10,
+      "Kd": 0,
+      "dt_s": 0.001,
+      "integral_formula": "I=clip(I+error*0.001,-12000,12000)",
+      "output_formula": "u=clip(1500*error+10*I+0*D,-12000,12000)",
+      "derivative_formula": "D=(error-prev_error)/0.001",
+      "integral_abs_limit_default": 12000,
+      "integral_limit_applies_to": "unweighted error integral",
+      "Ki_I_abs_max_default": 120000,
+      "output_abs_limit_default": 12000,
+      "saturation_conditional_integration": false,
+      "back_calculation_anti_windup": false,
+      "derivative_filter": false,
+      "feedforward": false,
+      "reset_conditions": [
+        "offline",
+        "output disabled",
+        "stop_all in open-loop branch"
+      ],
+      "command_timeout_resets_integral": false,
+      "runtime_debugger_changes": "UNKNOWN",
+      "parameter_quality_assessed": false
+    },
+    "evidence": [
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_init_all / motor_c620_update_all",
+        "lines": "40-67,134-161"
+      },
+      {
+        "file": "User/control/pid.c",
+        "function": "pid_update",
+        "lines": "43-67"
+      },
+      {
+        "file": "User/chassis/chassis.c",
+        "function": "chassis_control_loop_1ms",
+        "lines": "8-26,44-98"
+      }
+    ]
+  },
+  "limits": {
+    "status": "SOURCE_PROVEN",
+    "value": {
+      "axis_abs": [
+        1,
+        1,
+        2
+      ],
+      "wheel_independent_limit": false,
+      "derived_max_abs_wheel_target": 37.63157894736842,
+      "current_abs_default": 12000,
+      "current_config_abs_max": 16000,
+      "current_unit": "raw CAN counts; ampere scale UNKNOWN",
+      "quantization": "int16 truncation toward zero for finite in-range output",
+      "vector_norm_limit": false,
+      "acceleration_limit": false,
+      "deceleration_limit": false,
+      "slew_limit": false,
+      "PWM_saturation": "UNKNOWN"
+    },
+    "evidence": [
+      {
+        "file": "User/chassis/chassis.c",
+        "function": "chassis_control_loop_1ms",
+        "lines": "8-26,44-98"
+      },
+      {
+        "file": "User/chassis/mecanum.c",
+        "function": "mecanum_inverse",
+        "lines": "5-24"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_init_all / motor_c620_update_all",
+        "lines": "40-67,134-161"
+      },
+      {
+        "file": "User/control/pid.c",
+        "function": "pid_update",
+        "lines": "43-67"
+      }
+    ]
+  },
+  "deadzone": {
+    "status": "SOURCE_PROVEN",
+    "value": {
+      "explicit_input_deadband": false,
+      "minimum_wheel_speed": false,
+      "minimum_current_compensation": false,
+      "static_friction_compensation": false,
+      "small_command": "PI output may truncate to zero if abs(output)<1; depends on feedback and integral",
+      "physical_start_threshold": "UNKNOWN",
+      "zero_command": "zero target, PI still active; current may be nonzero"
+    },
+    "evidence": [
+      {
+        "file": "User/chassis/chassis.c",
+        "function": "chassis_control_loop_1ms",
+        "lines": "8-26,44-98"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_init_all / motor_c620_update_all",
+        "lines": "40-67,134-161"
+      },
+      {
+        "file": "User/control/pid.c",
+        "function": "pid_update",
+        "lines": "43-67"
+      }
+    ]
+  },
+  "filter": {
+    "status": "SOURCE_PROVEN",
+    "value": {
+      "command_lowpass": false,
+      "feedback_lowpass": false,
+      "derivative_lowpass": false,
+      "output_smoothing": false,
+      "command_hold": true,
+      "feedback_hold": true,
+      "first_order_lag_implemented": false,
+      "fixed_delay_implemented": false,
+      "packet_delay_compensation": false,
+      "phase_wait_no_backlog_ms_approx": {
+        "communication": [
+          0,
+          10
+        ],
+        "control": [
+          0,
+          1
+        ]
+      },
+      "end_to_end_delay_ms": "UNKNOWN",
+      "noise_model": "not implemented; physical noise UNKNOWN",
+      "driver_internal_filter": "UNKNOWN"
+    },
+    "evidence": [
+      {
+        "file": "User/protocol/ros_cmd.c",
+        "function": "ros_cmd_parse_legacy_frame / ros_cmd_feed_byte",
+        "lines": "78-149"
+      },
+      {
+        "file": "tools/send_ros_cmd.py",
+        "function": "build_frame",
+        "lines": "24-27"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_rx_callback",
+        "lines": "6-13,69-105"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_init_all / motor_c620_update_all",
+        "lines": "40-67,134-161"
+      },
+      {
+        "file": "User/control/pid.c",
+        "function": "pid_update",
+        "lines": "43-67"
+      },
+      {
+        "file": "Core/Src/freertos.c",
+        "function": "StartControlTask / StartCommTask",
+        "lines": "170-203"
+      },
+      {
+        "file": "Core/Inc/FreeRTOSConfig.h",
+        "function": "configuration",
+        "lines": "67-68"
+      }
+    ]
+  },
+  "timeout": {
+    "status": "SOURCE_PROVEN",
+    "value": {
+      "command_condition": "uint32(now-stamp)>300",
+      "threshold_ms": 300,
+      "first_expired_nominal_age_ticks": 301,
+      "timestamp": "RTOS tick at parsing valid frame",
+      "command_action": "target zero; active PI not reset",
+      "motor_check_ms": 100,
+      "offline_condition": "per-motor RX count unchanged since previous check",
+      "derived_last_feedback_detection_ms_approx": [
+        100,
+        200
+      ],
+      "offline_action": "that wheel current zero, PI reset",
+      "hardware_watchdog_enabled": false,
+      "frame_collection_timeout": false,
+      "driver_watchdog": "UNKNOWN"
+    },
+    "evidence": [
+      {
+        "file": "User/chassis/chassis.c",
+        "function": "chassis_control_loop_1ms",
+        "lines": "8-26,44-98"
+      },
+      {
+        "file": "User/protocol/ros_cmd.c",
+        "function": "ros_cmd_store / ros_cmd_is_timeout",
+        "lines": "64-75,172-180"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_update_all",
+        "lines": "139-157"
+      },
+      {
+        "file": "Core/Inc/stm32f4xx_hal_conf.h",
+        "function": "module configuration",
+        "lines": "58,72"
+      }
+    ]
+  },
+  "safety_state": {
+    "status": "SOURCE_PROVEN",
+    "value": {
+      "output_enable_default": 1,
+      "CAN_start_enable_default": 1,
+      "open_loop_enabled_default": false,
+      "open_loop_motor_default": 0,
+      "open_loop_current_default": 200,
+      "open_loop_duration_control_iterations": 300,
+      "open_loop_end": "disable mode and output; zero current and elapsed count",
+      "open_loop_bypasses_command_timeout_and_online": true,
+      "dedicated_estop_command": false,
+      "dedicated_brake_command": false,
+      "mechanical_lock_command": false,
+      "temperature_protection": false,
+      "CAN_error_action": "counters; automatic bus-off recovery configured",
+      "Error_Handler": "disable IRQ, infinite loop, no zero-current send"
+    },
+    "evidence": [
+      {
+        "file": "User/chassis/chassis.c",
+        "function": "chassis_control_loop_1ms",
+        "lines": "8-26,44-98"
+      },
+      {
+        "file": "User/app/app_main.c",
+        "function": "app_main_service",
+        "lines": "7-23"
+      },
+      {
+        "file": "Core/Src/main.c",
+        "function": "Error_Handler",
+        "lines": "194-202"
+      }
+    ]
+  },
+  "lateral_scaling": {
+    "status": "SOURCE_PROVEN",
+    "value": {
+      "statement": "源码未发现独立 lateral scaling",
+      "x_scale": 1,
+      "y_scale": 1,
+      "same_x_y_limit": true,
+      "individual_wheel_compensation": false
+    },
+    "evidence": [
+      {
+        "file": "User/protocol/ros_cmd.c",
+        "function": "ros_cmd_parse_legacy_frame / ros_cmd_feed_byte",
+        "lines": "78-149"
+      },
+      {
+        "file": "tools/send_ros_cmd.py",
+        "function": "build_frame",
+        "lines": "24-27"
+      },
+      {
+        "file": "User/chassis/chassis.c",
+        "function": "chassis_control_loop_1ms",
+        "lines": "8-26,44-98"
+      },
+      {
+        "file": "User/chassis/mecanum.c",
+        "function": "mecanum_inverse",
+        "lines": "5-24"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_init_all / motor_c620_update_all",
+        "lines": "40-67,134-161"
+      },
+      {
+        "file": "User/control/pid.c",
+        "function": "pid_update",
+        "lines": "43-67"
+      }
+    ]
+  },
+  "open_questions": [
+    {
+      "status": "UNKNOWN",
+      "question": "实际ROS Twist到包字段的缩放、限幅及发送频率"
+    },
+    {
+      "status": "UNKNOWN",
+      "question": "烧录版本与工作树是否一致，运行时参数是否改变"
+    },
+    {
+      "status": "UNKNOWN",
+      "question": "CAN ID到四轮物理位置、正转、滚子排列及坐标轴"
+    },
+    {
+      "status": "UNKNOWN",
+      "question": "电机型号、编码器PPR/倍频、rpm语义及真实减速比"
+    },
+    {
+      "status": "UNKNOWN",
+      "question": "0.43几何含义、当前有效滚动半径"
+    },
+    {
+      "status": "UNKNOWN",
+      "question": "实际控制/反馈频率和延迟抖动"
+    },
+    {
+      "status": "UNKNOWN",
+      "question": "SI速度增益、横移响应、起动阈值、动态时间常数、加减速与噪声"
+    },
+    {
+      "status": "UNKNOWN",
+      "question": "电流counts到A/力矩、C620内环/PWM/滤波和失联行为"
+    }
+  ],
+  "isaac_mapping": {
+    "status": "software mapping proven; physical identification pending",
+    "boundary": "STM32 decoded packet fields; SI intent provisional until deployed bridge and physical axes verified",
+    "directly_reusable": [
+      "packet protocol",
+      "packet scale=1",
+      "axis clips [1,1,2]",
+      "IK numerical matrix",
+      "nominal 100Hz parsing and 1kHz control",
+      "hold and >300ms timeout",
+      "per-wheel online logic",
+      "rpm conversion",
+      "PI and current clamp/quantization in wheel-level model"
+    ],
+    "not_directly_mappable": [
+      "current clamp to planar acceleration",
+      "wheel PI gains to base lag constant",
+      "target velocity to guaranteed real velocity",
+      "k to separate wheelbase/track",
+      "poll period to fixed measured end-to-end delay"
+    ],
+    "needs_calibration": [
+      "host bridge verification",
+      "physical wheel mapping and axes",
+      "SI response and lateral response",
+      "effective geometry",
+      "start thresholds",
+      "motor/current dynamics",
+      "acceleration response",
+      "lag latency jitter noise",
+      "load and wheel-ground response"
+    ],
+    "do_not_invent": [
+      "lateral scale",
+      "deadzone",
+      "lag constant",
+      "fixed delay",
+      "noise amplitude"
+    ],
+    "minimum_model": "packet decode -> hold/timeout -> axis clip -> IK -> wheel target -> online-enabled PI -> int16 current CAN -> C620/plant UNKNOWN",
+    "evidence": [
+      {
+        "file": "User/protocol/ros_cmd.c",
+        "function": "ros_cmd_parse_legacy_frame / ros_cmd_feed_byte",
+        "lines": "78-149"
+      },
+      {
+        "file": "tools/send_ros_cmd.py",
+        "function": "build_frame",
+        "lines": "24-27"
+      },
+      {
+        "file": "User/chassis/chassis.c",
+        "function": "chassis_control_loop_1ms",
+        "lines": "8-26,44-98"
+      },
+      {
+        "file": "User/chassis/mecanum.c",
+        "function": "mecanum_inverse",
+        "lines": "5-24"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_rx_callback",
+        "lines": "6-13,69-105"
+      },
+      {
+        "file": "User/motor/motor_c620.c",
+        "function": "motor_c620_init_all / motor_c620_update_all",
+        "lines": "40-67,134-161"
+      },
+      {
+        "file": "User/control/pid.c",
+        "function": "pid_update",
+        "lines": "43-67"
+      },
+      {
+        "file": "Core/Src/freertos.c",
+        "function": "StartControlTask / StartCommTask",
+        "lines": "170-203"
+      },
+      {
+        "file": "Core/Inc/FreeRTOSConfig.h",
+        "function": "configuration",
+        "lines": "67-68"
+      }
+    ]
+  },
+  "software_risks": [
+    {
+      "status": "SOURCE_PROVEN",
+      "finding": "NaN accepted, comparison clamps do not reject it, PI state can be contaminated",
+      "evidence": [
+        {
+          "file": "User/protocol/ros_cmd.c",
+          "function": "ros_cmd_parse_legacy_frame / ros_cmd_feed_byte",
+          "lines": "78-149"
+        },
+        {
+          "file": "tools/send_ros_cmd.py",
+          "function": "build_frame",
+          "lines": "24-27"
+        },
+        {
+          "file": "User/chassis/chassis.c",
+          "function": "chassis_control_loop_1ms",
+          "lines": "8-26,44-98"
+        },
+        {
+          "file": "User/motor/motor_c620.c",
+          "function": "motor_c620_init_all / motor_c620_update_all",
+          "lines": "40-67,134-161"
+        },
+        {
+          "file": "User/control/pid.c",
+          "function": "pid_update",
+          "lines": "43-67"
+        }
+      ]
+    },
+    {
+      "status": "SOURCE_PROVEN",
+      "finding": "CAN initialization failure still sets app_can_started and prevents retries",
+      "evidence": [
+        {
+          "file": "User/app/app_main.c",
+          "function": "app_main_service",
+          "lines": "18-23"
+        },
+        {
+          "file": "User/bsp/bsp_can.c",
+          "function": "bsp_can_init",
+          "lines": "18-49"
+        }
+      ]
+    },
+    {
+      "status": "DERIVED",
+      "finding": "Integral clamp is not saturation-aware anti-windup; timeout keeps integral",
+      "evidence": [
+        {
+          "file": "User/motor/motor_c620.c",
+          "function": "motor_c620_init_all / motor_c620_update_all",
+          "lines": "40-67,134-161"
+        },
+        {
+          "file": "User/control/pid.c",
+          "function": "pid_update",
+          "lines": "43-67"
+        },
+        {
+          "file": "User/chassis/chassis.c",
+          "function": "chassis_control_loop_1ms",
+          "lines": "8-26,44-98"
+        }
+      ]
+    },
+    {
+      "status": "DERIVED",
+      "finding": "Buffered old frames receive fresh parse timestamps; no frame timeout",
+      "evidence": [
+        {
+          "file": "User/protocol/ros_cmd.c",
+          "function": "ros_cmd_parse_legacy_frame / ros_cmd_feed_byte",
+          "lines": "78-149"
+        },
+        {
+          "file": "tools/send_ros_cmd.py",
+          "function": "build_frame",
+          "lines": "24-27"
+        },
+        {
+          "file": "User/protocol/ros_cmd.c",
+          "function": "ros_cmd_store",
+          "lines": "64-75"
+        }
+      ]
+    },
+    {
+      "status": "SOURCE_PROVEN",
+      "finding": "Full CAN mailboxes abort pending sends and drop current send; caller ignores failure",
+      "evidence": [
+        {
+          "file": "User/bsp/bsp_can.c",
+          "function": "bsp_can_send_std",
+          "lines": "62-80"
+        },
+        {
+          "file": "User/motor/motor_c620.c",
+          "function": "motor_c620_send_current_all",
+          "lines": "177"
+        }
+      ]
+    },
+    {
+      "status": "DERIVED",
+      "finding": "Fixed PI dt can mismatch overrun/catch-up actual timing",
+      "evidence": [
+        {
+          "file": "Core/Src/freertos.c",
+          "function": "StartControlTask / StartCommTask",
+          "lines": "170-203"
+        },
+        {
+          "file": "Core/Inc/FreeRTOSConfig.h",
+          "function": "configuration",
+          "lines": "67-68"
+        },
+        {
+          "file": "User/motor/motor_c620.c",
+          "function": "motor_c620_init_all / motor_c620_update_all",
+          "lines": "40-67,134-161"
+        },
+        {
+          "file": "User/control/pid.c",
+          "function": "pid_update",
+          "lines": "43-67"
+        }
+      ]
+    },
+    {
+      "status": "DERIVED",
+      "finding": "Encoder first sample compared to zero; no long-term signed accumulation overflow handling; current speed path unaffected",
+      "evidence": [
+        {
+          "file": "User/motor/motor_c620.c",
+          "function": "motor_c620_rx_callback",
+          "lines": "6-13,69-105"
+        }
+      ]
+    },
+    {
+      "status": "SOURCE_PROVEN",
+      "finding": "Default-disabled open-loop branch bypasses host timeout and online gate",
+      "evidence": [
+        {
+          "file": "User/chassis/chassis.c",
+          "function": "chassis_control_loop_1ms",
+          "lines": "8-26,44-98"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "method": "Read source, compute equations, invoke pure build_frame without serial, validate JSON and source evidence, compare source hashes",
+    "firmware_build": false,
+    "hardware_test": false,
+    "source_hashes_checked": 178,
+    "source_files_changed_since_baseline": 0,
+    "structured_evidence_references_checked": 93
+  }
+}
