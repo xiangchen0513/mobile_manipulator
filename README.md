@@ -470,3 +470,13 @@ python scripts/check_static_stability.py --mode C2 --collisionfix --steps 1500 -
 报告为 `generated/static_C1_v02_collisionfix.json`、`static_C2_v02_collisionfix.json`，对应 `_trajectory.npz`，日志为 `static_C1_v02_collisionfix_1500.log` / `static_C2_v02_collisionfix_1500.log`；正式结论见 `generated/v02_alpha_acceptance.json`。300-step 报告/轨迹已以 `_300step` 后缀保留。
 
 **结论：v0.2 merged + primitive collision postprocess model 在机械臂姿态保持条件下，正式通过基础静态稳定性验证。** 当前具备进入 v0.2-beta 的基础，可开展 xArm 正式 position control 和 planar base vx/vy/wz control，但这些功能尚未实现。本轮到此停止。
+
+### v0.2-beta1：Isaac Lab 配置与 xArm6 position control（2026-09-24）
+
+已在 `control-v0.2-beta` 分支新增 `mobile_manipulator/assets/mobile_manipulator_cfg.py`，导出 `MOBILE_MANIPULATOR_CFG`；标准控制入口为 `scripts/test_arm_position_control.py`。沿用已验收 collisionfix USD、floating base 和原 acceleration drives，通过 `ImplicitActuatorCfg` 的 `None` 继承实际运行参数。没有修改 alpha 资产、URDF、质量、惯量或碰撞。
+
+**600 步 hold、单关节正反向、六关节组合及回零均 PASS**，各段 5 s / 120 Hz。运行时仍为 28.500002097 kg、13 bodies、12 joints；stiffness/damping/effort 与 alpha 相同。最大稳态平均误差 0.1928°；最大短时超调 3.2793°（回零 joint3），随后收敛。落地后四轮保持接触，无 PhysX Error/Fatal、NaN/Inf、撞限位或持续漂移。既有接触材质 Warning 和 Kit 目录 Error 单独记录。
+
+正式单关节基线用 joint1 ±0.15 rad：joint2 的先行实验触发了短时夹爪-ground 接触，记录已保留，未以此调驱动或模型。接口为六维**绝对关节角 rad** → `Articulation.set_joint_position_target()` → `write_data_to_sim()`，夹爪仅审计，未开发 vx/vy/wz。
+
+通俗说明、运行命令、源码依据、夹爪限制和完整指标见 [BETA1_CONTROL.md](BETA1_CONTROL.md)；机器可读结论为 `generated/beta1_acceptance.json`。alpha tag 与导入/碰撞修复 pipeline 均保留。
