@@ -1,0 +1,295 @@
+"""Manual GUI viewer/teleop for accepted beta2; NOT a formal acceptance test."""
+# Standalone execution: locate this component, independent of cwd/directory depth.
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    MOBILE_MANIPULATOR_ROOT = next(
+        parent for parent in Path(__file__).resolve().parents
+        if (parent / "mobile_manipulator/project_paths.py").is_file()
+    )
+    sys.path.insert(0, str(MOBILE_MANIPULATOR_ROOT))
+from mobile_manipulator.project_paths import MOBILE_MANIPULATOR_ROOT
+
+import argparse
+import json
+import os
+import time
+import traceback
+
+from mobile_manipulator.config import BASE_COMMAND_LIMITS, ARM_CONTROL_CFG
+from isaaclab.app import AppLauncher
+
+parser = argparse.ArgumentParser(description=__doc__)
+for name, value in [('linear-speed-min', .02), ('yaw-speed-min', .05)]:
+    parser.add_argument('--'+name, type=float, default=value)
+parser.add_argument('--status-hz', type=float, default=2.)
+parser.add_argument('--debug-input', action='store_true', help='Print raw Kit input and resolved demo actions')
+parser.add_argument('--smoke', action='store_true', help='GUI event-injection smoke, writes separate report and exits')
+AppLauncher.add_app_launcher_args(parser)
+parser.set_defaults(device='cpu', rendering_mode='performance', headless=False)
+args = parser.parse_args()
+if args.headless or args.device != 'cpu':
+    parser.error('This demo requires GUI (no --headless) and beta2 CPU physics')
+if not 2 <= args.status_hz <= 5:
+    parser.error('--status-hz must be between 2 and 5')
+if not (0 < args.linear_speed_min <= .2 <= BASE_COMMAND_LIMITS.linear_speed_setting_max < float('inf')
+        and 0 < args.yaw_speed_min <= .4 <= BASE_COMMAND_LIMITS.yaw_speed_setting_max < float('inf')):
+    parser.error('Finite positive demo speed bounds must contain initial .2/.4 speeds')
+if os.environ.get("HEADLESS", "0") != "0" or os.environ.get("LIVESTREAM", "0") != "0" or args.livestream > 0:
+    parser.error("GUI demo requires HEADLESS=0 and LIVESTREAM=0")
+launcher = AppLauncher(args, width=640, height=480,
+                       window_width=960, window_height=720, multi_gpu=False)
+app = launcher.app
+
+import carb.settings
+import numpy as np
+import omni.physx
+import torch
+from pxr import Usd, UsdGeom, UsdPhysics, PhysxSchema, PhysicsSchemaTools
+from scipy.spatial.transform import Rotation
+from isaacsim.core.api.objects import GroundPlane
+from isaaclab.assets import Articulation
+import isaaclab.sim as sim_utils
+from mobile_manipulator.assets import MOBILE_MANIPULATOR_CFG, ARM_JOINT_NAMES
+from mobile_manipulator.control import PlanarBaseController, apply_configured_arm_initial_state
+from mobile_manipulator.scene import configure_planar_support, audit_planar_support
+from mobile_manipulator.teleop.keyboard import DemoKeyboard, HELP
+
+DT = 1/120
+WHEELS = ('front_left_link', 'front_right_link', 'back_left_link', 'back_right_link')
+
+
+def array(tensor):
+    return tensor.detach().cpu().numpy().copy()
+
+
+class Demo:
+    def __init__(self):
+        self.sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT, device='cpu'))
+        # Same verified local Lab 2.1.1 shutdown workaround as existing viewers/tests.
+        if self.sim._app_control_on_stop_handle is not None:
+            self.sim._app_control_on_stop_handle.unsubscribe()
+            self.sim._app_control_on_stop_handle = None
+        self.sim.set_camera_view([-2., -2., 1.6], [0., 0., .35])
+        GroundPlane('/World/Ground', size=10., z_position=0.)
+        light = sim_utils.DistantLightCfg(intensity=3000.)
+        light.func('/World/Light', light)
+        self.robot = Articulation(MOBILE_MANIPULATOR_CFG.copy())
+        print('[INIT] robot spawned', flush=True)
+        prims = list(Usd.PrimRange(self.sim.stage.GetPrimAtPath('/World/Robot'), Usd.TraverseInstanceProxies()))
+        root = next(p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI))
+        frames = {f['frame']: f for f in json.loads((MOBILE_MANIPULATOR_ROOT/'generated/merge_fixed_frame_validation_v02.json').read_text())['frames']}
+        cache = UsdGeom.XformCache()
+        root_matrix = np.asarray(cache.GetLocalToWorldTransform(root))
+        self.wheels = {}
+        for p in prims:
+            if p.IsA(UsdGeom.Cylinder) and p.HasAPI(UsdPhysics.CollisionAPI):
+                position = (np.asarray(cache.GetLocalToWorldTransform(p)) @ np.linalg.inv(root_matrix))[3,:3]
+                names = [w for w in WHEELS if np.allclose(position, frames[w]['merged_transform']['translation'], atol=1e-5)]
+                assert len(names) == 1
+                self.wheels[names[0]] = str(p.GetPath())
+        assert set(self.wheels) == set(WHEELS)
+        # ALL ground collision enable/material overrides remain in the frozen formal helper.
+        configure_planar_support(self.sim.stage, self.wheels)
+        print('[INIT] planar support configured', flush=True)
+        self.old_contact_setting = carb.settings.get_settings().get('/physics/disableContactProcessing')
+        carb.settings.get_settings().set_bool('/physics/disableContactProcessing', False)
+        PhysxSchema.PhysxContactReportAPI.Apply(root).CreateThresholdAttr(0.)
+        self.pairs = set()
+        self.ground_identities = {}
+        self.contact_sub = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(self.on_contact)
+        self.sim.reset()
+        self.robot.update(DT)
+        print('[INIT] articulation initialized', flush=True)
+        assert not self.robot.is_fixed_base
+        self.ids, names = self.robot.find_joints(ARM_JOINT_NAMES, preserve_order=True)
+        assert names == ARM_JOINT_NAMES
+        view = self.robot.root_physx_view
+        self.position_targets = view.get_dof_position_targets().clone()
+        self.velocity_targets = view.get_dof_velocity_targets().clone()
+        self.robot.set_joint_position_target(self.position_targets)
+        self.robot.set_joint_velocity_target(self.velocity_targets)
+        applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
+        self.ids = applied.joint_ids
+        self.arm_home = applied.position
+        self.initial_arm_verification = applied.verification
+        self.home = self.robot.data.joint_pos.clone()
+        self.other_ids = [i for i in range(self.robot.num_joints) if i not in self.ids]
+        self.arm_reset_verifications = []
+        print('[INIT] configured arm state and hold applied', json.dumps(applied.verification), flush=True)
+        self.controller = PlanarBaseController(self.robot, cfg=BASE_COMMAND_LIMITS)
+        self.audit = audit_planar_support(self.sim.stage, self.wheels)
+        self.keyboard = DemoKeyboard(args.linear_speed_min, args.yaw_speed_min, limits=BASE_COMMAND_LIMITS, debug_input=args.debug_input)
+        print('[INIT] keyboard subscribed', flush=True)
+        self.settle_steps = 240
+        self.reset_count = 0
+        self.steps = 0
+        self.max_arm_deg = 0.
+        self.max_rp_deg = np.zeros(2)
+        self.max_nonplanar = np.zeros(3)
+        self.max_preserved_error = 0.
+        self.reset_checks = []
+        self.last_status = time.monotonic()
+        self.last_clamp_notice = None
+        print(HELP, flush=True)
+        limits = self.controller.cfg
+        print(f'Nominal base command limits:\nvx : ±{limits.vx_max:.2f} m/s\n'
+              f'vy : ±{limits.vy_max:.2f} m/s\nwz : ±{limits.wz_max:.2f} rad/s\n'
+              f'Maximum teleop setting: linear={limits.linear_speed_setting_max:.2f} m/s '
+              f'yaw={limits.yaw_speed_setting_max:.2f} rad/s', flush=True)
+        print('DEMO_CONTACT_CONFIG', json.dumps(self.audit), flush=True)
+
+    def on_contact(self, headers, data):
+        for h in headers:
+            paths = [str(PhysicsSchemaTools.intToSdfPath(v)) for v in (h.collider0,h.collider1)]
+            for i,path in enumerate(paths):
+                if not path.startswith('/World/Ground/'):
+                    continue
+                if h.num_contact_data:
+                    actor = (h.actor0,h.actor1)[i]
+                    self.ground_identities[path] = dict(collider=int((h.collider0,h.collider1)[i]),
+                        actor=int(actor), actor_path=str(PhysicsSchemaTools.intToSdfPath(actor)), stage=int(h.stage_id))
+                for wheel,collider in self.wheels.items():
+                    if collider in paths:
+                        if 'LOST' in str(h.type): self.pairs.discard((wheel,path))
+                        elif h.num_contact_data: self.pairs.add((wheel,path))
+
+    def reset(self):
+        # Official Lab run_articulation reset pattern; one-time state restore only.
+        self.keyboard.clear()
+        self.keyboard.enabled = False
+        self.keyboard.reset_requested = False
+        state = self.robot.data.default_root_state.clone()
+        state[:,7:] = 0.
+        self.robot.write_root_pose_to_sim(state[:,:7])
+        self.robot.write_root_velocity_to_sim(state[:,7:])
+        self.robot.write_joint_state_to_sim(self.home[:,self.other_ids],
+            torch.zeros_like(self.home[:,self.other_ids]), joint_ids=self.other_ids)
+        self.robot.reset()
+        self.robot.set_joint_position_target(self.position_targets)
+        self.robot.set_joint_velocity_target(self.velocity_targets)
+        applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
+        self.arm_home = applied.position
+        self.arm_reset_verifications.append(applied.verification)
+        self.robot.update(DT)
+        assert torch.equal(self.robot.data.root_vel_w, torch.zeros_like(self.robot.data.root_vel_w))
+        self.pairs.clear()
+        self.settle_steps = 240
+        self.reset_count += 1
+        print('DEMO_RESET: command/state cleared; settling under gravity', flush=True)
+
+    def snapshot(self):
+        pose = array(self.robot.data.root_state_w)[0]
+        rpy = Rotation.from_quat(pose[[4,5,6,3]]).as_euler('xyz')
+        return dict(position=pose[:3].tolist(), rpy=rpy.tolist(), velocity=pose[7:].tolist(),
+                    wheels=[any(w == name for w,_ in self.pairs) for name in WHEELS])
+
+    def step(self):
+        start = time.monotonic()
+        if self.keyboard.reset_requested:
+            self.reset()
+        before = self.robot.data.root_vel_w.clone()
+        command = self.keyboard.command()
+        final, written = self.controller.apply(command)
+        final_command = array(final)[0]
+        if not np.allclose(command, final_command):
+            notice = tuple(command)
+            if notice != self.last_clamp_notice:
+                print(f'COMMAND CLAMP: requested body={command}, final body={final_command.tolist()}', flush=True)
+            self.last_clamp_notice = notice
+        else:
+            self.last_clamp_notice = None
+        error = float(torch.abs(written[:,2:5]-before[:,2:5]).max())
+        self.max_preserved_error = max(self.max_preserved_error, error)
+        assert error == 0.
+        self.max_nonplanar = np.maximum(self.max_nonplanar, np.abs(array(before)[0,2:5]))
+        self.robot.set_joint_position_target(self.arm_home, joint_ids=self.ids)
+        self.robot.write_data_to_sim()
+        if self.steps == 0:
+            print('[RUN] arm target written; first physics step reached', flush=True)
+        self.sim.step(render=True)
+        self.robot.update(DT)
+        self.steps += 1
+        snap = self.snapshot()
+        assert np.isfinite(array(self.robot.data.root_state_w)).all() and np.isfinite(array(self.robot.data.joint_pos)).all()
+        self.max_rp_deg = np.maximum(self.max_rp_deg, np.abs(np.rad2deg(snap['rpy'][:2])))
+        arm_deg = float(torch.abs(self.robot.data.joint_pos[:,self.ids]-self.arm_home).max())*180/np.pi
+        self.max_arm_deg = max(self.max_arm_deg, arm_deg)
+        assert max(self.max_rp_deg) < 10 and arm_deg < 5, 'Demo attitude/arm hold abnormal'
+        assert snap['position'][2] < .15, 'Unexpected root lift'
+        if self.settle_steps:
+            self.settle_steps -= 1
+            if self.settle_steps == 0:
+                assert all(snap['wheels']), 'Normal support missing after settling'
+                assert set(self.ground_identities) == {'/World/Ground/collisionPlane'}
+                self.keyboard.clear()
+                self.keyboard.enabled = True
+                self.reset_checks.append(dict(reset_count=self.reset_count, **snap, arm_deviation_deg=arm_deg))
+                print('DEMO_READY: physical ground=1; effective friction=0; all four wheels supported', flush=True)
+        if time.monotonic()-self.last_status >= 1/args.status_hz:
+            self.last_status = time.monotonic()
+            v=snap['velocity']; p=snap['position']
+            print(f'SPEED     : linear={self.keyboard.linear_speed:.3f} m/s yaw={self.keyboard.yaw_speed:.3f} rad/s\n'
+                  f'REQ body  : {np.array(command).round(3)}\n'
+                  f'CMD body  : {final_command.round(3)}\n'
+                  f'VEL world : {np.array([v[0],v[1],v[5]]).round(3)}\n'
+                  f'POSE      : x={p[0]:.3f} y={p[1]:.3f} yaw={np.rad2deg(snap["rpy"][2]):.1f} deg', flush=True)
+        # Wall-clock pacing only; physics dt/substeps/solver remain beta2 values.
+        if not args.smoke:
+            time.sleep(max(0., DT-(time.monotonic()-start)))
+        return snap
+
+    def close(self):
+        self.keyboard.clear()
+        if self.sim.is_playing() and self.robot.is_initialized:
+            self.controller.apply([0.,0.,0.])
+        self.keyboard.close()
+        self.contact_sub = None
+        if self.old_contact_setting is not None:
+            carb.settings.get_settings().set_bool('/physics/disableContactProcessing', self.old_contact_setting)
+
+
+def main():
+    demo = None
+    try:
+        demo = Demo()
+        print('[RUN] entering GUI loop', flush=True)
+        if args.smoke:
+            from tests.demo_gui_smoke import run_smoke
+            run_smoke(demo, app, MOBILE_MANIPULATOR_ROOT)
+        else:
+            stopped = False
+            while app.is_running():
+                if not demo.sim.is_playing():
+                    demo.keyboard.clear()
+                    stopped |= demo.sim.is_stopped()
+                    app.update()
+                    continue
+                if stopped:
+                    # Timeline STOP invalidates physics views; rebuild before normal reset.
+                    demo.sim.reset()
+                    demo.robot.update(DT)
+                    demo.reset()
+                    stopped = False
+                demo.step()
+    except KeyboardInterrupt:
+        print('DEMO_CLOSING: Ctrl+C', flush=True)
+    except Exception:
+        # Print before Kit shutdown, which can exit before Python unwinds further.
+        traceback.print_exc()
+        sys.stderr.flush()
+        raise
+    finally:
+        if demo is not None:
+            demo.close()
+        sim = sim_utils.SimulationContext.instance()
+        if sim is not None:
+            sim.clear_all_callbacks()
+            sim_utils.SimulationContext.clear_instance()
+        app.close(wait_for_replicator=False)
+        print('DEMO_CLOSED', flush=True)
+
+
+if __name__ == '__main__':
+    main()

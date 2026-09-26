@@ -1,0 +1,35 @@
+"""xArm6 runtime defaults, without mounting geometry or mechanical limits.
+
+None actuator settings inherit authored USD values through Isaac Lab. Do not
+replace them with converted runtime gains: this is configuration, not retuning.
+"""
+from dataclasses import dataclass
+import math
+
+
+@dataclass(frozen=True)
+class ArmControlCfg:
+    joint_names: tuple[str, ...] = (
+        'xarm_joint1', 'xarm_joint2', 'xarm_joint3',
+        'xarm_joint4', 'xarm_joint5', 'xarm_joint6',
+    )
+    initial_joint_pos: tuple[float, ...] = (-0.0698131701, -1.6406094969, -0.0453785606, -0.0087266463, 1.6964600329, -0.0401425728)  # rad
+    stiffness: float | None = None
+    damping: float | None = None
+    effort_limit_sim: float | None = None
+    velocity_limit_sim: float | None = None
+
+    def __post_init__(self):
+        if (len(self.joint_names) != 6 or len(set(self.joint_names)) != 6
+                or len(self.initial_joint_pos) != 6
+                or not all(math.isfinite(q) for q in self.initial_joint_pos)):
+            raise ValueError('Expected six unique joint names and six finite positions in rad')
+
+    @property
+    def initial_joint_pos_dict(self):
+        return dict(zip(self.joint_names, self.initial_joint_pos))
+
+
+
+ARM_CONTROL_CFG = ArmControlCfg()
+ARM_CONFIGURATION_SOURCE = 'mobile_manipulator/config/arm_control_cfg.py'
