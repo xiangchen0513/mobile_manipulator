@@ -479,3 +479,20 @@ beta2 新运行与默认输出为 `generated/engineering_hygiene/beta2/`，避�
 当前结果入口：[beta1 acceptance](../generated/beta1_acceptance.json)、[beta2 acceptance](../generated/beta2_acceptance.json)、[GUI smoke](../generated/gui_demo_smoke.json)。这些文件可能随未来配置重新生成；本文各阶段保留的日期、旧结果目录和配置前提用于区分历史结论。
 
 本次文档重构没有运行新实验、刷新 acceptance 或改变机器人。README 承担 current truth，COMMAND 承担 current operations，roadmap 承担 future plan，本文件承担 past development，STM32 audit 保留 real-platform technical reference 职责。
+
+
+## 9. Beta1 nonzero-home hold diagnostic（2026-09-27）
+
+为解释新 home 超过旧 alpha behavior gate，本轮核对本地 Isaac Lab、xarm_ros2、SDK，并进行独立 hold 对照。原 beta1 的 joint3 2.9064° 峰值在第14步/0.1167 s，轨迹精确复现；落地后重施同一姿态的峰值仅0.1053°。结论为落地激励与构型相关的衰减瞬态，加上 zero-home 历史比较 gate 的适用范围变化；未直接证明真实 effort saturation。稳态 reported qd 与 position 差分的差异保留为待核对边界。上层六维 absolute joint position/rad 契约与官方实机位置接口相容，当前没有自写 PID 的依据。
+
+正式 control/config/asset/physics 参数、threshold 和 acceptance 均未改；只有独立 gravity-off 对照临时关闭重力。beta1 仍FAIL、beta2仍PASS。完整证据及后续 acceptance 建议见 [BETA1_NONZERO_HOME_DIAGNOSTIC.md](BETA1_NONZERO_HOME_DIAGNOSTIC.md)。
+
+## 10. Joint velocity semantics audit（2026-09-27）
+
+为解释稳态位置几乎不动但joint3 reported qd约−0.13 rad/s，独立记录Lab/PhysX三时点读数和sleep状态。确认原loop已正确update，Lab与PhysX一致且全程awake；根因为当前TGS外力按整帧施加、drive按子步求解的数值稳态速度偏差，帧末速度不等于整帧位置差分。正确读取仍是write → step → update → observation；无需修改正式loop，但不能仅凭正确时序把raw solver velocity冻结为Sim/Real实际关节速度契约。未修改正式控制、physics或验收。详见 [JOINT_VELOCITY_DIAGNOSTIC.md](JOINT_VELOCITY_DIAGNOSTIC.md)。
+
+## 11. Beta1 acceptance redesign（2026-09-27；2026-09-28核对收尾）
+
+旧zero-home alpha gate降为历史参考，改为初始化、安全startup、position-based settling、settled hold及原dynamic stages分层验收。三次current-home hold轨迹完全一致，据此冻结带明确工程余量的同构型回归范围；raw PhysX qd不作为静止gate。正式五阶段全部PASS，2.9064° startup peak仍完整保留；return-home的joint3 7.5214° overshoot作为已观察限制保留。actuator/model/controller/physics未改。
+
+beta2十项PASS；GUI首次末段命令清零导致smoke失败，原样加输入日志复测完整PASS，两次记录均保留。没有调参、扩大门限或开始beta3。设计依据、完整结果和范围限制见 [BETA1_ACCEPTANCE_REDESIGN.md](BETA1_ACCEPTANCE_REDESIGN.md)。

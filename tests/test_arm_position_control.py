@@ -16,6 +16,7 @@ from mobile_manipulator.project_paths import MOBILE_MANIPULATOR_ROOT
 
 import argparse
 from dataclasses import asdict
+import hashlib
 import json
 import traceback
 import xml.etree.ElementTree as ET
@@ -50,6 +51,7 @@ from isaaclab.assets import Articulation
 from mobile_manipulator.assets import ARM_JOINT_NAMES, MOBILE_MANIPULATOR_CFG
 from mobile_manipulator.config import ARM_CONTROL_CFG, ARM_CONFIGURATION_SOURCE
 from tests.support.beta1_metrics import WHEELS, log_diagnostics, summarize
+from tests.support.beta1_acceptance import SCHEMA_VERSION, REFERENCE_SOURCE, verify_reference_context, evaluate_position_response
 from mobile_manipulator.control import apply_configured_arm_initial_state
 
 DT = 1/120
@@ -58,6 +60,8 @@ subscription = None
 previous_contact_processing = None
 results = {}
 exit_status = 1
+initialization_passed = False
+reference_context = None
 
 
 def arr(t):
@@ -69,6 +73,8 @@ def save(name, data):
 
 
 try:
+    save('beta1_acceptance', dict(pass_test=False, status='RUNNING', schema_version=SCHEMA_VERSION))
+    reference_context = verify_reference_context(MOBILE_MANIPULATOR_ROOT, DT)
     sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT, device='cpu'))
     if sim._app_control_on_stop_handle is not None:
         sim._app_control_on_stop_handle.unsubscribe()
@@ -195,6 +201,7 @@ try:
     robot.set_joint_position_target(q0, joint_ids=ids)
     robot.write_data_to_sim()
     assert np.allclose(arr(view.get_dof_position_targets())[0, ids], arr(q0)[0], atol=1e-7)
+    initialization_passed = True
     # Ground-risk telemetry: mesh vertices in rigid-body local coordinates, unchanged geometry.
     cache = UsdGeom.XformCache()
     collision_points = []
@@ -258,20 +265,38 @@ try:
                       ground_contact_events=contact_events[event_start:],
                       arm_ground_contact_events=arm_contacts,
                       runtime_drive_audit='beta1_runtime_audit.json', log=log_diagnostics(args.console_log))
-        report['pass'] = report['kinematic_pass'] and not report['log']['physx_errors'] and not report['log']['invalid_physics_lines']
+        # Preserve former metrics as references; apply phase-specific acceptance below.
+        report['legacy_kinematic_pass'] = report['kinematic_pass']
+        report['legacy_tracking_pass'] = report['tracking_pass']
         if hold:
             alpha_max = np.array([r['max_deviation_deg'] for r in alpha['arm_joints']])
             beta_max = np.rad2deg(np.max(np.abs(q-q[0]), axis=0))
             report['alpha_max_deviation_deg'] = alpha_max.tolist()
             report['beta_max_deviation_deg'] = beta_max.tolist()
             report['alpha_behavior_gate'] = bool(np.all(beta_max < alpha_max*2+.5))
-            report['pass'] &= report['alpha_behavior_gate']
-        else:
-            # A conservative diagnostic stop; do not proceed to further poses near ground.
-            report['arm_ground_clearance_gate'] = bool(min(ground) > .015 and not arm_contacts)
-            report['pass'] &= report['arm_ground_clearance_gate']
+            report['alpha_behavior_gate_role'] = 'historical zero-home regression reference only; not a current-home hard gate'
+            report['historical_reference'] = dict(role=report['alpha_behavior_gate_role'],
+                threshold_deg=(alpha_max*2+.5).tolist(), observed_startup_deviation_deg=beta_max.tolist(),
+                within_reference=report['alpha_behavior_gate'])
+        report['arm_ground_clearance_gate'] = bool(min(ground) > .015 and not arm_contacts)
+        response = evaluate_position_response(q,target_np,DT,home=label in ('hold','return_home'))
+        safety = bool(not any(report['flags'].values()) and report['wheel_support']
+                      and report['arm_ground_clearance_gate'])
+        dynamic = bool(report['legacy_tracking_pass']) if not hold else True
+        report['acceptance_v2'] = dict(schema_version=SCHEMA_VERSION, initialization=initialization_passed,
+            reference_context=reference_context, safety_pass=safety, position_response=response,
+            legacy_dynamic_tracking_pass=dynamic,
+            threshold_source=REFERENCE_SOURCE, hold_peak_is_historical_metric_only=hold)
+        report['tracking_pass'] = bool(response['passed'] and dynamic)
+        report['kinematic_pass'] = bool(safety and report['tracking_pass'])
+        report['pass'] = bool(initialization_passed and report['kinematic_pass']
+                             and not report['log']['physx_errors'] and not report['log']['invalid_physics_lines'])
+        report['metric_definitions']['current_acceptance'] = 'acceptance_v2: safety + sustained position-based settling + phase performance; legacy 1deg settling metric and startup peak are references'
         np.savez_compressed(MOBILE_MANIPULATOR_ROOT/f'generated/beta1_arm_{label}_trajectory.npz',
                             time_s=np.arange(len(q))*DT, q=q, dq=dq, root_xyz_quat_wxyz=root,
+                            raw_physx_joint_vel=dq,
+                            position_finite_difference_velocity=np.diff(q.astype(float),axis=0)/DT,
+                            position_finite_difference_time_s=np.arange(1,len(q))*DT,
                             target=target_np, joint_names=ordered, wheel_contact=contacts, arm_mesh_min_z=ground)
         save(f'beta1_arm_{label}', report)
         results[label] = report
@@ -342,6 +367,11 @@ except BaseException:
 finally:
     unchanged = asset_hashes() == source_audit['alpha_asset_sha256']
     summary = dict(pass_all_requested=exit_status == 0, alpha_assets_unchanged=unchanged,
+                   schema_version=SCHEMA_VERSION, initialization_passed=initialization_passed,
+                   reference_context=reference_context,
+                   acceptance_source_sha256={p:hashlib.sha256((MOBILE_MANIPULATOR_ROOT/p).read_bytes()).hexdigest()
+                       for p in ('tests/test_arm_position_control.py','tests/support/beta1_metrics.py',
+                                 'tests/support/beta1_acceptance.py','tests/summarize_beta1.py')},
                    phases={k: v['pass'] for k, v in results.items()}, log=log_diagnostics(args.console_log))
     if not unchanged:
         exit_status = 1

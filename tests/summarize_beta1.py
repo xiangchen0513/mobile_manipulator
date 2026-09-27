@@ -33,10 +33,16 @@ def main():
     clean = not log['physx_errors'] and not log['invalid_physics_lines']
     result.update(arm_control_config=asdict(ARM_CONTROL_CFG), arm_configuration_source=ARM_CONFIGURATION_SOURCE,
                   arm_configuration_sha256=hashlib.sha256((MOBILE_MANIPULATOR_ROOT/ARM_CONFIGURATION_SOURCE).read_bytes()).hexdigest(),
-                  change_kind='nonzero configured home; explicit runtime initialization; no actuator retuning', arm_mount=runtime['arm_mount'],
+                  change_kind='acceptance semantics redesign only; current-home regression; no controller/actuator/physics change', arm_mount=runtime['arm_mount'],
                   arm_initial_joint_pos_rad=list(ARM_CONTROL_CFG.initial_joint_pos),
                   arm_initialization=runtime.get('arm_initialization'),
-                  previous_acceptance='generated/arm_initialization_fix/previous/beta1_acceptance.json')
+                  previous_acceptance='generated/beta1_acceptance_redesign/previous/beta1_acceptance.json',
+                  schema_version=summary.get('schema_version',1),
+                  initialization=dict(passed=summary.get('initialization_passed',False),
+                                      verification=runtime.get('arm_initialization')),
+                  reference_context=summary.get('reference_context'),
+                  acceptance_source_sha256=summary.get('acceptance_source_sha256'),
+                  pass_test_scope='current nonzero-home platform simulation acceptance; not real dynamics or task accuracy')
     clean &= not log['actuator_warnings'] and not log['joint_limit_warnings']
     for label in summary['phases']:
         path = OUT/f'beta1_arm_{label}.json'
@@ -72,7 +78,26 @@ def main():
             arm_ground_contact_count=len(r['arm_ground_contact_events']), flags=r['flags'])
         result['phases'][label]['status'] = 'PASS' if r['pass'] else 'FAIL'
         result['phases'][label]['alpha_behavior_gate'] = r.get('alpha_behavior_gate')
+        result['phases'][label]['alpha_behavior_gate_role'] = r.get('alpha_behavior_gate_role')
+        result['phases'][label]['acceptance_v2'] = r.get('acceptance_v2')
+        result['phases'][label]['raw_physx_joint_vel'] = dict(
+            max_abs_rad_s=result['phases'][label]['max_joint_velocity_rad_s'],
+            role='raw solver state; legacy max_joint_velocity_rad_s alias is NOT a settling gate')
         result['phases'][label]['joint_metrics'] = joints
+        if label == 'hold':
+            response = r['acceptance_v2']['position_response']
+            result['startup_transient'] = dict(passed=r['acceptance_v2']['safety_pass'] and response['settling']['passed'],
+                peak_error_rad=response['peak_error_rad'], peak_time_s=response['peak_time_s'],
+                settling=response['settling'], historical_reference=r['historical_reference'])
+            result['settled_hold'] = response
+            result['historical_reference'] = r['historical_reference']
+        elif label == 'return_home':
+            target_correct = bool(np.allclose([j['target_rad'] for j in joints],ARM_CONTROL_CFG.initial_joint_pos,
+                                  atol=runtime['arm_initialization']['atol'],rtol=runtime['arm_initialization']['rtol']))
+            result['return_home'] = dict(passed=r['pass'] and target_correct, target_matches_config=target_correct,
+                                         position_response=r['acceptance_v2']['position_response'])
+        else:
+            result.setdefault('dynamic_tracking',{})[label] = r['acceptance_v2']
     gripper = dict(urdf=source['gripper'], runtime=[], usd={})
     for i, name in enumerate(runtime['joint_names']):
         if name in [r['name'] for r in source['arm']]:
@@ -86,7 +111,9 @@ def main():
         'All six URDF gripper limits are [0, .85] rad. Beta1 exposes no six-dimensional gripper command.',
     ]
     (OUT/'beta1_gripper_audit.json').write_text(json.dumps(gripper, indent=2)+'\n')
-    result['pass'] = bool(summary['pass_all_requested'] and result['alpha_assets_unchanged'] and clean
+    result['pass'] = bool(summary['pass_all_requested'] and result['initialization']['passed']
+                          and result.get('return_home',{}).get('passed',False)
+                          and result['alpha_assets_unchanged'] and clean
                           and len(result['phases']) == 5 and all(r['passed'] for r in result['phases'].values()))
     result['pass_test'] = result['pass']
     for label in ('hold', 'single_joint', 'reverse', 'multi_joint', 'return_home'):

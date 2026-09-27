@@ -47,7 +47,11 @@ def summarize(q, dq, root, target, names, limits, dt, frames, contacts, hold=Fal
                          steady_state_mean_absolute_error_rad=float(errors[tail, i].mean()),
                          last_1s_position_range_rad=float(np.ptp(q[tail, i])),
                          max_overshoot_rad=float(overshoot) if overshoot is not None else None,
-                         max_abs_velocity_rad_s=float(np.abs(dq[:, i]).max()), settling_time_s=settling))
+                         max_abs_velocity_rad_s=float(np.abs(dq[:, i]).max()),
+                         raw_physx_joint_vel=dict(max_abs_rad_s=float(np.abs(dq[:, i]).max()),
+                                                  last_1s_mean_rad_s=float(dq[tail, i].mean()),
+                                                  role='raw solver state; not a static/settling gate'),
+                         settling_time_s=settling))
     mats = rotations.as_matrix()
     bottoms = []
     for name in WHEELS:
@@ -93,6 +97,7 @@ def summarize(q, dq, root, target, names, limits, dt, frames, contacts, hold=Fal
         max_joint_deviation_rad=max_dev, kinematic_pass=bool(not any(flags.values()) and wheel_support and tracking_pass),
         metric_definitions=dict(steady_state='mean absolute error over last 1 s',
                                 settling='within 1 deg for the rest of the phase, including at least final 0.5 s; null means not settled',
+                                velocity='max_abs_velocity_rad_s is a legacy alias of raw_physx_joint_vel.max_abs_rad_s; NOT position-difference velocity',
                                 overshoot='excursion beyond target along command direction; null for unchanged target',
                                 tracking_gate='hold <5 deg; dynamics mean final-1s error <.04 rad, final error <.05 rad, final-1s range <.04 rad'),
     )

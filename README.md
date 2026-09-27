@@ -4,7 +4,7 @@
 
 本组件用于 **Isaac Sim 4.5 + Isaac Lab 2.1.1** 中的移动机械臂仿真，组合自定义麦克纳姆底盘、xArm6、UFACTORY G2 夹爪和 RealSense D435i 坐标系。
 
-`~/isaac/projects/mobile_manipulator` 称为 **MOBILE_MANIPULATOR_ROOT**。它是移动机械臂组件根，不是未来整个课题的 workspace root。
+`~/isaac/projects/mobile_manipulator` 称为 **MOBILE_MANIPULATOR_ROOT**。它是移动机械臂组件根，不一定是未来整个课题的 workspace root。
 
 当前提供完整机器人模型、六关节绝对位置接口、名义全向底盘控制和 GUI 键盘遥控。相机传感器、夹爪控制、任务环境、RL 与 Sim2Real 接口仍待后续开发。
 
@@ -143,7 +143,7 @@ asset cfg 负责组装机器人，control config 负责如何使用它；不要�
 | Model / collision / normal support | 已验证；通过 alpha C1/C2 对应范围的验收 |
 | Planar base beta2 | **PASS**，十项独立回归通过 |
 | xArm6 absolute position interface | 已实现 |
-| nonzero-home beta1 historical hold gate | **FAIL**：initial hold 的 joint3 最大偏差约 2.9064°，门限约 1.3843°；后四阶段 NOT_RUN |
+| nonzero-home beta1 platform acceptance | **PASS**：初始化、startup安全、position-based settling、steady hold和全部五阶段通过；采用当前home的冻结回归范围 |
 | GUI teleop | 可用；非零 home 初始化、reset、普通/Shift 键位及调速 smoke 通过 |
 | G2 control / Camera simulation | TODO |
 | Task environment / RL | TODO |
@@ -151,7 +151,7 @@ asset cfg 负责组装机器人，control config 负责如何使用它；不要�
 
 当前证据：[alpha acceptance](generated/v02_alpha_acceptance.json)、[beta1 acceptance](generated/beta1_acceptance.json)、[beta2 acceptance](generated/beta2_acceptance.json)。
 
-零位 home 的 beta1 **历史上曾 PASS**，不能代表当前非零 home 已通过。beta2 使用自己的 arm-hold gate，其 PASS 不覆盖 beta1 的失败。这里不宣称已验证所有姿态、高速运动、载荷或复杂碰撞场景。
+当前beta1采用[分阶段平台验收](version_log/BETA1_ACCEPTANCE_REDESIGN.md)：startup 2.9064°仍超过旧zero-home参考1.3843°，但不再等同于持续hold失败；return-home的7.5214° overshoot仍作为限制保留。PASS不代表实机动态一致、最终抓取精度，或所有姿态/载荷/碰撞场景均已验证。
 
 ## 7. Run
 

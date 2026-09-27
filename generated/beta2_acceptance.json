@@ -181,7 +181,7 @@
       "normal_only_support_pass": true,
       "semantic_pass": true,
       "max_write_readback_error": 0.0,
-      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/engineering_hygiene/beta2/zero.log",
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta1_acceptance_redesign/beta2/zero.log",
       "pass": true,
       "preservation_exact": true,
       "transform_audit_max_error": 0.0,
@@ -334,7 +334,7 @@
       "normal_only_support_pass": true,
       "semantic_pass": true,
       "max_write_readback_error": 0.0,
-      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/engineering_hygiene/beta2/x_positive.log",
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta1_acceptance_redesign/beta2/x_positive.log",
       "pass": true,
       "preservation_exact": true,
       "transform_audit_max_error": 7.449270061909985e-09,
@@ -487,7 +487,7 @@
       "normal_only_support_pass": true,
       "semantic_pass": true,
       "max_write_readback_error": 0.0,
-      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/engineering_hygiene/beta2/x_negative.log",
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta1_acceptance_redesign/beta2/x_negative.log",
       "pass": true,
       "preservation_exact": true,
       "transform_audit_max_error": 7.447833960672057e-09,
@@ -640,7 +640,7 @@
       "normal_only_support_pass": true,
       "semantic_pass": true,
       "max_write_readback_error": 0.0,
-      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/engineering_hygiene/beta2/y_positive.log",
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta1_acceptance_redesign/beta2/y_positive.log",
       "pass": true,
       "preservation_exact": true,
       "transform_audit_max_error": 7.446328109672606e-09,
@@ -793,7 +793,7 @@
       "normal_only_support_pass": true,
       "semantic_pass": true,
       "max_write_readback_error": 0.0,
-      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/engineering_hygiene/beta2/y_negative.log",
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta1_acceptance_redesign/beta2/y_negative.log",
       "pass": true,
       "preservation_exact": true,
       "transform_audit_max_error": 7.445816685436313e-09,
@@ -946,7 +946,7 @@
       "normal_only_support_pass": true,
       "semantic_pass": true,
       "max_write_readback_error": 0.0,
-      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/engineering_hygiene/beta2/yaw_positive.log",
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta1_acceptance_redesign/beta2/yaw_positive.log",
       "pass": true,
       "preservation_exact": true,
       "transform_audit_max_error": 0.0,
@@ -1099,7 +1099,7 @@
       "normal_only_support_pass": true,
       "semantic_pass": true,
       "max_write_readback_error": 0.0,
-      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/engineering_hygiene/beta2/yaw_negative.log",
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta1_acceptance_redesign/beta2/yaw_negative.log",
       "pass": true,
       "preservation_exact": true,
       "transform_audit_max_error": 0.0,
@@ -1252,7 +1252,7 @@
       "normal_only_support_pass": true,
       "semantic_pass": true,
       "max_write_readback_error": 0.0,
-      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/engineering_hygiene/beta2/body_forward_90.log",
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta1_acceptance_redesign/beta2/body_forward_90.log",
       "pass": true,
       "preservation_exact": true,
       "transform_audit_max_error": 8.174464258536027e-08,
@@ -1407,7 +1407,7 @@
       "normal_only_support_pass": true,
       "semantic_pass": true,
       "max_write_readback_error": 0.0,
-      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/engineering_hygiene/beta2/combined.log",
+      "console_log_file": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta1_acceptance_redesign/beta2/combined.log",
       "pass": true,
       "preservation_exact": true,
       "transform_audit_max_error": 6.226653720409203e-08,
@@ -1625,6 +1625,16 @@
     "body_forward_90": {
       "physx_errors": [],
       "other_errors": [
+        {
+          "severity": "Error",
+          "source": "omni.core.ITypeFactory",
+          "text": "Circular dependency detected! Interface: omni::platforminfo::ICpuInfo requested. But plugin with an interface: /home/xiangchen/miniconda3/envs/env_isaaclab/lib/python3.10/site-packages/omni/kernel/plugins/libomni.platforminfo.plugin.so is already in resolving state."
+        },
+        {
+          "severity": "Error",
+          "source": "carb",
+          "text": "[Plugin: gpu.foundation.plugin] Dependency: [omni::platforminfo::ICpuInfo v1.0] failed to be resolved."
+        },
         {
           "severity": "Error",
           "source": "omni.kit.stage_templates.new_stage",
@@ -4000,14 +4010,14 @@
     "generated/mobile_manipulator_v02_isaac.urdf": "319fc531ba014b78c84af7d59f5f10e643ed49e5b98a331a74390f84c3b60d5f",
     "mobile_manipulator/assets/mobile_manipulator_cfg.py": "421794017984b053820e14c36876ec196fba36e3cffdfb293b0bee92476ef7dd",
     "mobile_manipulator/control/planar_base.py": "8e37191db6262404c5954688ef0dce644872e01e6b817e0d8d1bdcf1a4fd69aa",
-    "tests/test_arm_position_control.py": "277db73767652cfea4cde728042aaf4e59ca25c0e38a4e078ea0ebb8b09a90c9",
+    "tests/test_arm_position_control.py": "94c8d82ad37d9f0bbcde8b20f5f92768d0a37e9353883168ab56f0750d49e6ac",
     "mobile_manipulator/config/base_control_cfg.py": "cf8afe3d567e758fc2e02c169e332386fbc673cb253ce4d73b6e62b0557d5457",
     "mobile_manipulator/config/__init__.py": "842d22cbf2b76704293838d787a9cb930417a77ccddcb7c15effb1d6a5fa8b07",
     "mobile_manipulator/config/arm_control_cfg.py": "950638a0ddc76aaae9d6f8a3bc594754cf196bf5dbb18d43fac92e5eb5446000",
     "mobile_manipulator/control/arm_state.py": "11fa3742f27758a95e49c30e42c7a182d3e50ae927be916b68b72d3308c5247b",
     "mobile_manipulator/control/__init__.py": "2444cb4439d34b46f76fcd5107f0ffb659de8de07e1807306a0653a363ca0f02",
     "mobile_manipulator/scene/planar_support.py": "c48954816d195a9bdb6bbc3c441eb37bc8e539c359db9fc4b01ca424da2107cd",
-    "generated/beta1_acceptance.json": "aa28f6d8e4f47ef09a8583fbec89d59069702519a68ec35479958c275e09eab9"
+    "generated/beta1_acceptance.json": "8b9104fa3c8ffb1054cad89f3d84b83bb369f5bf17287314b420eac2123986b8"
   },
   "protected_hashes_after": {
     "assets/configuration/mobile_manipulator_base.usd": "71ed89f8f5117127268d4a41e3c62098b0224621907ca05c8c1c2b583baf182c",
@@ -4027,14 +4037,14 @@
     "generated/mobile_manipulator_v02_isaac.urdf": "319fc531ba014b78c84af7d59f5f10e643ed49e5b98a331a74390f84c3b60d5f",
     "mobile_manipulator/assets/mobile_manipulator_cfg.py": "421794017984b053820e14c36876ec196fba36e3cffdfb293b0bee92476ef7dd",
     "mobile_manipulator/control/planar_base.py": "8e37191db6262404c5954688ef0dce644872e01e6b817e0d8d1bdcf1a4fd69aa",
-    "tests/test_arm_position_control.py": "277db73767652cfea4cde728042aaf4e59ca25c0e38a4e078ea0ebb8b09a90c9",
+    "tests/test_arm_position_control.py": "94c8d82ad37d9f0bbcde8b20f5f92768d0a37e9353883168ab56f0750d49e6ac",
     "mobile_manipulator/config/base_control_cfg.py": "cf8afe3d567e758fc2e02c169e332386fbc673cb253ce4d73b6e62b0557d5457",
     "mobile_manipulator/config/__init__.py": "842d22cbf2b76704293838d787a9cb930417a77ccddcb7c15effb1d6a5fa8b07",
     "mobile_manipulator/config/arm_control_cfg.py": "950638a0ddc76aaae9d6f8a3bc594754cf196bf5dbb18d43fac92e5eb5446000",
     "mobile_manipulator/control/arm_state.py": "11fa3742f27758a95e49c30e42c7a182d3e50ae927be916b68b72d3308c5247b",
     "mobile_manipulator/control/__init__.py": "2444cb4439d34b46f76fcd5107f0ffb659de8de07e1807306a0653a363ca0f02",
     "mobile_manipulator/scene/planar_support.py": "c48954816d195a9bdb6bbc3c441eb37bc8e539c359db9fc4b01ca424da2107cd",
-    "generated/beta1_acceptance.json": "aa28f6d8e4f47ef09a8583fbec89d59069702519a68ec35479958c275e09eab9"
+    "generated/beta1_acceptance.json": "8b9104fa3c8ffb1054cad89f3d84b83bb369f5bf17287314b420eac2123986b8"
   },
   "full_log_review_pending": false,
   "independent_simulation_initialization": true,
@@ -4043,6 +4053,6 @@
   "history": {
     "first_beta2": "FAIL: pure yaw",
     "contact_diagnostic": "fixed-cylinder tangential friction is primary cause",
-    "previous_acceptance": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/engineering_hygiene/beta2/previous_acceptance.json"
+    "previous_acceptance": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/beta1_acceptance_redesign/beta2/previous_acceptance.json"
   }
 }
