@@ -55,6 +55,8 @@ from mobile_manipulator.assets import MOBILE_MANIPULATOR_CFG, ARM_JOINT_NAMES
 from mobile_manipulator.control import PlanarBaseController, apply_configured_arm_initial_state
 from mobile_manipulator.scene import configure_planar_support, audit_planar_support
 from mobile_manipulator.teleop.keyboard import DemoKeyboard, HELP
+from mobile_manipulator.control.arm_target import ArmTargetState, DEFAULT_SPEED_RAD_S
+from mobile_manipulator.teleop.runtime_command_server import RuntimeCommandServer, ADDRESS
 
 DT = 1/120
 WHEELS = ('front_left_link', 'front_right_link', 'back_left_link', 'back_right_link')
@@ -113,6 +115,7 @@ class Demo:
         applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
         self.ids = applied.joint_ids
         self.arm_home = applied.position
+        self.arm_command = ArmTargetState(array(self.arm_home)[0].tolist())
         self.initial_arm_verification = applied.verification
         self.home = self.robot.data.joint_pos.clone()
         self.other_ids = [i for i in range(self.robot.num_joints) if i not in self.ids]
@@ -139,6 +142,12 @@ class Demo:
               f'Maximum teleop setting: linear={limits.linear_speed_setting_max:.2f} m/s '
               f'yaw={limits.yaw_speed_setting_max:.2f} rad/s', flush=True)
         print('DEMO_CONTACT_CONFIG', json.dumps(self.audit), flush=True)
+        # Only plain immutable limits cross into the transport; no robot/view handles.
+        self.runtime_server = RuntimeCommandServer(
+            array(view.get_dof_limits())[0,self.ids].tolist(),
+            array(view.get_dof_max_velocities())[0,self.ids].tolist(),
+            ARM_CONTROL_CFG.initial_joint_pos)
+        print(f'[RUNTIME] listening on {ADDRESS[0]}:{ADDRESS[1]} (localhost debug only)',flush=True)
 
     def on_contact(self, headers, data):
         for h in headers:
@@ -157,6 +166,9 @@ class Demo:
 
     def reset(self):
         # Official Lab run_articulation reset pattern; one-time state restore only.
+        print('[RUNTIME] reset requested',flush=True)
+        self.runtime_server.clear()
+        self.arm_command.reset(ARM_CONTROL_CFG.initial_joint_pos)
         self.keyboard.clear()
         self.keyboard.enabled = False
         self.keyboard.reset_requested = False
@@ -178,6 +190,22 @@ class Demo:
         self.settle_steps = 240
         self.reset_count += 1
         print('DEMO_RESET: command/state cleared; settling under gravity', flush=True)
+        print('[RUNTIME] reset complete; arm HOLD(home)',flush=True)
+
+    def process_runtime_commands(self):
+        # Called ONLY by the GUI simulation thread. Reset discards the entire batch.
+        batch = self.runtime_server.drain()
+        if self.keyboard.reset_requested or any(c['type']=='reset' for c in batch):
+            self.reset()
+            return
+        if batch:
+            command = batch[-1]  # latest valid arm command wins, including arm_home
+            home = command['type']=='arm_home'
+            target = ARM_CONTROL_CFG.initial_joint_pos if home else command['q']
+            speed = DEFAULT_SPEED_RAD_S if home else command['max_speed_rad_s']
+            self.arm_command.move(target,DT,speed)
+            label = 'home command accepted' if home else 'accepted'
+            print(f'[ARM TARGET] {label}; mode=linear target_deg={np.rad2deg(target).tolist()}',flush=True)
 
     def snapshot(self):
         pose = array(self.robot.data.root_state_w)[0]
@@ -187,8 +215,12 @@ class Demo:
 
     def step(self):
         start = time.monotonic()
-        if self.keyboard.reset_requested:
-            self.reset()
+        self.process_runtime_commands()
+        was_moving = self.arm_command.state == 'MOVING'
+        current_arm_command = torch.tensor(self.arm_command.advance(),device=self.robot.device,
+                                          dtype=self.arm_home.dtype)[None,:]
+        if was_moving and self.arm_command.state == 'HOLD':
+            print('[ARM TARGET] command complete; holding target',flush=True)
         before = self.robot.data.root_vel_w.clone()
         command = self.keyboard.command()
         final, written = self.controller.apply(command)
@@ -204,7 +236,7 @@ class Demo:
         self.max_preserved_error = max(self.max_preserved_error, error)
         assert error == 0.
         self.max_nonplanar = np.maximum(self.max_nonplanar, np.abs(array(before)[0,2:5]))
-        self.robot.set_joint_position_target(self.arm_home, joint_ids=self.ids)
+        self.robot.set_joint_position_target(current_arm_command, joint_ids=self.ids)
         self.robot.write_data_to_sim()
         if self.steps == 0:
             print('[RUN] arm target written; first physics step reached', flush=True)
@@ -214,7 +246,7 @@ class Demo:
         snap = self.snapshot()
         assert np.isfinite(array(self.robot.data.root_state_w)).all() and np.isfinite(array(self.robot.data.joint_pos)).all()
         self.max_rp_deg = np.maximum(self.max_rp_deg, np.abs(np.rad2deg(snap['rpy'][:2])))
-        arm_deg = float(torch.abs(self.robot.data.joint_pos[:,self.ids]-self.arm_home).max())*180/np.pi
+        arm_deg = float(torch.abs(self.robot.data.joint_pos[:,self.ids]-current_arm_command).max())*180/np.pi
         self.max_arm_deg = max(self.max_arm_deg, arm_deg)
         assert max(self.max_rp_deg) < 10 and arm_deg < 5, 'Demo attitude/arm hold abnormal'
         assert snap['position'][2] < .15, 'Unexpected root lift'
@@ -241,6 +273,7 @@ class Demo:
         return snap
 
     def close(self):
+        self.runtime_server.close()
         self.keyboard.clear()
         if self.sim.is_playing() and self.robot.is_initialized:
             self.controller.apply([0.,0.,0.])

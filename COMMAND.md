@@ -1,5 +1,46 @@
 ## Isaac Sim / Isaac Lab
 
+### Live runtime commands（控制已启动 GUI 中的同一台机器人）
+
+Terminal 1：先启动 GUI，并保持运行。
+
+```bash
+cd ~/isaac/projects/mobile_manipulator
+conda activate env_isaaclab
+python launch/mobile_manipulator_gui.py
+```
+
+Terminal 2：发送六轴绝对目标（joint1…6），默认平滑插值、2°/s。
+
+```bash
+cd ~/isaac/projects/mobile_manipulator
+conda activate env_isaaclab
+python tools/control/send_arm_target.py --deg 2 -99 -6.6 2.5 101.2 -5.3
+python tools/control/send_arm_target.py --rad 0.035 -1.728 -0.115 0.044 1.766 -0.093 --max-speed-deg-s 2
+python tools/control/send_arm_target.py --home
+python tools/control/send_runtime_command.py reset
+```
+
+`--home` 只平滑回机械臂 home，不重置底盘；`reset` 与键盘 R 共用整机 reset，取消轨迹和待处理命令。
+新 arm 命令替代旧目标。`accepted` 仅表示已入队，不是到达/settling PASS。
+仅限 localhost 开发/操作调试；GUI 必须已运行，端口占用会明确报错。
+
+### 任意 xArm 六关节目标验证
+
+从正式 home 初始化；角度顺序为 joint1…6。默认无窗口、平滑插值，命令速度上限 2°/s。
+
+```bash
+cd ~/isaac/projects/mobile_manipulator
+conda activate env_isaaclab
+python tools/diagnostics/check_arm_target_pose.py --deg 2 -99 -6.6 2.5 101.2 -5.3 --mode linear --plot
+
+python tools/diagnostics/check_arm_target_pose.py --rad 0.035 -1.728 -0.115 0.044 1.766 -0.093 --mode linear
+```
+
+`--deg` / `--rad` 二选一；`--max-speed-deg-s` 调整插值命令速度；`--gui` 显示窗口。
+`--mode step` 突然下发目标，仅用于瞬态诊断。每次结果独立保存到 `generated/arm_target_pose/`。
+PASS 表示当前仿真平台稳定到达，不代表无自碰撞（当前关闭）或经过碰撞感知规划。
+
 ### Isaac Sim GUI 遥控移动机械臂
 
 在本机桌面终端运行，点击 viewport 后操作。

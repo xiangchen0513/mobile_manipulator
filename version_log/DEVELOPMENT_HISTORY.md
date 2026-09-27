@@ -496,3 +496,15 @@ beta2 新运行与默认输出为 `generated/engineering_hygiene/beta2/`，避�
 旧zero-home alpha gate降为历史参考，改为初始化、安全startup、position-based settling、settled hold及原dynamic stages分层验收。三次current-home hold轨迹完全一致，据此冻结带明确工程余量的同构型回归范围；raw PhysX qd不作为静止gate。正式五阶段全部PASS，2.9064° startup peak仍完整保留；return-home的joint3 7.5214° overshoot作为已观察限制保留。actuator/model/controller/physics未改。
 
 beta2十项PASS；GUI首次末段命令清零导致smoke失败，原样加输入日志复测完整PASS，两次记录均保留。没有调参、扩大门限或开始beta3。设计依据、完整结果和范围限制见 [BETA1_ACCEPTANCE_REDESIGN.md](BETA1_ACCEPTANCE_REDESIGN.md)。
+
+## 12. Arbitrary arm target validation tool（2026-09-28）
+
+新增 `tools/diagnostics/check_arm_target_pose.py`，接受六轴绝对角度，复用正式初始化、planar support 和 beta1 position-based settling；输出独立轨迹及分析，不更新验收。默认 linear 使用限速五次平滑插值，step 仅作瞬态对照。home 附近小目标 linear、多关节中等目标 linear/step 均 PASS；同一中等目标的最大采样跟踪误差为 0.119°/4.980°，最大 overshoot 为 0.105°/0.734°，命令完成后的 settling confirmation 为 0.500/0.867 s。linear 另需 5.633 s 下发目标，不能将此对照解释为总耗时更短。
+
+这是当前启用碰撞条件下的平台到达验证，不是碰撞感知规划；self-collision 仍关闭。未修改 home、actuator、控制器、physics、模型或正式验收门限。用法见 [COMMAND.md](../COMMAND.md)，原始记录位于 `generated/arm_target_pose/`。
+
+## 13. Unified runtime debug command channel（2026-09-28）
+
+GUI 新增 localhost TCP + newline JSON 命令通道，只接受 `arm_target`、`arm_home`、`reset`。网络线程使用主线程提供的 runtime limits 纯 Python 副本校验并入队，不访问 Isaac；GUI 主线程拥有全部 PhysX 操作和唯一逐帧 arm target writer。通用限速插值从独立工具抽入 `control/arm_target.py`，新目标从上一条 command 连续起步，latest-command-wins；`arm_home` 不重置底盘，键盘 R 和 socket reset 共用原 reset handler，清除轨迹与旧队列。
+
+同一 GUI robot 的小/中目标、supersede、home、非法目标拒绝、两种 reset、reset 优先级及 base keyboard 共存验证通过；原 GUI smoke PASS。独立小/中目标 linear 回归均 PASS，实际关节轨迹与抽取前逐元素一致。线程停止和端口重绑验证通过。该通道是本地开发/操作入口，不是正式控制总线；未来 gripper 可扩展同一 transport，本轮未实现。home、actuator、physics、模型和 beta1/beta2 acceptance 均未修改。记录见 `generated/runtime_command_validation/`，当前命令见 [COMMAND.md](../COMMAND.md)。
