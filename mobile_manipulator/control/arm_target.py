@@ -1,7 +1,8 @@
 """Pure joint-command validation/generation; no simulator, feedback or acceptance."""
 import math
 
-DEFAULT_SPEED_RAD_S = math.radians(2.)
+# Operator/debug default only; beta1 fixed stages do not use this constant.
+DEFAULT_ARM_TARGET_SPEED_RAD_S = math.radians(30.)
 MIN_DURATION_S = .5
 
 
@@ -58,7 +59,7 @@ class ArmTargetState:
         self.state = 'HOLD'
         self.steps = self.planned_steps = 0
 
-    def move(self, target, dt, speed=DEFAULT_SPEED_RAD_S, mode='linear', start_actual=None):
+    def move(self, target, dt, speed=DEFAULT_ARM_TARGET_SPEED_RAD_S, mode='linear', start_actual=None):
         self.target = validate_arm_target(list(target))
         self.speed = validate_speed(speed)
         if mode not in ('linear','step') or not math.isfinite(dt) or dt <= 0:

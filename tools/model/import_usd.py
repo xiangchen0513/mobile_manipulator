@@ -19,7 +19,10 @@ parser.add_argument('--overwrite', action='store_true')
 parser.add_argument('--v02', action='store_true')
 parser.add_argument('--merge-fixed', action='store_true')
 parser.add_argument('--postprocess-only', action='store_true', help='Create collisionfix from existing merged USD, without reimport')
+parser.add_argument('--finalize-gripper', action='store_true', help='Idempotently update only mimic engineering settings in existing collisionfix USD')
 args = parser.parse_args()
+if args.finalize_gripper and not args.postprocess_only:
+    parser.error('--finalize-gripper requires --postprocess-only --v02 --merge-fixed')
 if args.postprocess_only and not (args.v02 and args.merge_fixed):
     parser.error('--postprocess-only requires --v02 --merge-fixed')
 if args.merge_fixed and not args.v02:
@@ -32,7 +35,24 @@ if output.exists() and not args.overwrite and not args.postprocess_only:
 from isaacsim import SimulationApp
 app = SimulationApp({'headless': True, 'multi_gpu': False})
 try:
-    if args.postprocess_only:
+    if args.finalize_gripper:
+        import hashlib
+        from pxr import Usd
+        from tools.model.gripper_mimic_tools import configure_gripper_mimic
+        target=MOBILE_MANIPULATOR_ROOT/'assets/mobile_manipulator_v02_collisionfix.usd'
+        out=MOBILE_MANIPULATOR_ROOT/'generated/beta3_finalization'
+        out.mkdir(parents=True,exist_ok=True)
+        original=target.read_bytes()
+        backup=out/'before_collisionfix.usd'
+        if not backup.exists(): backup.write_bytes(original)
+        stage=Usd.Stage.Open(str(target))
+        report=configure_gripper_mimic(stage)
+        report['asset_sha256_before']=hashlib.sha256(original).hexdigest()
+        stage.GetRootLayer().Save()
+        report['asset_sha256_after']=hashlib.sha256(target.read_bytes()).hexdigest()
+        (out/'formal_mimic_postprocess.json').write_text(json.dumps(report,indent=2)+'\n')
+        print('FORMAL_MIMIC_FIX_PASS',report['changed_properties'],flush=True)
+    elif args.postprocess_only:
         from pxr import Usd
         from tools.model.collision_schema_tools import postprocess_merged_primitive_colliders
         from tools.model.validate_merged_usd import validate

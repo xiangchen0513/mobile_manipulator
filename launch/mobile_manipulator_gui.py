@@ -55,8 +55,10 @@ from mobile_manipulator.assets import MOBILE_MANIPULATOR_CFG, ARM_JOINT_NAMES
 from mobile_manipulator.control import PlanarBaseController, apply_configured_arm_initial_state
 from mobile_manipulator.scene import configure_planar_support, audit_planar_support
 from mobile_manipulator.teleop.keyboard import DemoKeyboard, HELP
-from mobile_manipulator.control.arm_target import ArmTargetState, DEFAULT_SPEED_RAD_S
+from mobile_manipulator.control.arm_target import ArmTargetState, DEFAULT_ARM_TARGET_SPEED_RAD_S
+from mobile_manipulator.control.gripper_target import GripperTarget
 from mobile_manipulator.teleop.runtime_command_server import RuntimeCommandServer, ADDRESS
+from mobile_manipulator.teleop.module_log import module_log
 
 DT = 1/120
 WHEELS = ('front_left_link', 'front_right_link', 'back_left_link', 'back_right_link')
@@ -110,12 +112,14 @@ class Demo:
         view = self.robot.root_physx_view
         self.position_targets = view.get_dof_position_targets().clone()
         self.velocity_targets = view.get_dof_velocity_targets().clone()
-        self.robot.set_joint_position_target(self.position_targets)
-        self.robot.set_joint_velocity_target(self.velocity_targets)
+        self.robot.set_joint_position_target(self.position_targets[:,self.ids],joint_ids=self.ids)
+        self.robot.set_joint_velocity_target(self.velocity_targets[:,self.ids],joint_ids=self.ids)
         applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
         self.ids = applied.joint_ids
         self.arm_home = applied.position
         self.arm_command = ArmTargetState(array(self.arm_home)[0].tolist())
+        self.gripper = GripperTarget(self.robot)
+        self.gripper.reset()
         self.initial_arm_verification = applied.verification
         self.home = self.robot.data.joint_pos.clone()
         self.other_ids = [i for i in range(self.robot.num_joints) if i not in self.ids]
@@ -179,10 +183,11 @@ class Demo:
         self.robot.write_joint_state_to_sim(self.home[:,self.other_ids],
             torch.zeros_like(self.home[:,self.other_ids]), joint_ids=self.other_ids)
         self.robot.reset()
-        self.robot.set_joint_position_target(self.position_targets)
-        self.robot.set_joint_velocity_target(self.velocity_targets)
+        self.robot.set_joint_position_target(self.position_targets[:,self.ids],joint_ids=self.ids)
+        self.robot.set_joint_velocity_target(self.velocity_targets[:,self.ids],joint_ids=self.ids)
         applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
         self.arm_home = applied.position
+        self.gripper.reset()
         self.arm_reset_verifications.append(applied.verification)
         self.robot.update(DT)
         assert torch.equal(self.robot.data.root_vel_w, torch.zeros_like(self.robot.data.root_vel_w))
@@ -190,7 +195,7 @@ class Demo:
         self.settle_steps = 240
         self.reset_count += 1
         print('DEMO_RESET: command/state cleared; settling under gravity', flush=True)
-        print('[RUNTIME] reset complete; arm HOLD(home)',flush=True)
+        print('[RUNTIME] reset complete; arm HOLD(home); gripper HOLD(open)',flush=True)
 
     def process_runtime_commands(self):
         # Called ONLY by the GUI simulation thread. Reset discards the entire batch.
@@ -198,14 +203,19 @@ class Demo:
         if self.keyboard.reset_requested or any(c['type']=='reset' for c in batch):
             self.reset()
             return
-        if batch:
-            command = batch[-1]  # latest valid arm command wins, including arm_home
+        arm_batch = [c for c in batch if c['type'] in ('arm_target','arm_home')]
+        gripper_batch = [c for c in batch if c['type']=='gripper_target']
+        if arm_batch:
+            command = arm_batch[-1]  # Latest wins independently for each subsystem.
             home = command['type']=='arm_home'
             target = ARM_CONTROL_CFG.initial_joint_pos if home else command['q']
-            speed = DEFAULT_SPEED_RAD_S if home else command['max_speed_rad_s']
+            speed = DEFAULT_ARM_TARGET_SPEED_RAD_S if home else command['max_speed_rad_s']
             self.arm_command.move(target,DT,speed)
             label = 'home command accepted' if home else 'accepted'
-            print(f'[ARM TARGET] {label}; mode=linear target_deg={np.rad2deg(target).tolist()}',flush=True)
+            module_log('ARM',f'{label}; mode=linear target_deg={np.rad2deg(target).tolist()}')
+        if gripper_batch:
+            self.gripper.set_target(gripper_batch[-1]['value'])
+            module_log('GRIPPER',f'target g={self.gripper.opening:.3f}; accepted target, not a reach result')
 
     def snapshot(self):
         pose = array(self.robot.data.root_state_w)[0]
@@ -220,7 +230,7 @@ class Demo:
         current_arm_command = torch.tensor(self.arm_command.advance(),device=self.robot.device,
                                           dtype=self.arm_home.dtype)[None,:]
         if was_moving and self.arm_command.state == 'HOLD':
-            print('[ARM TARGET] command complete; holding target',flush=True)
+            module_log('ARM','command complete; holding target')
         before = self.robot.data.root_vel_w.clone()
         command = self.keyboard.command()
         final, written = self.controller.apply(command)
@@ -228,7 +238,7 @@ class Demo:
         if not np.allclose(command, final_command):
             notice = tuple(command)
             if notice != self.last_clamp_notice:
-                print(f'COMMAND CLAMP: requested body={command}, final body={final_command.tolist()}', flush=True)
+                module_log('BASE',f'COMMAND CLAMP: requested body={command}, final body={final_command.tolist()}')
             self.last_clamp_notice = notice
         else:
             self.last_clamp_notice = None
@@ -237,6 +247,7 @@ class Demo:
         assert error == 0.
         self.max_nonplanar = np.maximum(self.max_nonplanar, np.abs(array(before)[0,2:5]))
         self.robot.set_joint_position_target(current_arm_command, joint_ids=self.ids)
+        self.gripper.apply()
         self.robot.write_data_to_sim()
         if self.steps == 0:
             print('[RUN] arm target written; first physics step reached', flush=True)
@@ -262,11 +273,11 @@ class Demo:
         if time.monotonic()-self.last_status >= 1/args.status_hz:
             self.last_status = time.monotonic()
             v=snap['velocity']; p=snap['position']
-            print(f'SPEED     : linear={self.keyboard.linear_speed:.3f} m/s yaw={self.keyboard.yaw_speed:.3f} rad/s\n'
+            module_log('BASE',f'SPEED     : linear={self.keyboard.linear_speed:.3f} m/s yaw={self.keyboard.yaw_speed:.3f} rad/s\n'
                   f'REQ body  : {np.array(command).round(3)}\n'
                   f'CMD body  : {final_command.round(3)}\n'
                   f'VEL world : {np.array([v[0],v[1],v[5]]).round(3)}\n'
-                  f'POSE      : x={p[0]:.3f} y={p[1]:.3f} yaw={np.rad2deg(snap["rpy"][2]):.1f} deg', flush=True)
+                  f'POSE      : x={p[0]:.3f} y={p[1]:.3f} yaw={np.rad2deg(snap["rpy"][2]):.1f} deg')
         # Wall-clock pacing only; physics dt/substeps/solver remain beta2 values.
         if not args.smoke:
             time.sleep(max(0., DT-(time.monotonic()-start)))

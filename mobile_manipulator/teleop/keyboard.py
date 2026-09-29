@@ -8,6 +8,7 @@ import math
 import carb.input
 import omni.appwindow
 from mobile_manipulator.config import BASE_COMMAND_LIMITS, BaseCommandLimits
+from mobile_manipulator.teleop.module_log import module_log
 
 NORMAL = {'I': (1,0,0), 'COMMA': (-1,0,0), 'J': (0,0,1), 'L': (0,0,-1),
           'U': (1,0,1), 'O': (1,0,-1), 'M': (-1,0,-1), 'PERIOD': (-1,0,1)}
@@ -138,15 +139,15 @@ class DemoKeyboard:
                 a,b = SPEED_KEYS[key]
                 self.linear_speed = min(self.linear_max, max(self.linear_min, self.linear_speed*a))
                 self.yaw_speed = min(self.yaw_max, max(self.yaw_min, self.yaw_speed*b))
-                print(f'Speed updated:\nlinear = {self.linear_speed:.3f} m/s\n'
-                      f'yaw    = {self.yaw_speed:.3f} rad/s', flush=True)
+                module_log('BASE',f'Speed updated:\nlinear = {self.linear_speed:.3f} m/s\n'
+                           f'yaw    = {self.yaw_speed:.3f} rad/s')
                 for name, factor, value, low, high, unit in (
                     ('linear', a, self.linear_speed, self.linear_min, self.linear_max, 'm/s'),
                     ('yaw', b, self.yaw_speed, self.yaw_min, self.yaw_max, 'rad/s')):
                     if factor > 1 and value == high:
-                        print(f'{name} speed at maximum: {value:.3f} {unit}', flush=True)
+                        module_log('BASE',f'{name} speed at maximum: {value:.3f} {unit}')
                     elif factor < 1 and value == low:
-                        print(f'{name} speed at minimum: {value:.3f} {unit}', flush=True)
+                        module_log('BASE',f'{name} speed at minimum: {value:.3f} {unit}')
             elif key in NORMAL and self.enabled:
                 blocked = carb.input.KEYBOARD_MODIFIER_FLAG_CONTROL | carb.input.KEYBOARD_MODIFIER_FLAG_ALT
                 if not event.modifiers & blocked:

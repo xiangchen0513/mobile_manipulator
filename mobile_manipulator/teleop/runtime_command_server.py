@@ -11,7 +11,8 @@ import socketserver
 import threading
 import time
 
-from mobile_manipulator.control.arm_target import angles_to_rad, validate_arm_target, validate_speed, DEFAULT_SPEED_RAD_S
+from mobile_manipulator.control.arm_target import angles_to_rad, validate_arm_target, validate_speed, DEFAULT_ARM_TARGET_SPEED_RAD_S
+from mobile_manipulator.control.gripper_target import validate_gripper_target
 
 ADDRESS = ('127.0.0.1', 49321)
 MAX_MESSAGE_BYTES = 4096
@@ -29,6 +30,10 @@ def parse_command(raw):
     if not isinstance(data, dict):
         raise ValueError('message must be an object')
     kind = data.get('type')
+    if kind == 'gripper_target':
+        if set(data) != {'type','value'}:
+            raise ValueError('gripper_target requires only type and value')
+        return dict(type=kind,value=validate_gripper_target(data['value']))
     if kind in ('arm_home','reset'):
         if set(data) != {'type'}:
             raise ValueError('unexpected fields')
@@ -40,7 +45,7 @@ def parse_command(raw):
     if data.get('mode','linear') != 'linear':
         raise ValueError('runtime supports linear only; use standalone tool for step')
     q = angles_to_rad(data.get('q'),data.get('unit'))
-    speed = validate_speed(data.get('max_speed_rad_s',DEFAULT_SPEED_RAD_S))
+    speed = validate_speed(data.get('max_speed_rad_s',DEFAULT_ARM_TARGET_SPEED_RAD_S))
     return dict(type=kind,q=q,unit='rad',mode='linear',max_speed_rad_s=speed)
 
 
@@ -80,7 +85,7 @@ class RuntimeCommandServer:
         self.limits = tuple(tuple(float(x) for x in pair) for pair in joint_limits)
         self.velocity_limits = tuple(float(x) for x in velocity_limits)
         self.home = validate_arm_target(list(home),self.limits)
-        validate_speed(DEFAULT_SPEED_RAD_S,self.velocity_limits)
+        validate_speed(DEFAULT_ARM_TARGET_SPEED_RAD_S,self.velocity_limits)
         self.pending = deque()
         self.lock = threading.Lock()
         self.closed = False

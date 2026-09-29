@@ -95,4 +95,8 @@ def postprocess_merged_primitive_colliders(MOBILE_MANIPULATOR_ROOT,source,output
         for rel in old.GetRelationships():
             if (str(old.GetPath()),rel.GetName()) not in exceptions:
                 assert rel.GetTargets()==new.GetRelationship(rel.GetName()).GetTargets()
-    return dict(output=str(output),deinstanced_collision_containers=deinstanced,changed_primitives=changed,no_duplicate_collection_membership=True,existing_attribute_values_unchanged=True)
+    # Formal gripper coupling is part of every freshly generated collisionfix asset.
+    from tools.model.gripper_mimic_tools import configure_gripper_mimic
+    gripper = configure_gripper_mimic(stage)
+    stage.GetRootLayer().Save()
+    return dict(output=str(output),deinstanced_collision_containers=deinstanced,changed_primitives=changed,no_duplicate_collection_membership=True,existing_attribute_values_unchanged_before_mimic_fix=True,gripper_mimic=gripper)

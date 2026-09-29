@@ -251,6 +251,7 @@ def run_smoke(demo, app, MOBILE_MANIPULATOR_ROOT):
         assert abs(forward['initial_yaw_deg']-90) < 2
         assert forward['displacement'][1] > .35 and abs(forward['displacement'][0]) < .03
         report['body_frame_90_pass'] = True
+        report['gripper_runtime'] = run_gripper_runtime_smoke(demo, advance, tap, emit, E, MOBILE_MANIPULATOR_ROOT)
         report['passed'] = True
     finally:
         keyboard.clear()
@@ -264,3 +265,77 @@ def run_smoke(demo, app, MOBILE_MANIPULATOR_ROOT):
                       full_log_review_pending=True)
         (MOBILE_MANIPULATOR_ROOT/'generated/gui_demo_smoke.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
         print('GUI_SMOKE_RESULT', report['passed'], flush=True)
+
+
+def run_gripper_runtime_smoke(demo, advance, tap, emit, E, root):
+    """Actual localhost clients plus main-thread stepping; same live robot."""
+    import subprocess
+    import sys
+    import socket
+    from mobile_manipulator.teleop.runtime_command_server import send_command, ADDRESS, read_message
+    from tests.support.beta3_metrics import characterize
+    cfg=demo.gripper.cfg
+    ids,_=demo.robot.find_joints([cfg.driver_joint_name,*cfg.follower_joint_names],preserve_order=True)
+    bid=[demo.robot.body_names.index(n) for n in ['xarm_link6','xarm_left_finger','xarm_right_finger']]
+    limits=demo.robot.root_physx_view.get_dof_limits()[0,ids].cpu().numpy()
+    geometry=json.loads((root/'generated/beta3_finalization/opening_measurement.json').read_text())
+    pads=[geometry['pads'][n]['centroid_local_m'] for n in ['xarm_left_finger','xarm_right_finger']]
+    rows={}
+    def cli(script,*args):
+        p=subprocess.run([sys.executable,str(root/'tools/control'/script),*map(str,args)],capture_output=True,text=True,timeout=10)
+        assert p.returncode==0,(p.stdout,p.stderr)
+        reply=json.loads(p.stdout);assert reply['ok'] and reply['status']=='accepted'
+    def hold(label):
+        q=[];poses=[]
+        for _ in range(360):
+            advance(1);q.append(demo.robot.data.joint_pos[0,ids].cpu().numpy().copy())
+            poses.append(demo.robot.data.body_state_w[0,bid,:7].cpu().numpy().copy())
+            assert np.allclose(demo.robot.data.joint_pos_target[0,demo.ids].cpu().numpy(),demo.arm_command.command)
+            assert np.isclose(float(demo.robot.data.joint_pos_target[0,demo.gripper.joint_ids[0]]),demo.gripper.joint_target)
+        row=characterize(np.array(q),demo.gripper.joint_target,np.array(poses),limits,1/120,pads)
+        assert row['pass_test'],(label,row)
+        rows[label]=row
+    for label,g in [('open',1),('mid',.5),('close',0),('reopen',1)]:
+        cli('send_gripper_target.py',g);hold(label)
+    target=list(ARM_CONTROL_CFG.initial_joint_pos);target[0]+=np.deg2rad(5)
+    cli('send_arm_target.py','--rad',*target,'--max-speed-deg-s',5)
+    advance(5);assert demo.arm_command.state=='MOVING'
+    cli('send_gripper_target.py',.5)
+    emit('I');advance(60);emit('I',E.KEY_RELEASE)
+    hold('arm_base_gripper_coexistence')
+    assert np.max(np.abs(demo.robot.data.joint_pos[0,demo.ids].cpu().numpy()-target))<.03
+    base_before=np.array(demo.snapshot()['position'])
+    cli('send_arm_target.py','--home');hold('arm_home_preserves_gripper')
+    assert demo.gripper.opening==.5
+    assert np.linalg.norm(np.array(demo.snapshot()['position'])[:2]-base_before[:2])<.01
+    # Replace an in-flight gripper target, then drain multiple commands in one frame.
+    cli('send_gripper_target.py',1);advance(5)
+    cli('send_gripper_target.py',.5);cli('send_gripper_target.py',0);advance(1)
+    assert demo.gripper.opening==0;hold('supersede')
+    rejected=[]
+    for value in [-.1,1.1,float('nan'),float('inf')]:
+        before=demo.gripper.opening
+        with socket.create_connection(ADDRESS,timeout=2) as s:
+            s.sendall((json.dumps(dict(type='gripper_target',value=value))+'\n').encode());reply=json.loads(read_message(s))
+        assert not reply['ok'];advance(1);assert demo.gripper.opening==before
+        rejected.append(str(value))
+    cli('send_arm_target.py','--rad',*target,'--max-speed-deg-s',2)
+    cli('send_gripper_target.py',.5);advance(5)
+    count=demo.reset_count;tap('R');advance(360)
+    assert demo.reset_count==count+1 and demo.gripper.opening==cfg.initial_opening
+    assert demo.arm_command.state=='HOLD';assert np.allclose(demo.arm_command.command,ARM_CONTROL_CFG.initial_joint_pos)
+    hold('keyboard_reset')
+    # Server remains usable after Keyboard R. Move base away before socket reset.
+    cli('send_gripper_target.py',0);emit('I');advance(60);emit('I',E.KEY_RELEASE)
+    cli('send_arm_target.py','--rad',*target,'--max-speed-deg-s',2)
+    cli('send_gripper_target.py',.5);cli('send_runtime_command.py','reset')
+    cli('send_gripper_target.py',0) # Same batch as reset: MUST be discarded.
+    advance(360);assert demo.gripper.opening==cfg.initial_opening
+    assert demo.arm_command.state=='HOLD';assert np.allclose(demo.arm_command.command,ARM_CONTROL_CFG.initial_joint_pos)
+    assert np.linalg.norm(demo.snapshot()['position'][:2])<.02
+    assert not demo.runtime_server.drain();hold('socket_reset_priority')
+    cli('send_gripper_target.py',.5);hold('fresh_command_after_reset')
+    cli('send_gripper_target.py',1);hold('final_open')
+    return dict(pass_test=True,stages=rows,invalid_values_rejected=rejected,
+        actual_cli=True,arm_gripper_target_ownership=True,latest_target_wins=True,
+        keyboard_socket_shared_reset=True,old_targets_do_not_reappear=True)

@@ -508,3 +508,22 @@ beta2十项PASS；GUI首次末段命令清零导致smoke失败，原样加输入
 GUI 新增 localhost TCP + newline JSON 命令通道，只接受 `arm_target`、`arm_home`、`reset`。网络线程使用主线程提供的 runtime limits 纯 Python 副本校验并入队，不访问 Isaac；GUI 主线程拥有全部 PhysX 操作和唯一逐帧 arm target writer。通用限速插值从独立工具抽入 `control/arm_target.py`，新目标从上一条 command 连续起步，latest-command-wins；`arm_home` 不重置底盘，键盘 R 和 socket reset 共用原 reset handler，清除轨迹与旧队列。
 
 同一 GUI robot 的小/中目标、supersede、home、非法目标拒绝、两种 reset、reset 优先级及 base keyboard 共存验证通过；原 GUI smoke PASS。独立小/中目标 linear 回归均 PASS，实际关节轨迹与抽取前逐元素一致。线程停止和端口重绑验证通过。该通道是本地开发/操作入口，不是正式控制总线；未来 gripper 可扩展同一 transport，本轮未实现。home、actuator、physics、模型和 beta1/beta2 acceptance 均未修改。记录见 `generated/runtime_command_validation/`，当前命令见 [COMMAND.md](../COMMAND.md)。
+
+## 14. Beta3 G2 audit blocked; operator UX refinement（2026-09-28）
+
+G2 driver-only 审计发现：五个 PhysX mimic 均存在，但实际 linkage 持续偏离 URDF 1:1 关系。10 秒 close hold 后左右 finger frame 相差约 26.54°，与人工观察的倾斜一致；延长 settling 不会消失。Beta3 保持 `pass_test=false / BLOCKED_MODEL_AUDIT`，未冻结 gripper contract、未接入 runtime，也未调 drive 或手工覆盖 followers。另确认 SDK 有 G2 专用 0–84 mm 连续接口，不能把 legacy pulse 当毫米。完整结构、接口和失败证据见 [BETA3_GRIPPER_CONTROL.md](BETA3_GRIPPER_CONTROL.md)。
+
+独立完成 operator arm 默认速度 2→30°/s、TTY 模块颜色（ARM 蓝、GRIPPER 绿、BASE 黄）；不影响 beta1 固定轨迹。Arm live small/medium/home/supersede、独立 medium target 和现有 GUI smoke 均 PASS。正式 actuator、physics、资产及 beta1/beta2 acceptance 不变；三子系统接口里程碑尚未完成。
+
+## 15. Beta3c — PhysX mimic 约束根因确认（2026-09-29）
+
+在确认当前正式夹爪为官方 G1 geometry、无独立 follower drive 后，核对本地 PhysX 公式 `q_follower + gearing×q_reference + offset=0`，确认 URDF multiplier=+1→PhysX gearing=−1 转换正确。独立内存参数扫描复现 baseline，并显示 naturalFrequency 增大使稳态 mimic 残差系统性下降，damping 主要改善瞬态；匹配 gravity-off 对照使残差接近零。分类为 `COMPLIANT_MIMIC_CONFIRMED`，诊断状态 `MIMIC_ROOT_CAUSE_IDENTIFIED`。
+
+未选择或保存正式参数，未改模型、控制器、physics 或验收。Beta3 正式 stages 仍 NOT_RUN；独立 G2 DAE 的 `G2_GEOMETRY_SANITY_FAIL` 仍阻止正式 G2 替换。下一步建议正式 mimic 参数选择及可复现 postprocess/回归，详见 [Beta3c 专项结果](BETA3_GRIPPER_CONTROL.md#12-beta3c--physx-mimic-约束特性诊断)。
+
+
+## 16. Gripper control finalized（2026-09-29）
+
+接受官方G1 geometry作为真实G2的functional/kinematic surrogate，将精确G2 mesh调查明确延期，移出free-space control blocker。唯一补测400/1.0通过后，通过原USD postprocess正式固定五个mimic的engineering参数；mass/collision/arm/base参数不变。冻结连续gripper action `g∈[0,1]`（0 closed、1 open），测量确定 `q_driver=0.85×(1−g)`，启动/reset为open，只command driver。
+
+现有localhost transport新增gripper_target，arm/gripper各自latest-wins；Keyboard R/socket共用整机reset并清旧命令。Beta3十八阶段、Beta1五阶段、Beta2十项及GUI runtime smoke全部PASS。Beta1只登记新asset hash，旧历史基线和数值门限未改；GUI首次yaw输入清零失败记录保留，原样复测完整通过。基础执行接口阶段完成，后续进入Sim2Real interface或camera/task scene，不继续夹爪底层优化。详见 [Beta3 Finalization](BETA3_GRIPPER_CONTROL.md#13-beta3-finalization--g1-功能替代模型与正式位置控制)。

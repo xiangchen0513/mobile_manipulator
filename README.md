@@ -2,11 +2,11 @@
 
 ## 1. Overview
 
-本组件用于 **Isaac Sim 4.5 + Isaac Lab 2.1.1** 中的移动机械臂仿真，组合自定义麦克纳姆底盘、xArm6、UFACTORY G2 夹爪和 RealSense D435i 坐标系。
+本组件用于 **Isaac Sim 4.5 + Isaac Lab 2.1.1** 中的移动机械臂仿真，组合自定义麦克纳姆底盘、xArm6、夹爪和 RealSense D435i 坐标系。夹爪采用官方 xArm G1 geometry，作为真实 G2 的 functional / kinematic surrogate。
 
 `~/isaac/projects/mobile_manipulator` 称为 **MOBILE_MANIPULATOR_ROOT**。它是移动机械臂组件根，不一定是未来整个课题的 workspace root。
 
-当前提供完整机器人模型、六关节绝对位置接口、名义全向底盘控制和 GUI 键盘遥控。相机传感器、夹爪控制、任务环境、RL 与 Sim2Real 接口仍待后续开发。
+当前提供完整机器人模型、六关节绝对位置接口、名义全向底盘控制、连续归一化夹爪位置接口和 GUI 操作通道。相机传感器、任务环境、RL 与 Sim2Real backend 仍待后续开发。
 
 ## 2. Project Structure
 
@@ -46,7 +46,7 @@ MOBILE_MANIPULATOR_ROOT/
 
 ### 3.1 Model Composition
 
-Xacro/URDF 按 chassis、xArm6、G2、RealSense 组件维护，最终导入完整 mobile manipulator USD。运行时整车是 **一个 Articulation**，不是分别创建底盘、机械臂和夹爪 articulation 后再拼接。
+Xacro/URDF 按 chassis、xArm6、xArm gripper、RealSense 组件维护，最终导入完整 mobile manipulator USD。运行时整车是 **一个 Articulation**，不是分别创建底盘、机械臂和夹爪 articulation 后再拼接。
 
 fixed-joint 合并后保留 13 个物理刚体和 12 个运动关节；轮心、TCP、相机等 frame 保留，部分 frame 不再是独立刚体。D435i frames 的存在不等于已创建 Camera sensor。
 
@@ -117,9 +117,11 @@ sim.reset → explicitly write configured q_init / qd=0
 
 `stiffness`、`damping`、`effort_limit_sim`、`velocity_limit_sim` 当前均为 `None`，表示继承 authored USD drive。运行时读回数值不作为另一套 Python 参数重复保存。
 
-### 4.3 G2 Gripper
+### 4.3 Gripper — G1 surrogate for G2
 
-G2 geometry 和关节/mimic 关系已在 robot tree 中。**beta3 control interface 尚未完成或冻结**，目前不承诺 0/1 或 0～1 的控制契约。
+夹爪 action 为连续标量 **g∈[0,1]：0 closed、1 open**。Sim 映射为 `q_driver=0.85×(1−g)` rad；只 command `xarm_drive_joint`，五个 followers 由 PhysX mimic 联动。启动和整机 reset 使用 open（g=1）。
+
+正式 mimic naturalFrequency=400、dampingRatio=1，由 USD postprocess 确定性写入；这是 simulation engineering coupling，不是实机刚度/阻尼。当前 G1 geometry 已接受为 G2 的功能/运动学 surrogate，仅验证 free-space 控制；不宣称 accurate G2 contact geometry 或抓取性能。
 
 ## 5. Configuration and Source of Truth
 
@@ -129,6 +131,7 @@ G2 geometry 和关节/mimic 关系已在 robot tree 中。**beta3 control interf
 | Isaac robot asset assembly | [mobile_manipulator/assets/mobile_manipulator_cfg.py](mobile_manipulator/assets/mobile_manipulator_cfg.py) |
 | arm home / actuator override policy | [mobile_manipulator/config/arm_control_cfg.py](mobile_manipulator/config/arm_control_cfg.py) |
 | base command bounds | [mobile_manipulator/config/base_control_cfg.py](mobile_manipulator/config/base_control_cfg.py) |
+| gripper mapping / reset / mimic engineering settings | [mobile_manipulator/config/gripper_control_cfg.py](mobile_manipulator/config/gripper_control_cfg.py) |
 | component paths | [mobile_manipulator/project_paths.py](mobile_manipulator/project_paths.py) |
 | planar base controller | [mobile_manipulator/control/planar_base.py](mobile_manipulator/control/planar_base.py) |
 | arm initialization/reset | [mobile_manipulator/control/arm_state.py](mobile_manipulator/control/arm_state.py) |
@@ -144,12 +147,15 @@ asset cfg 负责组装机器人，control config 负责如何使用它；不要�
 | Planar base beta2 | **PASS**，十项独立回归通过 |
 | xArm6 absolute position interface | 已实现 |
 | nonzero-home beta1 platform acceptance | **PASS**：初始化、startup安全、position-based settling、steady hold和全部五阶段通过；采用当前home的冻结回归范围 |
-| GUI teleop | 可用；非零 home 初始化、reset、普通/Shift 键位及调速 smoke 通过 |
-| G2 control / Camera simulation | TODO |
+| GUI teleop | 可用；base keyboard、arm/gripper runtime、统一reset及共存smoke通过 |
+| Gripper free-space position control | **PASS**（Beta3）；GUI/runtime 可控制，G1 geometry 作为 G2 functional surrogate |
+| Camera simulation | TODO |
 | Task environment / RL | TODO |
 | Sim2Real interface | 尚未冻结；实车响应尚未标定 |
 
-当前证据：[alpha acceptance](generated/v02_alpha_acceptance.json)、[beta1 acceptance](generated/beta1_acceptance.json)、[beta2 acceptance](generated/beta2_acceptance.json)。
+Base、Arm、Gripper 三个 common action 已冻结，基础执行接口阶段完成；不代表精确实机动态或接触抓取已验证。
+
+当前证据：[alpha acceptance](generated/v02_alpha_acceptance.json)、[beta1 acceptance](generated/beta1_acceptance.json)、[beta2 acceptance](generated/beta2_acceptance.json)、[beta3 acceptance](generated/beta3_acceptance.json)。
 
 当前beta1采用[分阶段平台验收](version_log/BETA1_ACCEPTANCE_REDESIGN.md)：startup 2.9064°仍超过旧zero-home参考1.3843°，但不再等同于持续hold失败；return-home的7.5214° overshoot仍作为限制保留。PASS不代表实机动态一致、最终抓取精度，或所有姿态/载荷/碰撞场景均已验证。
 

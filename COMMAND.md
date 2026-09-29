@@ -10,24 +10,27 @@ conda activate env_isaaclab
 python launch/mobile_manipulator_gui.py
 ```
 
-Terminal 2：发送六轴绝对目标（joint1…6），默认平滑插值、2°/s。
+Terminal 2：发送六轴绝对目标（joint1…6），默认平滑插值、30°/s。
 
 ```bash
 cd ~/isaac/projects/mobile_manipulator
 conda activate env_isaaclab
 python tools/control/send_arm_target.py --deg 2 -99 -6.6 2.5 101.2 -5.3
-python tools/control/send_arm_target.py --rad 0.035 -1.728 -0.115 0.044 1.766 -0.093 --max-speed-deg-s 2
+python tools/control/send_arm_target.py --rad 0.035 -1.728 -0.115 0.044 1.766 -0.093 --max-speed-deg-s 30
 python tools/control/send_arm_target.py --home
+python tools/control/send_gripper_target.py 1.0  # open
+python tools/control/send_gripper_target.py 0.5  # intermediate
+python tools/control/send_gripper_target.py 0.0  # closed
 python tools/control/send_runtime_command.py reset
 ```
 
-`--home` 只平滑回机械臂 home，不重置底盘；`reset` 与键盘 R 共用整机 reset，取消轨迹和待处理命令。
-新 arm 命令替代旧目标。`accepted` 仅表示已入队，不是到达/settling PASS。
+`--home` 只平滑回机械臂 home，不重置底盘或夹爪；`reset` 与键盘 R 共用整机 reset，取消轨迹和待处理命令，夹爪恢复 open（g=1）。
+Arm/gripper 各自 latest-target-wins，不互相覆盖。夹爪 g∈[0,1] 是连续位置指令，0 closed、1 open；只 command driver，followers 由 mimic 联动。`accepted` 仅表示已入队，不是到达/settling PASS。
 仅限 localhost 开发/操作调试；GUI 必须已运行，端口占用会明确报错。
 
 ### 任意 xArm 六关节目标验证
 
-从正式 home 初始化；角度顺序为 joint1…6。默认无窗口、平滑插值，命令速度上限 2°/s。
+从正式 home 初始化；角度顺序为 joint1…6。默认无窗口、平滑插值，默认命令速度上限 30°/s。
 
 ```bash
 cd ~/isaac/projects/mobile_manipulator
@@ -91,3 +94,16 @@ python tools/model/import_usd.py --v02 --merge-fixed --postprocess-only
 ```
 
 输出：`assets/mobile_manipulator_v02_collisionfix.usd`。迁移模型时保留整个 assets 目录及依赖层。以上是分阶段工具，不是一键重建流程。
+
+
+### 正式 gripper mimic 后处理与 Beta3
+
+新建 collisionfix 的上述 postprocess 已包含正式 mimic 参数；对于已有资产可幂等更新：
+
+```bash
+python tools/model/import_usd.py --v02 --merge-fixed --postprocess-only --finalize-gripper
+python tests/test_gripper_position_control.py > generated/beta3_finalization/beta3.log 2>&1
+python tests/summarize_beta3.py --log generated/beta3_finalization/beta3.log
+```
+
+当前使用 G1 geometry 作为 G2 的 functional surrogate，Beta3 只验收 free-space 位置控制。

@@ -30,15 +30,31 @@ REFERENCE_CONTEXT = {
     'mobile_manipulator/assets/mobile_manipulator_cfg.py': '421794017984b053820e14c36876ec196fba36e3cffdfb293b0bee92476ef7dd',
     'assets/mobile_manipulator_v02_collisionfix.usd': '745e6347fdcd80dbacbb532b60b6c45cff6572707317f1f89cc161e02fd719c0',
 }
+# Reviewed Beta3 asset revision: semantic diff contains ONLY five mimic
+# naturalFrequency/dampingRatio pairs (400/1). Historical reference and every
+# numerical gate remain unchanged. Unknown asset changes still fail closed.
+REVIEWED_ASSET_REVISIONS = {
+    'bb87570ca76de3d5a05ee72b87e03789042ca63566164e9ef89be7af52b86564':
+        'Beta3 G1 surrogate mimic 400/1; generated/beta3_finalization/formal_mimic_postprocess.json',
+}
 
 
 def verify_reference_context(root, dt):
     checks = {name: hashlib.sha256((root/name).read_bytes()).hexdigest() == sha
               for name, sha in REFERENCE_CONTEXT.items()}
     checks['dt'] = bool(np.isclose(dt, 1/120, rtol=0, atol=1e-12))
+    original_checks = checks.copy()
+    asset = 'assets/mobile_manipulator_v02_collisionfix.usd'
+    actual_asset_sha256 = hashlib.sha256((root/asset).read_bytes()).hexdigest()
+    reviewed_revision = REVIEWED_ASSET_REVISIONS.get(actual_asset_sha256)
+    if reviewed_revision:
+        checks[asset] = True
     if not all(checks.values()):
         raise ValueError(f'Beta1 frozen home reference context changed; reviewed re-baselining required: {checks}')
-    return dict(passed=True, checks=checks, source=REFERENCE_SOURCE, sha256=REFERENCE_CONTEXT)
+    return dict(passed=True, checks=checks, original_reference_checks=original_checks,
+                source=REFERENCE_SOURCE, sha256=REFERENCE_CONTEXT,
+                actual_asset_sha256=actual_asset_sha256, reviewed_asset_revision=reviewed_revision,
+                numerical_reference_and_thresholds_unchanged=True)
 
 
 def home_limits():

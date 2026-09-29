@@ -1,7 +1,7 @@
 """Explore an absolute six-joint target using existing Isaac arm infrastructure.
 
 This is a simulation reach diagnostic, NOT collision-aware planning or an
-acceptance update. Default: headless, smooth joint-space delivery at 2 deg/s.
+acceptance update. Default: headless, smooth joint-space delivery at 30 deg/s.
 The parent process reports reliable failure exit codes even if Kit exits itself.
 """
 import argparse
@@ -20,7 +20,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(root))
 from mobile_manipulator.project_paths import MOBILE_MANIPULATOR_ROOT
 from mobile_manipulator.control.arm_target import (
-    ArmTargetState, angles_to_rad, validate_arm_target, validate_speed, DEFAULT_SPEED_RAD_S)
+    ArmTargetState, angles_to_rad, validate_arm_target, validate_speed, DEFAULT_ARM_TARGET_SPEED_RAD_S)
 
 DT = 1/120  # Unchanged formal physics timestep.
 HOLD_STEPS = 600  # Same 5s measurement duration as beta1.
@@ -44,8 +44,8 @@ def parse_args():
     units.add_argument('--rad', type=float, nargs=6, metavar='Q', help='absolute joint1..6 angles in radians')
     p.add_argument('--mode', choices=('linear','step'), default='linear',
                    help='linear: smooth joint-space interpolation; step: abrupt actuator/stress diagnostic, NOT normal real-arm motion')
-    p.add_argument('--max-speed-deg-s', type=float, default=math.degrees(DEFAULT_SPEED_RAD_S),
-                   help='linear command speed cap (default 2 deg/s, not an actuator override)')
+    p.add_argument('--max-speed-deg-s', type=float, default=math.degrees(DEFAULT_ARM_TARGET_SPEED_RAD_S),
+                   help='linear command speed cap (default 30 deg/s, not an actuator override)')
     display = p.add_mutually_exclusive_group()
     display.add_argument('--headless', dest='headless', action='store_true')
     display.add_argument('--gui', dest='headless', action='store_false', help='show the same simulation in a viewport')
@@ -108,7 +108,7 @@ def worker(a):
                   dt_s=DT, headless=a.headless,
                   scope='simulation platform reach test; not a collision-aware planner or real robot validation',
                   acceptance_source='tests/support/beta1_acceptance.py:evaluate_position_response(home=False)',
-                  speed_source='2 deg/s: rounded conservative order of beta1 0.15rad / 5s = 1.72deg/s; not runtime limit')
+                  speed_source='operator/debug default from control/arm_target.py; runtime limits checked; not beta1 trajectory')
     try:
         sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT,device='cpu'))
         if sim._app_control_on_stop_handle is not None:
