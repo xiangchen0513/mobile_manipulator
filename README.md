@@ -150,6 +150,7 @@ asset cfg 负责组装机器人，control config 负责如何使用它；不要�
 | GUI teleop | 可用；base keyboard、arm/gripper runtime、统一reset及共存smoke通过 |
 | Gripper free-space position control | **PASS**（Beta3）；GUI/runtime 可控制，G1 geometry 作为 G2 functional surrogate |
 | Camera simulation | TODO |
+| Scene infrastructure | `empty`（默认）/`tabletop40`：40 cm静态桌与deterministic dynamic target；不含Task逻辑 |
 | Task environment / RL | TODO |
 | Sim2Real interface | [最小接口契约已冻结](SIM2REAL_INTERFACE.md)：actions、arm q state及camera/reset语义边界；实机映射/响应仍待验证 |
 
@@ -176,6 +177,7 @@ python launch/mobile_manipulator_gui.py
 ## 8. Documentation
 
 - [COMMAND.md](COMMAND.md)：当前操作命令。
+- [SCENE_INFRASTRUCTURE.md](SCENE_INFRASTRUCTURE.md)：Robot / Scene / Task分层、empty/tabletop40与暂定几何。
 - [SIM2REAL_INTERFACE.md](SIM2REAL_INTERFACE.md)：Foundation Control Complete 后的最小 Sim2Real 语义契约与实机待验证项。
 - [ISAAC_SIM_DEVELOPMENT_ROADMAP.md](ISAAC_SIM_DEVELOPMENT_ROADMAP.md)：未来开发计划；其中早期 `scripts/` 目录建议属于旧规划，当前布局以本 README 为准。
 - [DEVELOPMENT_HISTORY.md](version_log/DEVELOPMENT_HISTORY.md)：模型、控制、失败诊断和结构演进历史。

@@ -18,9 +18,12 @@ import time
 import traceback
 
 from mobile_manipulator.config import BASE_COMMAND_LIMITS, ARM_CONTROL_CFG
+from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, get_scene_cfg
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--scene', choices=SCENE_NAMES, default='empty', help='World preset; default preserves empty world')
+parser.add_argument('--scene-check', action='store_true', help='Run C0 scene/control diagnostic and exit (tabletop40 only)')
 for name, value in [('linear-speed-min', .02), ('yaw-speed-min', .05)]:
     parser.add_argument('--'+name, type=float, default=value)
 parser.add_argument('--status-hz', type=float, default=2.)
@@ -29,6 +32,8 @@ parser.add_argument('--smoke', action='store_true', help='GUI event-injection sm
 AppLauncher.add_app_launcher_args(parser)
 parser.set_defaults(device='cpu', rendering_mode='performance', headless=False)
 args = parser.parse_args()
+if args.scene_check and (args.scene != 'tabletop40' or args.smoke):
+    parser.error('--scene-check requires --scene tabletop40 and cannot combine with --smoke')
 if args.headless or args.device != 'cpu':
     parser.error('This demo requires GUI (no --headless) and beta2 CPU physics')
 if not 2 <= args.status_hz <= 5:
@@ -54,6 +59,7 @@ import isaaclab.sim as sim_utils
 from mobile_manipulator.assets import MOBILE_MANIPULATOR_CFG, ARM_JOINT_NAMES
 from mobile_manipulator.control import PlanarBaseController, apply_configured_arm_initial_state
 from mobile_manipulator.scene import configure_planar_support, audit_planar_support
+from mobile_manipulator.scene.tabletop_scene import TabletopScene
 from mobile_manipulator.teleop.keyboard import DemoKeyboard, HELP
 from mobile_manipulator.control.arm_target import ArmTargetState, DEFAULT_ARM_TARGET_SPEED_RAD_S
 from mobile_manipulator.control.gripper_target import GripperTarget
@@ -80,6 +86,13 @@ class Demo:
         light = sim_utils.DistantLightCfg(intensity=3000.)
         light.func('/World/Light', light)
         self.robot = Articulation(MOBILE_MANIPULATOR_CFG.copy())
+        self.scene = TabletopScene(self.sim.stage, get_scene_cfg(args.scene))
+        print(f'[SCENE] {args.scene}; robot spawn and planar support unchanged', flush=True)
+        if args.scene_check:
+            PhysxSchema.PhysxContactReportAPI.Apply(
+                self.sim.stage.GetPrimAtPath(self.scene.cfg.target_path)).CreateThresholdAttr(0.)
+        if args.scene == 'tabletop40':
+            self.sim.set_camera_view([2., -2., 1.6], [.55, 0., .30])
         print('[INIT] robot spawned', flush=True)
         prims = list(Usd.PrimRange(self.sim.stage.GetPrimAtPath('/World/Robot'), Usd.TraverseInstanceProxies()))
         root = next(p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI))
@@ -120,6 +133,7 @@ class Demo:
         self.arm_command = ArmTargetState(array(self.arm_home)[0].tolist())
         self.gripper = GripperTarget(self.robot)
         self.gripper.reset()
+        self.scene.reset()
         self.initial_arm_verification = applied.verification
         self.home = self.robot.data.joint_pos.clone()
         self.other_ids = [i for i in range(self.robot.num_joints) if i not in self.ids]
@@ -188,6 +202,7 @@ class Demo:
         applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
         self.arm_home = applied.position
         self.gripper.reset()
+        self.scene.reset()
         self.arm_reset_verifications.append(applied.verification)
         self.robot.update(DT)
         assert torch.equal(self.robot.data.root_vel_w, torch.zeros_like(self.robot.data.root_vel_w))
@@ -254,6 +269,7 @@ class Demo:
         self.sim.step(render=True)
         self.robot.update(DT)
         self.steps += 1
+        self.scene.update(DT)
         snap = self.snapshot()
         assert np.isfinite(array(self.robot.data.root_state_w)).all() and np.isfinite(array(self.robot.data.joint_pos)).all()
         self.max_rp_deg = np.maximum(self.max_rp_deg, np.abs(np.rad2deg(snap['rpy'][:2])))
@@ -279,7 +295,7 @@ class Demo:
                   f'VEL world : {np.array([v[0],v[1],v[5]]).round(3)}\n'
                   f'POSE      : x={p[0]:.3f} y={p[1]:.3f} yaw={np.rad2deg(snap["rpy"][2]):.1f} deg')
         # Wall-clock pacing only; physics dt/substeps/solver remain beta2 values.
-        if not args.smoke:
+        if not (args.smoke or args.scene_check):
             time.sleep(max(0., DT-(time.monotonic()-start)))
         return snap
 
@@ -299,7 +315,10 @@ def main():
     try:
         demo = Demo()
         print('[RUN] entering GUI loop', flush=True)
-        if args.smoke:
+        if args.scene_check:
+            from tools.diagnostics.check_tabletop_scene import run_check
+            run_check(demo, app, MOBILE_MANIPULATOR_ROOT)
+        elif args.smoke:
             from tests.demo_gui_smoke import run_smoke
             run_smoke(demo, app, MOBILE_MANIPULATOR_ROOT)
         else:

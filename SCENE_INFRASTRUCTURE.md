@@ -1,0 +1,93 @@
+# Scene Infrastructure — C0
+
+## Robot / Scene / Task
+
+Robot 是完整 mobile manipulator（base、arm、gripper，以及模型中已有相机挂载结构）；其配置、action、mimic、physics 保持 Foundation Control 版本。Scene 只描述世界物体、几何、初始 pose、collision 与 rigid-body 属性。Task 未来负责目标、success、observation、grasp、reward；C0 不创建 Task。
+
+GUI 原有 `Demo` 继续拥有 SimulationContext、robot、ground/light 和 planar support。新 scene builder 只创建额外世界物体，不再生成 ground/robot，也不修改 wheel support abstraction。
+
+## 场景选择与实现
+
+```bash
+cd ~/isaac/projects/mobile_manipulator
+conda activate env_isaaclab
+python launch/mobile_manipulator_gui.py                     # default empty
+python launch/mobile_manipulator_gui.py --scene empty
+python launch/mobile_manipulator_gui.py --scene tabletop40
+```
+
+未知 scene 由 argparse 明确拒绝。`empty` 不创建额外 prim，保持原有 GUI camera view、robot spawn、ground/support 和控制生命周期。
+
+- [scene_cfg.py](mobile_manipulator/scene/scene_cfg.py)：纯配置、派生坐标与 preset 选择。
+- [tabletop_scene.py](mobile_manipulator/scene/tabletop_scene.py)：同一个 builder 创建静态桌面/四腿及 dynamic target；更新 target 状态、恢复 initial state。
+- [GUI](launch/mobile_manipulator_gui.py)：选择场景，在原 reset/step 中调用 scene reset/update；所有物理操作仍在 simulation main thread。
+
+没有 registry framework、动态插件或场景继承体系。未来桌高变化应添加 config preset，复用 builder。
+
+## tabletop40 几何语义与当前 preset
+
+世界坐标沿用 x forward、y left、z up，桌子深度沿 +x，ground z=0。Robot root 初始 `(0,0,0.03)` 和 configured arm home 不变。
+
+**FROZEN：table_height=0.40 m 表示桌面上表面的 world z，不是 cuboid center。**
+
+以下其余尺寸、质量、材质与放置均为 **PROVISIONAL SCENE GEOMETRY / PHYSICS**，不是实车停车距离、实物桌测量或抓取可达性结论：
+
+| 参数 | 当前值 |
+| --- | --- |
+| Table width（y） | 0.80 m |
+| Table physical depth（x） | 0.60 m |
+| Tabletop thickness | 0.04 m |
+| Table front edge x | 0.90 m |
+| Table center y | 0 m |
+| Tabletop center | (1.20, 0, 0.38) m |
+| Legs | 四根 0.04×0.04×0.36 m；外侧面距桌边 0.04 m |
+| Leg centers | x=0.96/1.44，y=−0.34/+0.34，z=0.18 m |
+| Target size / mass | 0.05×0.05×0.05 m / 0.10 kg |
+| Target center depth from front edge | 0.10 m |
+| Target initial clearance | 0.002 m |
+| Target initial world pose | position=(1.00,0,0.427) m；identity quaternion wxyz=(1,0,0,0) |
+| Scene object material | static/dynamic friction=0.5/0.5，restitution=0 |
+
+公式：table_center_x=front_edge_x+physical_depth/2；tabletop_center_z=table_height−thickness/2；target_center_x=front_edge_x+target_depth；target_center_z=table_height+target_height/2+clearance。
+
+**Table physical depth 与 target depth 是不同参数。** 物理桌深 0.60 m 不等于浅工作区深度；0.10 m 是目标中心距前沿的距离。本轮 target depth≤0.20 m，不表示已验证机器人能抓到它。
+
+桌面和四腿都有 collision，未添加 rigid-body API，因此为 static colliders。没有 apron/前挡板，桌下中央开放。Target 有 visual、collision 和 dynamic rigid body，靠真实接触落到桌面，不固定目标以掩盖物理问题。
+
+稳定 prim：`/World/Scene/Table`、`/World/Scene/Table/Top`、`/World/Scene/Table/Leg_0_0` 等四腿、`/World/Scene/Target`。原 ground/robot 仍为 `/World/Ground`、`/World/Robot`。
+
+## Reset 与验证
+
+选择 target reset 方案 A：Keyboard R / socket reset 继续共用 `Demo.reset()`，同时把 target 恢复 configured pose、identity orientation、零初始速度；随后正常重力 settling。静态桌不移动。这里只扩展 robot demo 的 scene-state restore，不定义完整 Task reset。
+
+```bash
+python tools/diagnostics/check_tabletop_scene.py
+python launch/mobile_manipulator_gui.py --scene empty --smoke
+```
+
+C0 diagnostic 复用实际 GUI Demo，检查 prim/collision/body、桌面高度、target 初始化和落桌稳定、robot/table 保守 AABB 间距、键盘 base 与 socket arm/gripper 共存、两种 reset。结果保存至 `generated/c0_scene/<timestamp>/analysis.json`、`trajectory.npz`、`tabletop40.png`。PNG 是 GUI viewport capture，不是 Camera sensor 输出。
+
+Scene sanity 使用最后 1 s target position range<1 mm、position finite-difference speed<1 cm/s、target bottom 与桌面差<2 mm；这些仅是 C0 基础稳定性检查，不是 grasp/reachability 指标，也不改任何 Beta 门限。正常 interactive GUI 不运行这些诊断判据。
+
+2026-09-29 C0 验证：tabletop40 GUI 重启及3000帧检查通过；runtime几何首步 robot/table x间距0.579829 m，桌面z=0.399999995 m，target最终center z=0.425000012 m、bottom z=0.399999994 m，最后1 s位置range/FD speed均为0。Base/Arm/Gripper共存、close/open、Keyboard R/socket reset均通过，有target–table接触且无robot–table接触记录。默认不传`--scene`的empty完整GUI smoke 7756步PASS，含Shift、调速、stop、90°body frame及runtime/reset。
+
+动态几何采用USD body-local bounds加PhysX runtime pose；Fabric下不能把未回写的USD world transform当成动态状态。首轮旧bbox诊断记录保留但被修正后的[结果](generated/c0_scene/20260929_175258_641012/analysis.json)替代。[验证摘要](generated/c0_scene/verification_summary.json)保留日志复核：无PhysX Error/Fatal/traceback；Kit的用户Documents目录创建失败为独立环境报错，本轮未修改该目录。
+
+## 后续难度路线（仅规划）
+
+| Stage | 场景路线 |
+| --- | --- |
+| S0（当前） | 40 cm、open underside、deterministic |
+| S1 | 55 cm；浅工作区可能约 0–0.05/0.10 m，待验证 |
+| S2 | 74 cm；工作区可能进一步受限，待验证 |
+| S3 | front barrier/apron、navigation parking error、object randomization |
+
+当前只实现 empty/tabletop40。40 cm 的预期浅工作区约 0–0.20 m 是后续实验规划，不是可达性判定。
+
+实车 y 横移的 deadzone、较大 vy 才能可靠横移、x/yaw coupling 作为未来 Sim2Real execution effect 保留；本轮不改 BaseAction，不向 Isaac 注入人为 deadzone/coupling。
+
+## Intentionally deferred
+
+Camera sensor、RGB/Depth、IK、ground-truth grasp、occluder、visibility/reachability/graspability metrics、reward、RL、randomization、ROS2、Real adapter、真实横移模型全部未实现。
+
+**NEXT = C1 Wrist Camera Simulation**：在 tabletop40 中实现和验证 RGB、Depth、intrinsics、extrinsics、camera motion following。C0 不进入 C1。

@@ -531,3 +531,7 @@ G2 driver-only 审计发现：五个 PhysX mimic 均存在，但实际 linkage �
 ## 17. Minimum Sim2Real action/state contract frozen（2026-09-29）
 
 在根目录冻结 [SIM2REAL_INTERFACE.md](../SIM2REAL_INTERFACE.md)：Base body-frame SI velocity、Arm absolute六轴rad、Gripper连续g∈[0,1]及Arm q state；camera/reset仅冻结最小语义边界。区分common语义与backend，明确实机方向/映射/标定待验证、joint velocity与policy频率等尚未冻结。未新增adapter或修改控制/资产/验收；下一阶段为Isaac Camera + tabletop task scene。
+
+## 18. Scene infrastructure established（2026-09-29）
+
+建立Robot / Scene / Task边界，以配置和单一builder支持默认empty及deterministic tabletop40：40 cm静态桌、开放桌下空间、一个dynamic target cuboid。复用原ground/planar support与robot spawn，统一reset增加target恢复。Tabletop物理/控制/reset检查、重启及默认empty完整GUI smoke通过；Foundation控制、模型和Beta门限不变。详见 [SCENE_INFRASTRUCTURE.md](../SCENE_INFRASTRUCTURE.md)。下一阶段为C1 wrist camera，本轮未创建sensor、grasp、occluder、metrics或RL。

@@ -1,5 +1,22 @@
 ## Isaac Sim / Isaac Lab
 
+### Scene selection（C0）
+
+```bash
+cd ~/isaac/projects/mobile_manipulator
+conda activate env_isaaclab
+python launch/mobile_manipulator_gui.py                     # default empty
+python launch/mobile_manipulator_gui.py --scene empty
+python launch/mobile_manipulator_gui.py --scene tabletop40
+```
+
+`tabletop40` 添加40 cm静态桌和一个dynamic target；R/socket reset也恢复target。尺寸和边界见 [SCENE_INFRASTRUCTURE.md](SCENE_INFRASTRUCTURE.md)。基础场景与控制检查：
+
+```bash
+python tools/diagnostics/check_tabletop_scene.py
+python launch/mobile_manipulator_gui.py --scene empty --smoke
+```
+
 ### Live runtime commands（控制已启动 GUI 中的同一台机器人）
 
 Terminal 1：先启动 GUI，并保持运行。
