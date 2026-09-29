@@ -1,6 +1,6 @@
-## Isaac Sim / Isaac Lab
+## Isaac Sim / Isaac Lab 操作
 
-### Wrist RGB-D camera（C1）
+### 腕部 RGB-D 相机（C1）
 
 ```bash
 cd ~/isaac/projects/mobile_manipulator
@@ -15,9 +15,9 @@ python tools/diagnostics/check_wrist_camera.py --scene empty
 python tools/diagnostics/check_tabletop_scene.py --enable_cameras
 ```
 
-不加`--enable_cameras`时保持原有无sensor流程。输出保存在`generated/c1_camera/<timestamp>/`，包含RGB PNG、raw metre Z-depth NPY、depth预览和pose/K metadata；当前diagnostic沿用GUI，不支持`--headless`。详见 [CAMERA_INFRASTRUCTURE.md](CAMERA_INFRASTRUCTURE.md)。
+不加`--enable_cameras`时保持原有无sensor流程。输出保存在`generated/c1_camera/<timestamp>/`，包含RGB PNG、raw metre Z-depth NPY、depth预览和pose/K metadata；当前diagnostic沿用GUI，不支持`--headless`。详见 [CAMERA_INFRASTRUCTURE.md](docs/design/CAMERA_INFRASTRUCTURE.md)。
 
-### Scene selection（C0）
+### 场景选择（C0）
 
 ```bash
 cd ~/isaac/projects/mobile_manipulator
@@ -27,14 +27,38 @@ python launch/mobile_manipulator_gui.py --scene empty
 python launch/mobile_manipulator_gui.py --scene tabletop40
 ```
 
-`tabletop40` 添加40 cm静态桌和一个dynamic target；R/socket reset也恢复target。尺寸和边界见 [SCENE_INFRASTRUCTURE.md](SCENE_INFRASTRUCTURE.md)。基础场景与控制检查：
+`tabletop40` 添加40 cm静态桌和一个dynamic target；R/socket reset也恢复target。尺寸和边界见 [SCENE_INFRASTRUCTURE.md](docs/design/SCENE_INFRASTRUCTURE.md)。基础场景与控制检查：
 
 ```bash
 python tools/diagnostics/check_tabletop_scene.py
 python launch/mobile_manipulator_gui.py --scene empty --smoke
 ```
 
-### Live runtime commands（控制已启动 GUI 中的同一台机器人）
+### 安全诊断与可视化任务示例
+
+```bash
+cd ~/isaac/projects/mobile_manipulator
+conda activate env_isaaclab
+python tools/diagnostics/check_base_table_safety.py
+python tools/diagnostics/check_arm_motion_safety.py
+```
+
+`launch/missions/` 只放带 GUI、可观察的数字排序 tutorial；自动 PASS/FAIL 检查放在 `tools/diagnostics/`，新运行证据放在 `generated/evidence/`。tabletop40 guard 只在该 scene 启用，边界是临时任务安全范围。共享任务逻辑只在确有复用时抽入 `mobile_manipulator/tasks/`。
+
+### C2 真值抓取
+
+```bash
+cd ~/isaac/projects/mobile_manipulator
+conda activate env_isaaclab
+python launch/missions/01_ground_truth_grasp.py
+python tools/diagnostics/check_ground_truth_grasp.py
+```
+
+Mission 完成一次抓取后会保持窗口供观察；自动 diagnostic 连续执行三轮并自行关闭 Isaac。请勿在前一个 Isaac 实例仍打开时启动另一个。C2 的抓取语义、几何计算和验收条件见 [GROUND_TRUTH_GRASP.md](docs/tasks/GROUND_TRUTH_GRASP.md)。
+
+C1 camera 人工可视化待办保留为未来 `02_wrist_camera_rgbd.py`。
+
+### Runtime 实时命令（控制已启动 GUI 中的同一台机器人）
 
 Terminal 1：先启动 GUI，并保持运行。
 
@@ -116,7 +140,7 @@ bash tools/model/generate_urdf.sh --v02
 
 输出：`generated/mobile_manipulator_v02.urdf` 和 `generated/mobile_manipulator_v02_isaac.urdf`。
 
-### v0.2 URDF 导入 merge-fixed USD
+### v0.2 URDF 导入并合并 fixed joint 的 USD
 
 使用上一步生成的 Isaac 专用 URDF；保留项目已有的 unmerged v0.2 USD，导入工具的结构比较会读取它。无 GUI，需 Isaac 环境。输出已存在时会拒绝覆盖，此处不提供覆盖命令。
 

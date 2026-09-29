@@ -25,6 +25,10 @@ from isaaclab.app import AppLauncher
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--scene', choices=SCENE_NAMES, default='empty', help='World preset; default preserves empty world')
 parser.add_argument('--scene-check', action='store_true', help='Run C0 scene/control diagnostic and exit (tabletop40 only)')
+parser.add_argument('--base-safety-check', action='store_true', help='Run three guarded tabletop40 approach/retreat/reset cycles')
+parser.add_argument('--arm-safety-mission', action='store_true', help='Run a safe arm pose and joint-limit rejection demo')
+parser.add_argument('--ground-truth-grasp-mission', action='store_true', help='Run the C2 tutorial grasp and leave the result visible')
+parser.add_argument('--ground-truth-grasp-check', action='store_true', help='Run three automatic C2 grasp trials and exit')
 parser.add_argument('--camera-check', action='store_true', help='Run C1 wrist RGB-D diagnostic; requires --enable_cameras')
 parser.add_argument('--arm-speed-deg', type=float, default=None,
                     help='C1 diagnostic command speed override; default from ARM_CONTROL_CFG')
@@ -43,6 +47,15 @@ if args.camera_check and (not args.enable_cameras or args.scene_check or args.sm
     parser.error('--camera-check requires --enable_cameras and excludes --scene-check/--smoke')
 if args.scene_check and (args.scene != 'tabletop40' or args.smoke):
     parser.error('--scene-check requires --scene tabletop40 and cannot combine with --smoke')
+if args.base_safety_check and (args.scene != 'tabletop40' or args.smoke or args.scene_check or args.camera_check):
+    parser.error('--base-safety-check requires --scene tabletop40 and excludes other checks')
+if args.arm_safety_mission and (args.smoke or args.scene_check or args.camera_check or args.base_safety_check):
+    parser.error('--arm-safety-mission excludes other checks')
+if (args.ground_truth_grasp_mission or args.ground_truth_grasp_check) and (
+        args.scene != 'tabletop40' or args.smoke or args.scene_check or args.camera_check
+        or args.base_safety_check or args.arm_safety_mission or
+        args.ground_truth_grasp_mission and args.ground_truth_grasp_check):
+    parser.error('ground-truth grasp requires tabletop40 and runs by itself')
 if args.headless or args.device != 'cpu':
     parser.error('This demo requires GUI (no --headless) and beta2 CPU physics')
 if not 2 <= args.status_hz <= 5:
@@ -68,6 +81,7 @@ import isaaclab.sim as sim_utils
 from mobile_manipulator.assets import MOBILE_MANIPULATOR_CFG, ARM_JOINT_NAMES
 from mobile_manipulator.control import PlanarBaseController, apply_configured_arm_initial_state
 from mobile_manipulator.scene import configure_planar_support, audit_planar_support
+from mobile_manipulator.scene.base_table_safety import BaseTableSafetyCfg, BaseTableSafetyGuard
 from mobile_manipulator.scene.tabletop_scene import TabletopScene
 from mobile_manipulator.teleop.keyboard import DemoKeyboard, HELP
 from mobile_manipulator.control.arm_target import ArmTargetState, DEFAULT_ARM_TARGET_SPEED_RAD_S
@@ -102,7 +116,7 @@ class Demo:
             self.wrist_camera = WristCamera(self.sim.stage)
             print('[CAMERA] wrist RGB + optical Z-depth enabled', flush=True)
         print(f'[SCENE] {args.scene}; robot spawn and planar support unchanged', flush=True)
-        if args.scene_check:
+        if args.scene_check or args.ground_truth_grasp_mission or args.ground_truth_grasp_check:
             PhysxSchema.PhysxContactReportAPI.Apply(
                 self.sim.stage.GetPrimAtPath(self.scene.cfg.target_path)).CreateThresholdAttr(0.)
         if args.scene == 'tabletop40':
@@ -156,6 +170,11 @@ class Demo:
         self.arm_reset_verifications = []
         print('[INIT] configured arm state and hold applied', json.dumps(applied.verification), flush=True)
         self.controller = PlanarBaseController(self.robot, cfg=BASE_COMMAND_LIMITS)
+        self.safety_guard = (BaseTableSafetyGuard(BaseTableSafetyCfg(
+            table_front_edge_x=self.scene.cfg.table_front_edge_x)) if args.scene == 'tabletop40' else None)
+        self.last_safety = dict(triggered=False)
+        self.last_safety_log = None
+        self.body_local_bounds = self._collect_body_bounds()
         self.audit = audit_planar_support(self.sim.stage, self.wheels)
         self.keyboard = DemoKeyboard(args.linear_speed_min, args.yaw_speed_min, limits=BASE_COMMAND_LIMITS, debug_input=args.debug_input)
         print('[INIT] keyboard subscribed', flush=True)
@@ -182,6 +201,37 @@ class Demo:
             array(view.get_dof_max_velocities())[0,self.ids].tolist(),
             ARM_CONTROL_CFG.initial_joint_pos)
         print(f'[RUNTIME] listening on {ADDRESS[0]}:{ADDRESS[1]} (localhost debug only)',flush=True)
+
+    def _collect_body_bounds(self):
+        """Conservative authored USD body bounds used only by tabletop approach guard."""
+        if self.safety_guard is None:
+            return None
+        cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(),
+            [UsdGeom.Tokens.default_, UsdGeom.Tokens.render, UsdGeom.Tokens.proxy])
+        bounds = {}
+        for prim in Usd.PrimRange(self.sim.stage.GetPrimAtPath('/World/Robot')):
+            if prim.HasAPI(UsdPhysics.RigidBodyAPI):
+                value = cache.ComputeUntransformedBound(prim).ComputeAlignedRange()
+                bounds[prim.GetName()] = (np.asarray(value.GetMin()), np.asarray(value.GetMax()))
+        if set(bounds) != set(self.robot.body_names):
+            raise RuntimeError('Cannot build complete robot geometry bounds for tabletop safety guard')
+        return bounds
+
+    def _robot_planar_envelope(self):
+        """Return world +X robot envelope and planar radius from live rigid-body poses."""
+        from itertools import product
+        body_state = array(self.robot.data.body_state_w)[0]
+        root_xy = array(self.robot.data.root_pos_w)[0,:2]
+        front, radius = -float('inf'), 0.
+        for index, name in enumerate(self.robot.body_names):
+            lo, hi = self.body_local_bounds[name]
+            corners = np.asarray(list(product(*zip(lo, hi))))
+            state = body_state[index]
+            rotation = Rotation.from_quat(state[[4,5,6,3]])
+            world = rotation.apply(corners) + state[:3]
+            front = max(front, float(world[:,0].max()))
+            radius = max(radius, float(np.linalg.norm(world[:,:2]-root_xy, axis=1).max()))
+        return front, radius
 
     def on_contact(self, headers, data):
         for h in headers:
@@ -266,7 +316,24 @@ class Demo:
             module_log('ARM','command complete; holding target')
         before = self.robot.data.root_vel_w.clone()
         command = self.keyboard.command()
-        final, written = self.controller.apply(command)
+        requested, _ = self.controller.compute(command)
+        safe_command = array(requested)[0]
+        if self.safety_guard is not None:
+            root = array(self.robot.data.root_state_w)[0]
+            front, radius = self._robot_planar_envelope()
+            safe_command, self.last_safety = self.safety_guard.apply(
+                safe_command, float(Rotation.from_quat(root[[4,5,6,3]]).as_euler('xyz')[2]), front, radius)
+            self.last_safety['requested_body_command'] = np.asarray(command, dtype=float).tolist()
+            self.last_safety['applied_body_command'] = np.asarray(safe_command, dtype=float).tolist()
+            if self.last_safety['triggered']:
+                if self.last_safety_log is None:
+                    module_log('BASE',f'SAFETY GUARD reason={self.last_safety["reason"]} '
+                        f'front_x={front:.3f} requested={np.asarray(command).round(3).tolist()} '
+                        f'applied={np.asarray(safe_command).round(3).tolist()}')
+                self.last_safety_log = 'active'
+            else:
+                self.last_safety_log = None
+        final, written = self.controller.apply(safe_command)
         final_command = array(final)[0]
         if not np.allclose(command, final_command):
             notice = tuple(command)
@@ -341,9 +408,23 @@ def main():
         elif args.scene_check:
             from tools.diagnostics.check_tabletop_scene import run_check
             run_check(demo, app, MOBILE_MANIPULATOR_ROOT)
+        elif args.arm_safety_mission:
+            from tools.diagnostics.check_arm_motion_safety import run_check
+            run_check(demo, app, MOBILE_MANIPULATOR_ROOT)
+        elif args.base_safety_check:
+            from tools.diagnostics.check_base_table_safety import run_check
+            run_check(demo, app, MOBILE_MANIPULATOR_ROOT)
         elif args.smoke:
             from tests.demo_gui_smoke import run_smoke
             run_smoke(demo, app, MOBILE_MANIPULATOR_ROOT)
+        elif args.ground_truth_grasp_mission or args.ground_truth_grasp_check:
+            from mobile_manipulator.tasks.ground_truth_grasp import run
+            result = run(demo, app, MOBILE_MANIPULATOR_ROOT,
+                         trials=3 if args.ground_truth_grasp_check else 1)
+            if args.ground_truth_grasp_mission and result.get('pass_test'):
+                print('[MISSION] grasp complete; close the Isaac window or press Ctrl+C when finished observing', flush=True)
+                while app.is_running() and demo.sim.is_playing():
+                    demo.step()
         else:
             stopped = False
             while app.is_running():

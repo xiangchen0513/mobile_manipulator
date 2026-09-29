@@ -1,4 +1,4 @@
-# Wrist Camera Infrastructure — C1
+# 腕部相机基础设施——C1
 
 ## 1. 模型审计与层次
 
@@ -34,11 +34,11 @@ Runtime sensor prim：
 /World/Robot/xarm_link6/xarm_link_eef/xarm_camera_link/xarm_camera_color_frame/xarm_camera_color_optical_frame/WristCamera
 ```
 
-Camera 属于 robot sensor，实现在 [sensors/wrist_camera.py](mobile_manipulator/sensors/wrist_camera.py)，不依赖 tabletop builder 或 task。Scene 只提供观察对象；empty 也可开启 camera。
+Camera 属于 robot sensor，实现在 [sensors/wrist_camera.py](../../mobile_manipulator/sensors/wrist_camera.py)，不依赖 tabletop builder 或 task。Scene 只提供观察对象；empty 也可开启 camera。
 
 ## 2. 配置与输出
 
-唯一默认配置：[camera_cfg.py](mobile_manipulator/config/camera_cfg.py)。以下数值均为 **PROVISIONAL，NOT REAL D435 CALIBRATION**：
+唯一默认配置：[camera_cfg.py](../../mobile_manipulator/config/camera_cfg.py)。以下数值均为 **PROVISIONAL，NOT REAL D435 CALIBRATION**：
 
 | 参数 | C1 default |
 | --- | --- |
@@ -86,7 +86,7 @@ WristCamera 记录 simulation elapsed time、sample_time_s、frame与reset epoch
 
 Reset 复用同一个 Camera/render product，清理sensor缓存与frame epoch；不重新创建sensor。Keyboard R和socket reset仍通过同一个Demo.reset。
 
-## 5. Intrinsics
+## 5. 相机内参
 
 当前官方 API `_update_intrinsic_matrices()` 假定 square pixels：
 
@@ -119,9 +119,9 @@ Home optical axis近似朝下，相机与桌面高度接近；保留home不变�
 
 验证shape/dtype、非空图、多帧、K、finite pose、独立PhysX mount相对误差、arm/base后的RGB/depth变化、两种reset与原sensor继续输出。已知target中心仅用于单点projection/depth单位sanity（检查surface Z与center Z的合理差异），不创建annotation overlay、检测器、segmentation或visibility metric。安装误差门限为20µm/0.01°，reset pose对home门限1cm/1°，均为工程检查，不是真实D435精度声明。
 
-## 7. Tabletop40 验证记录（2026-09-29）
+## 7. tabletop40 验证记录（2026-09-29）
 
-最终主记录：[camera_metadata.json](generated/c1_camera/20260929_214424_882828/camera_metadata.json)，3739 physics steps、36个独立新帧检查。RGB为480×640×3 uint8，depth为480×640 float32；桌面和红色target清晰可辨，[RGB样例](generated/c1_camera/20260929_214424_882828/rgb_initial.png)与[raw Z-depth](generated/c1_camera/20260929_214424_882828/depth_initial.npy)同时保存。
+最终主记录：[camera_metadata.json](../../generated/c1_camera/20260929_214424_882828/camera_metadata.json)，3739 physics steps、36个独立新帧检查。RGB为480×640×3 uint8，depth为480×640 float32；桌面和红色target清晰可辨，[RGB样例](../../generated/c1_camera/20260929_214424_882828/rgb_initial.png)与[raw Z-depth](../../generated/c1_camera/20260929_214424_882828/depth_initial.npy)同时保存。
 
 Active K：`[[426.666656,0,320],[0,426.666656,240],[0,0,1]]`。观察姿态有限depth范围约0.0961–8.8155 m；target参考点测得surface Z=0.65859 m，对应center Z=0.68178 m，差异符合5 cm物体表面与中心的区别。
 
@@ -144,17 +144,17 @@ T_world_camera_home =
 | Base movement保持arm相对姿态 | T_base_camera误差0.000000367 m / 0.000057° |
 | 六个capture的固定安装误差 | 最大translation≈3.34e−8 m、rotation≈1.55e−5° |
 | Keyboard/socket reset | 同一sensor继续输出；相对初始home pose差≈0.083 mm / 0.00750° |
-| 开相机后的C0回归 | [3000步场景/控制结果](generated/c0_scene/20260929_214155_213741/analysis.json) PASS：Base/Arm/Gripper、target落桌、两种reset |
+| 开相机后的C0回归 | [3000步场景/控制结果](../../generated/c0_scene/20260929_214155_213741/analysis.json) PASS：Base/Arm/Gripper、target落桌、两种reset |
 
 本机RTX 2060 6GB，主验证约105.9 s、35.3 physics steps/s；30 Hz simulation sensor rate对应本次约8.8帧/墙钟秒，不是实时30 FPS。未改变physics dt或额外降低画质。没有OOM、Camera fatal、PhysX Error/Fatal；既有Kit Documents目录创建失败/`rtx.neuraylib`目录缺失报错仍存在，未改用户环境。DLSS内部render resolution警告和CPU readback性能警告保留，输出shape仍为640×480。
 
 早期失败日志保留：AppLauncher消费enable_cameras字段后的读取问题已修复；缓存camera pose与较新physics pose的错时比较已改为同帧reference，未放宽门限。最终观察姿态等待command进入HOLD并settle后取图，不以固定短等待截取尚在执行的trajectory。
 
-Empty场景也通过连续RGB-D/K/pose与两种reset检查，证明sensor不依赖tabletop builder。最终日志与结果索引见 [verification_summary.json](generated/c1_camera/verification_summary.json)。**C1 WRIST CAMERA = PASS**。
+Empty场景也通过连续RGB-D/K/pose与两种reset检查，证明sensor不依赖tabletop builder。最终日志与结果索引见 [verification_summary.json](../../generated/c1_camera/verification_summary.json)。**C1 WRIST CAMERA = PASS**。
 
-统一开发速度45°/s回归：[camera_metadata.json](generated/c1_camera/20260929_221945_354456/camera_metadata.json) **PASS**。36次fresh-frame检查通过，RGB/metric depth、腕部/base随动、gripper与keyboard/socket reset正常；所有原验收门限保持不变。运行2685步、91.6 s（原10°/s运行3739步、105.9 s；墙钟速度受负载影响）。本轮未修改sensor实现、正式USD或Beta固定测试。
+统一开发速度45°/s回归：[camera_metadata.json](../../generated/c1_camera/20260929_221945_354456/camera_metadata.json) **PASS**。36次fresh-frame检查通过，RGB/metric depth、腕部/base随动、gripper与keyboard/socket reset正常；所有原验收门限保持不变。运行2685步、91.6 s（原10°/s运行3739步、105.9 s；墙钟速度受负载影响）。本轮未修改sensor实现、正式USD或Beta固定测试。
 
-## 8. 边界
+## 8. 暂不实现的范围
 
 未实现Real D435 driver、真实标定注入、ROS2/pyrealsense2、Real adapter、object detection、segmentation、point cloud、pose estimation、ArUco、IK、grasp、occluder、visibility/reachability metric、reward或RL。
 

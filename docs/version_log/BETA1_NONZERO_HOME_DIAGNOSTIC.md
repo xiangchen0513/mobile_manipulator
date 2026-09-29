@@ -27,13 +27,13 @@
 
 | 层 | 本机源码 / 关键函数 | 实际职责 |
 | --- | --- | --- |
-| 项目配置 | [arm_control_cfg.py](../mobile_manipulator/config/arm_control_cfg.py)、[asset cfg](../mobile_manipulator/assets/mobile_manipulator_cfg.py) | 六轴顺序、home、None 继承策略、Articulation/actuator 组装 |
-| 项目初始化 | [arm_state.py](../mobile_manipulator/control/arm_state.py) `apply_configured_arm_initial_state()` | 按名称取 indices，显式写 q/qd=0，PhysX readback，验证并 flush 同一 hold target |
-| 项目测试 | [test_arm_position_control.py](../tests/test_arm_position_control.py) `run_phase()` | hold 和 q_home+delta 目标、采样、门限；没有自写 servo PID |
-| 官方 Articulation | [articulation.py](../../../IsaacLab/source/isaaclab/isaaclab/assets/articulation/articulation.py) | `set_joint_position_target`（约 L935）、`write_data_to_sim`（L174）、`write_joint_state_to_sim`（L485）、`_process_actuators_cfg`（L1377）、`_apply_actuator_model`（L1512） |
-| 官方数据对象 | [articulation_data.py](../../../IsaacLab/source/isaaclab/isaaclab/assets/articulation/articulation_data.py) | `Articulation.data.*`，带时间戳的 runtime 状态与 target/诊断 buffer |
-| 官方 actuator | [actuator_pd.py](../../../IsaacLab/source/isaaclab/isaaclab/actuators/actuator_pd.py) `ImplicitActuator.compute()` | 原样返回 position/velocity/feed-forward action；另计算近似 torque 用于记录 |
-| 官方参数解析 | [actuator_base.py](../../../IsaacLab/source/isaaclab/isaaclab/actuators/actuator_base.py) `_parse_joint_parameter()` | cfg=None 时取初始化读回的默认值 |
+| 项目配置 | [arm_control_cfg.py](../../mobile_manipulator/config/arm_control_cfg.py)、[asset cfg](../../mobile_manipulator/assets/mobile_manipulator_cfg.py) | 六轴顺序、home、None 继承策略、Articulation/actuator 组装 |
+| 项目初始化 | [arm_state.py](../../mobile_manipulator/control/arm_state.py) `apply_configured_arm_initial_state()` | 按名称取 indices，显式写 q/qd=0，PhysX readback，验证并 flush 同一 hold target |
+| 项目测试 | [test_arm_position_control.py](../../tests/test_arm_position_control.py) `run_phase()` | hold 和 q_home+delta 目标、采样、门限；没有自写 servo PID |
+| 官方 Articulation | [articulation.py](../../../../IsaacLab/source/isaaclab/isaaclab/assets/articulation/articulation.py) | `set_joint_position_target`（约 L935）、`write_data_to_sim`（L174）、`write_joint_state_to_sim`（L485）、`_process_actuators_cfg`（L1377）、`_apply_actuator_model`（L1512） |
+| 官方数据对象 | [articulation_data.py](../../../../IsaacLab/source/isaaclab/isaaclab/assets/articulation/articulation_data.py) | `Articulation.data.*`，带时间戳的 runtime 状态与 target/诊断 buffer |
+| 官方 actuator | [actuator_pd.py](../../../../IsaacLab/source/isaaclab/isaaclab/actuators/actuator_pd.py) `ImplicitActuator.compute()` | 原样返回 position/velocity/feed-forward action；另计算近似 torque 用于记录 |
+| 官方参数解析 | [actuator_base.py](../../../../IsaacLab/source/isaaclab/isaaclab/actuators/actuator_base.py) `_parse_joint_parameter()` | cfg=None 时取初始化读回的默认值 |
 | 仿真器 | USD angular drive + PhysX | 在物理求解器内实现 implicit drive；不是我们的 Python PID，也不是实机控制箱固件 |
 
 `set_joint_position_target()` 只赋值 `joint_pos_target` buffer，不会立即驱动物理。`write_data_to_sim()` 调 `_apply_actuator_model()`，随后调用 PhysX view 的 `set_dof_actuation_forces`、`set_dof_position_targets`、`set_dof_velocity_targets`。
@@ -50,26 +50,26 @@ ImplicitActuator 的 `compute()` 没有将估算 torque 替换为本项目实际
 
 没有调用 `JointPositionAction`；不能把它的 default-offset 规则套进当前接口。未来若引入 action term，必须重新核对 offset/clamp 语义。
 
-本机 `IsaacLab/VERSION=2.1.1`，实际 Python module 来自上述本地 source；pip distribution metadata 为 `isaaclab 0.41.3`，两种版本标识分别记录，不混写。参考仓库 commit/hash 见 [source_audit.json](../generated/arm_hold_diagnostic/source_audit.json)。
+本机 `IsaacLab/VERSION=2.1.1`，实际 Python module 来自上述本地 source；pip distribution metadata 为 `isaaclab 0.41.3`，两种版本标识分别记录，不混写。参考仓库 commit/hash 见 [source_audit.json](../../generated/arm_hold_diagnostic/source_audit.json)。
 
 ## 3. xArm ROS2 / Python SDK 源码核对
 
 ### 3.1 xarm_ros2
 
-- [xarm6_controllers.yaml](../../../reference/xarm_ros2/xarm_controller/config/xarm6_controllers.yaml)：`xarm6_traj_controller` 类型为 `joint_trajectory_controller/JointTrajectoryController`；joints 顺序为 joint1…joint6；command/state interfaces 包含 position、velocity，manager 150 Hz，open_loop_control=true。
-- [xarm6.ros2_control.xacro](../../../reference/xarm_ros2/xarm_description/urdf/xarm6/xarm6.ros2_control.xacro)：六个 `${prefix}jointN` 按序声明，硬件 `dof=6`；本项目的 `xarm_` 是命名前缀，不改变物理轴顺序。
-- [uf_robot_system_hardware.cpp](../../../reference/xarm_ros2/xarm_controller/src/hardware/uf_robot_system_hardware.cpp)：export command/state interfaces 按 `info_.joints` 顺序；位置分支将 `position_cmds_` 转为 `cmds_float_`，直接调用 `set_servo_angle_j(cmds_float_,0,0,0)`。当命令改变或距上次写入超过 1 s 时发送；不是“每个 manager tick 都必定发包”。
+- [xarm6_controllers.yaml](../../../../reference/xarm_ros2/xarm_controller/config/xarm6_controllers.yaml)：`xarm6_traj_controller` 类型为 `joint_trajectory_controller/JointTrajectoryController`；joints 顺序为 joint1…joint6；command/state interfaces 包含 position、velocity，manager 150 Hz，open_loop_control=true。
+- [xarm6.ros2_control.xacro](../../../../reference/xarm_ros2/xarm_description/urdf/xarm6/xarm6.ros2_control.xacro)：六个 `${prefix}jointN` 按序声明，硬件 `dof=6`；本项目的 `xarm_` 是命名前缀，不改变物理轴顺序。
+- [uf_robot_system_hardware.cpp](../../../../reference/xarm_ros2/xarm_controller/src/hardware/uf_robot_system_hardware.cpp)：export command/state interfaces 按 `info_.joints` 顺序；位置分支将 `position_cmds_` 转为 `cmds_float_`，直接调用 `set_servo_angle_j(cmds_float_,0,0,0)`。当命令改变或距上次写入超过 1 s 时发送；不是“每个 manager tick 都必定发包”。
 - 同一 hardware 的 `velocity_control_` 选择速度分支 `vc_set_joint_velocity`；位置分支 activate 为 SERVO mode。controller YAML 中列出 velocity interface 不表示当前硬件同时执行两种控制。
-- [xarm_driver.cpp](../../../reference/xarm_ros2/xarm_api/src/xarm_driver.cpp) 创建 `XArmAPI(..., true /*is_radian*/, ...)`；读回 joint states 后直接赋给 ROS state，未做 degree 转换。
+- [xarm_driver.cpp](../../../../reference/xarm_ros2/xarm_api/src/xarm_driver.cpp) 创建 `XArmAPI(..., true /*is_radian*/, ...)`；读回 joint states 后直接赋给 ROS state，未做 degree 转换。
 - 本地 MoveIt launch 使用 `..._traj_controller/follow_joint_trajectory`，MoveIt Servo config 使用 `trajectory_msgs/JointTrajectory`、publish_joint_positions=true。典型消息为 `JointTrajectory` / `JointTrajectoryPoint`，以及 `control_msgs/action/FollowJointTrajectory`；joint_names 指定数组顺序，positions 是相对于关节零点的绝对角，revolute 单位 rad，velocity 为 rad/s，time_from_start 是轨迹时间。
 
 单位和零点语义另核对本机 `/opt/ros/humble/share/trajectory_msgs/msg/JointTrajectoryPoint.msg`。trajectory 的时间/插值属于执行路径，不应假定单个 q_cmd 已完整定义运动过程。
 
-直接 ROS service [MoveJoint.srv](../../../reference/xarm_ros2/xarm_msgs/srv/MoveJoint.srv) 包含 angles、speed、acc、mvtime，以及对规划运动有效的 wait/timeout/radius/relative。driver service 将它们转给 SDK；这与 ros2_control trajectory 路径是两种入口。
+直接 ROS service [MoveJoint.srv](../../../../reference/xarm_ros2/xarm_msgs/srv/MoveJoint.srv) 包含 angles、speed、acc、mvtime，以及对规划运动有效的 wait/timeout/radius/relative。driver service 将它们转给 SDK；这与 ros2_control trajectory 路径是两种入口。
 
 ### 3.2 xArm Python SDK
 
-核对 [wrapper/xarm_api.py](../../../reference/xArm-Python-SDK/xarm/wrapper/xarm_api.py) 与 [x3/xarm.py](../../../reference/xArm-Python-SDK/xarm/x3/xarm.py)：
+核对 [wrapper/xarm_api.py](../../../../reference/xArm-Python-SDK/xarm/wrapper/xarm_api.py) 与 [x3/xarm.py](../../../../reference/xArm-Python-SDK/xarm/x3/xarm.py)：
 
 | API | 语义 | 附加参数 / 边界 |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ Policy / task → common q_cmd[6] contract
 
 ## 4. 实验设计和数据说明
 
-入口：[diagnose_arm_hold_response.py](../tools/diagnostics/diagnose_arm_hold_response.py)。输出：[arm_hold_diagnostic/](../generated/arm_hold_diagnostic/)。每个 case 独立 AppLauncher 进程，CPU、dt=1/120 s、正式 collisionfix、原 drive、floating root、原 placement z=0.03 m，hold 600 steps / 5 s。
+入口：[diagnose_arm_hold_response.py](../../tools/diagnostics/diagnose_arm_hold_response.py)。输出：[arm_hold_diagnostic/](../../generated/arm_hold_diagnostic)。每个 case 独立 AppLauncher 进程，CPU、dt=1/120 s、正式 collisionfix、原 drive、floating root、原 placement z=0.03 m，hold 600 steps / 5 s。
 
 | Case | 用途 / 唯一有意差异 |
 | --- | --- |
@@ -112,9 +112,9 @@ error 定义为 actual−target；max deviation 另对 q(0) 计算。误差统�
 
 settling 定义：第一次进入严格绝对误差 band，并在剩余全部采样中保持，且至少剩 0.5 s。另记录 peak 后首次进入 band；二者不能混用。±1°、±0.5°、±0.2° 只是诊断候选 band，没有变成正式 gate。extrema 用 0.02° prominence 排除数值小抖动，不是性能门限。
 
-![Six-joint error](../generated/arm_hold_diagnostic/joint_error_vs_time.png)
+![Six-joint error](../../generated/arm_hold_diagnostic/joint_error_vs_time.png)
 
-![Joint3 transient](../generated/arm_hold_diagnostic/joint3_response.png)
+![Joint3 transient](../../generated/arm_hold_diagnostic/joint3_response.png)
 
 ## 5. 结果
 
@@ -281,6 +281,6 @@ python tools/diagnostics/diagnose_arm_hold_response.py --analyze
 
 本轮实际执行时将每个进程 stdout/stderr 重定向为同目录 `<case>.log`；离线分析读取这些完整日志。默认 headless，每次一个进程；图使用 matplotlib 生成。
 
-主要产物：五组 NPZ/JSON/log、[analysis.json](../generated/arm_hold_diagnostic/analysis.json)、两张 PNG、source_audit.json 和文件哈希核对。NPZ 的 pre_* 取 physics step 前，projected force/root/q 取 step 后，不能错配一帧计算因果。
+主要产物：五组 NPZ/JSON/log、[analysis.json](../../generated/arm_hold_diagnostic/analysis.json)、两张 PNG、source_audit.json 和文件哈希核对。NPZ 的 pre_* 取 physics step 前，projected force/root/q 取 step 后，不能错配一帧计算因果。
 
 正式 controller、arm/base config、USD/URDF、mass/inertia/collision、planar_support、dt、actuator、threshold、beta1/beta2 acceptance 均未修改。唯一 physics 差异是明确命名的 diagnostic-only gravity-off 进程。未连接真实硬件，未实现 adapter/PID，未创建 commit/tag。

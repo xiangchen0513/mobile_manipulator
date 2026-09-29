@@ -1,6 +1,6 @@
-# Minimum Sim2Real Interface Contract
+# 最小 Sim2Real 接口契约
 
-冻结日期：2026-09-29。本文是当前接口语义的 source of truth；操作命令见 [COMMAND.md](COMMAND.md)，历史证据见 [DEVELOPMENT_HISTORY](version_log/DEVELOPMENT_HISTORY.md)。Foundation Control 已完成：Beta1、Beta2、Beta3、GUI smoke PASS。这里冻结最小 action/state 语义，不代表实机动态、接触抓取或完整端到端接口已验证。
+冻结日期：2026-09-29。本文是当前接口语义的 source of truth；操作命令见 [COMMAND.md](../../COMMAND.md)，历史证据见 [DEVELOPMENT_HISTORY](../version_log/DEVELOPMENT_HISTORY.md)。Foundation Control 已完成：Beta1、Beta2、Beta3、GUI smoke PASS。这里冻结最小 action/state 语义，不代表实机动态、接触抓取或完整端到端接口已验证。
 
 ## 1. 层次与冻结范围
 
@@ -28,7 +28,7 @@ Policy/Task 不应依赖 Isaac Articulation、localhost socket、ROS2 service/to
 
 **SIM = CONFIRMED；REAL PHYSICAL SIGN = TO_VERIFY。** 实机源码证明软件意图，不能代替实际安装方向验证。
 
-Sim backend 使用 [PlanarBaseController](mobile_manipulator/control/planar_base.py)，按当前 yaw 将平面 body velocity 转为 world velocity，只覆盖 root 的 vx/vy/wz，保留 vz/wx/wy。当前仿真命令边界以 [base_control_cfg.py](mobile_manipulator/config/base_control_cfg.py) 为准。
+Sim backend 使用 [PlanarBaseController](../../mobile_manipulator/control/planar_base.py)，按当前 yaw 将平面 body velocity 转为 world velocity，只覆盖 root 的 vx/vy/wz，保留 vz/wx/wy。当前仿真命令边界以 [base_control_cfg.py](../../mobile_manipulator/config/base_control_cfg.py) 为准。
 
 Real backend 已知链路：
 
@@ -43,7 +43,7 @@ STM32 当前软件限制 vx/vy 为 ±1、wz 为 ±2；这些不是最终 RL/task
 
 频率只记录现状：STM32 comm scan nominal ≈100 Hz、internal control nominal ≈1 kHz；扫描频率不等于接收包频率，实际调度未测量。Isaac 按 simulation dt/未来 decimation 运行；当前 GUI dt=1/120 s。这些都不冻结 policy/action frequency。
 
-来源：[STM32 audit](version_log/STM32_BASE_CONTROL_AUDIT.md)、[机器可读证据](version_log/stm32_base_control_audit.json)。源码审计不保证当前烧录固件或部署 bridge 与被审计版本一致。
+来源：[STM32 audit](../version_log/STM32_BASE_CONTROL_AUDIT.md)、[机器可读证据](../version_log/stm32_base_control_audit.json)。源码审计不保证当前烧录固件或部署 bridge 与被审计版本一致。
 
 ## 3. ArmAction 与 ArmJointState
 
@@ -64,7 +64,7 @@ xarm_joint4, xarm_joint5, xarm_joint6
 
 Sim 正确读取生命周期仍为：set target → `write_data_to_sim()` → `sim.step()` → `robot.update(dt)` → read/clone state。正确更新顺序不能消除上述数值语义差异。
 
-来源：[Arm 源码接口审计](version_log/BETA1_NONZERO_HOME_DIAGNOSTIC.md)、[joint velocity 审计](version_log/JOINT_VELOCITY_DIAGNOSTIC.md)、[arm config](mobile_manipulator/config/arm_control_cfg.py)、[arm initialization](mobile_manipulator/control/arm_state.py)。
+来源：[Arm 源码接口审计](../version_log/BETA1_NONZERO_HOME_DIAGNOSTIC.md)、[joint velocity 审计](../version_log/JOINT_VELOCITY_DIAGNOSTIC.md)、[arm config](../../mobile_manipulator/config/arm_control_cfg.py)、[arm initialization](../../mobile_manipulator/control/arm_state.py)。
 
 ### Legacy MoveToPose 的位置
 
@@ -90,7 +90,7 @@ g → q_driver = 0.85 × (1 − g)
 
 RealGripperAdapter 未来负责 g→实际 gripper backend unit。可使用 legacy raw position 或 G2-specific opening API，具体型号、端点、方向与标定尚为 **TO_VERIFY**。Common layer 不暴露 0–850、450、84 mm 或 0.85 rad；本节 driver 公式仅为 Sim backend mapping，不是 policy API。
 
-来源：[gripper config](mobile_manipulator/config/gripper_control_cfg.py)、[gripper target](mobile_manipulator/control/gripper_target.py)、[Beta3 report](version_log/BETA3_GRIPPER_CONTROL.md)。精确 G2 contact geometry 当前不构成 free-space control blocker。
+来源：[gripper config](../../mobile_manipulator/config/gripper_control_cfg.py)、[gripper target](../../mobile_manipulator/control/gripper_target.py)、[Beta3 report](../version_log/BETA3_GRIPPER_CONTROL.md)。精确 G2 contact geometry 当前不构成 free-space control blocker。
 
 ### Legacy ControlGripper 的位置
 
@@ -106,7 +106,7 @@ Extrinsic 必须说明 camera 相对于 robot/base reference frame 的变换及�
 
 Real D435 backend 仍 **NOT IMPLEMENTED**。未来可选 pyrealsense2 direct capture 或 ROS2 realsense2_camera；Common task interface 不应依赖该选择。SimCameraBackend 使用 Isaac camera；其暂定640×480/30 Hz不冻结common分辨率、FPS、encoding、alignment实现或topic/API。
 
-## 6. Reset semantic
+## 6. Reset 语义
 
 Common reset：**使系统进入任务规定的 initial state**，不定义为某个函数/API。
 
@@ -114,7 +114,7 @@ Sim 可 instant reset base pose、arm q、gripper g、objects、task state、con
 
 Real 无法等价瞬移：可能需要 base reposition、arm move home、gripper open、物体/场景人工恢复。目标语义统一，执行过程、完成确认、失败处理和耗时由实际 backend/task 后续定义。
 
-## 7. Sim / Real Adapter Table
+## 7. Sim / Real Adapter 对照表
 
 Status 区分 **common semantic** 与 **backend 落地状态**；FROZEN 不表示实机已验证。
 
@@ -133,7 +133,7 @@ localhost `runtime_command_server` 继续是 **debug/operator channel only**。�
 
 ROS2 可继续用于 real system integration；**Common Interface 不等于 ROS2 Interface**。Sim training 继续直接使用 Isaac Lab API。
 
-## 8. NOT FROZEN YET
+## 8. 尚未冻结
 
 - RL observation vector；policy frequency；action frequency。
 - Policy action normalization；base task-specific limits。gripper 的 [0,1] 已是冻结语义，不在此重新开放。
@@ -143,9 +143,9 @@ ROS2 可继续用于 real system integration；**Common Interface 不等于 ROS2
 - Real ROS2 topic/service names、transport/execution timing、timeout/error schema。
 - Real latency/noise/slip model、physical acceleration limits。
 
-这些由具体 task design 或 real calibration 决定。[base config](mobile_manipulator/config/base_control_cfg.py) 中 future normalized-policy 的注释仅是候选建议，不构成本轮 normalization freeze；当前物理量 command 不变。
+这些由具体 task design 或 real calibration 决定。[base config](../../mobile_manipulator/config/base_control_cfg.py) 中 future normalized-policy 的注释仅是候选建议，不构成本轮 normalization freeze；当前物理量 command 不变。
 
-## 9. Minimal Real Verification Checklist
+## 9. 最小实机验证清单
 
 1. 低速 +vx：实车是否向前。
 2. 低速 +vy：实车是否左移。
@@ -157,7 +157,7 @@ ROS2 可继续用于 real system integration；**Common Interface 不等于 ROS2
 
 ## 10. 证据与范围
 
-Foundation 结果取自当前 [Beta1](generated/beta1_acceptance.json)、[Beta2](generated/beta2_acceptance.json)、[Beta3](generated/beta3_acceptance.json) 与 [GUI smoke](generated/gui_demo_smoke.json)。本轮只读取，不重跑或修改 acceptance。
+Foundation 结果取自当前 [Beta1](../../generated/beta1_acceptance.json)、[Beta2](../../generated/beta2_acceptance.json)、[Beta3](../../generated/beta3_acceptance.json) 与 [GUI smoke](../../generated/gui_demo_smoke.json)。本轮只读取，不重跑或修改 acceptance。
 
 本机外部源码（只读；不保证其他机器有相同路径）：
 

@@ -1,8 +1,8 @@
 # Isaac Sim / Isaac Lab 移动机械臂开发总规划
 
-> 项目：mobile_manipulator  
-> 平台：Isaac Sim 4.5 + Isaac Lab 2.1.1  
-> 目标：为“移动机械臂在桌前遮挡场景中的局部移动、操作、抓取与后续强化学习 / Sim2Real”建立稳定、可扩展、可验证的仿真与部署基础。  
+> 项目：mobile_manipulator
+> 平台：Isaac Sim 4.5 + Isaac Lab 2.1.1
+> 目标：为“移动机械臂在桌前遮挡场景中的局部移动、操作、抓取与后续强化学习 / Sim2Real”建立稳定、可扩展、可验证的仿真与部署基础。
 > 本文整理我们目前已经讨论并形成较明确共识的开发路线、接口原则、配置原则、项目架构和后续里程碑；不保留对话中的提示词过程。
 
 ---
@@ -137,7 +137,7 @@ wy
 
 这样重力、支撑、roll/pitch、机械臂对底盘的耦合仍然属于物理仿真。
 
-### 当前正式 nominal simulation command bounds
+### 当前正式仿真名义命令范围
 
 统一配置：
 
@@ -364,7 +364,7 @@ beta1/beta2 acceptance 状态真实记录
 
 ---
 
-## Phase 1：G2 Gripper Beta3
+## 阶段 1：G2 夹爪 Beta3
 
 完成移动机械臂三个执行器接口：
 
@@ -384,7 +384,7 @@ Gripper  [g]
 
 ---
 
-## Phase 2：Sim2Real Interface Contract
+## 阶段 2：Sim2Real 接口契约
 
 G2 完成后，先停下来定义统一接口，不立刻做视觉。
 
@@ -396,7 +396,7 @@ SIM2REAL_INTERFACE.md
 
 至少冻结：
 
-### Action schema
+### Action 结构
 
 ```text
 base_cmd:
@@ -411,7 +411,7 @@ gripper_cmd:
   g      TBD after beta3
 ```
 
-### Observation schema
+### Observation 结构
 
 后续逐渐形成：
 
@@ -428,7 +428,7 @@ Observation
 
 不是一次性把所有字段写死，而是从“真机能稳定得到什么”出发逐步冻结。
 
-### Frame convention
+### 坐标系约定
 
 统一：
 
@@ -450,7 +450,7 @@ z up
 
 策略接口要明确每个量属于哪个 frame。
 
-### Units
+### 单位
 
 统一：
 
@@ -461,7 +461,7 @@ z up
 - depth：m
 - timestamps：统一语义
 
-### Timing
+### 时序
 
 Sim：
 
@@ -548,7 +548,7 @@ ROS2 / xArm / STM32 / G2
 
 ---
 
-# 5. Camera 阶段
+# 5. 相机阶段
 
 完成 Sim2Real Interface Contract 后再加入 camera。
 
@@ -560,7 +560,7 @@ ROS2 / xArm / STM32 / G2
 Camera Observation Contract
 ```
 
-## 5.1 RGB
+## 5.1 RGB 图像
 
 统一：
 
@@ -573,7 +573,7 @@ Camera Observation Contract
 
 Sim 和 Real 必须使用同一 preprocessing。
 
-## 5.2 Depth
+## 5.2 深度图
 
 真实 RealSense raw depth 可能是 uint16 / mm。
 
@@ -599,7 +599,7 @@ raw RealSense depth
 → common depth
 ```
 
-## 5.3 Intrinsics / FOV / Resolution
+## 5.3 内参 / 视场角 / 分辨率
 
 Isaac camera 不应使用任意方便参数。
 
@@ -611,7 +611,7 @@ Isaac camera 不应使用任意方便参数。
 
 建立合理一致的仿真配置。
 
-## 5.4 Camera frame
+## 5.4 相机坐标系
 
 使用真实 optical frame 语义。
 
@@ -663,7 +663,7 @@ one occluder
 
 基础场景稳定后，才定义正式任务。
 
-## Observation
+## Observation（观测）
 
 Actor 只允许使用：
 
@@ -682,7 +682,7 @@ real-obtainable observations
 
 除非真机有等价感知链。
 
-## Action
+## Action（动作）
 
 预计：
 
@@ -702,7 +702,7 @@ hierarchical / staged control
 
 而不是一开始就让 RL 直接联合控制所有自由度。
 
-## Reward
+## Reward（奖励）
 
 后续根据课题任务定义，可能涉及：
 
@@ -716,7 +716,7 @@ hierarchical / staged control
 
 不要在场景没稳定前开始调 reward。
 
-## Reset
+## Reset（重置）
 
 必须显式控制：
 
@@ -771,7 +771,7 @@ ManagerBasedRLEnv
 
 ---
 
-# 9. ROS2 / Real Robot 最小闭环
+# 9. ROS2 / 真机最小闭环
 
 不要把 ROS2 放进 Isaac vectorized training loop。
 
@@ -812,7 +812,7 @@ NAVIGATION
 
 ---
 
-# 10. Real Base Identification
+# 10. 实车底盘辨识
 
 当前真实 STM32 chain 已经审计：
 
@@ -1172,7 +1172,7 @@ cuda:0
 
 ---
 
-# 13. 项目目录架构规划
+# 13. 项目目录结构规划
 
 当前 package 内：
 
@@ -1252,7 +1252,7 @@ planar_support.py
 
 ---
 
-# 14. scripts/ 需要整理
+# 14. `scripts/` 目录待整理
 
 当前 `scripts/` 已混合：
 
@@ -1423,7 +1423,7 @@ utils/
 
 ---
 
-# 16. 顶层 assets 与 package assets
+# 16. 顶层 assets 与 package 内 assets
 
 当前存在：
 
@@ -1464,7 +1464,7 @@ mobile_manipulator/assets/
 
 ---
 
-# 17. Source of Truth 原则
+# 17. 单一事实来源原则
 
 ## Geometry / physical facts
 
@@ -1533,7 +1533,7 @@ tasks/
 
 ---
 
-# 18. Common Action Contract
+# 18. Common Action 契约
 
 最终策略层动作概念上统一：
 
@@ -1573,7 +1573,7 @@ ActionAdapter
 
 ---
 
-# 19. Common Observation Contract
+# 19. Common Observation 契约
 
 未来 observation 不应直接等同于 Isaac tensor collection。
 
@@ -1598,7 +1598,7 @@ Sim 和 Real 都转换到这套 contract。
 
 ---
 
-# 20. Privileged Information 原则
+# 20. 特权信息原则
 
 可以在仿真使用：
 
@@ -1669,7 +1669,7 @@ observation
 
 # 22. 测试分层
 
-## Unit
+## Unit（单元）
 
 测试：
 
@@ -1681,7 +1681,7 @@ observation
 
 不启动完整 physics。
 
-## Component
+## Component（组件）
 
 测试：
 
@@ -1690,7 +1690,7 @@ observation
 - gripper
 - camera
 
-## Integration
+## Integration（集成）
 
 测试：
 
@@ -1701,7 +1701,7 @@ robot + camera
 robot + scene
 ```
 
-## Regression
+## Regression（回归）
 
 对应正式阶段：
 
@@ -1723,7 +1723,7 @@ Acceptance JSON 只能代表：
 
 ---
 
-# 23. COMMAND / README / Design Docs 分工
+# 23. COMMAND / README / 设计文档分工
 
 ## README.md
 
@@ -1830,7 +1830,7 @@ M11
 
 ---
 
-# 25. 当前暂时不要做的事情
+# 25. 当前暂缓的事项
 
 1. 不因为 Isaac Lab 已经能跑就提前开始 RL。
 2. 不提前搭一大堆空的 MDP/manager 文件。

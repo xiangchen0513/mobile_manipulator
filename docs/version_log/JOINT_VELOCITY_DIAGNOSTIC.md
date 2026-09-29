@@ -41,7 +41,7 @@
 
 ### 3.1 上轮 hold diagnostic
 
-[`diagnose_arm_hold_response.py`](../tools/diagnostics/diagnose_arm_hold_response.py) 初始化沿用：
+[`diagnose_arm_hold_response.py`](../../tools/diagnostics/diagnose_arm_hold_response.py) 初始化沿用：
 
 ```text
 sim.reset → robot.update(DT)
@@ -66,13 +66,13 @@ sim.reset → robot.update(DT)
 
 ### 3.2 正式 beta1 和 initialization helper
 
-[`test_arm_position_control.py`](../tests/test_arm_position_control.py) 的 `run_phase()` 在阶段开始设置 target，先 sample，然后每步 `write_data_to_sim → sim.step → robot.update(DT) → sample`；sample 从 `robot.data.joint_pos/joint_vel` 复制读取。同样没有遗漏 update。
+[`test_arm_position_control.py`](../../tests/test_arm_position_control.py) 的 `run_phase()` 在阶段开始设置 target，先 sample，然后每步 `write_data_to_sim → sim.step → robot.update(DT) → sample`；sample 从 `robot.data.joint_pos/joint_vel` 复制读取。同样没有遗漏 update。
 
-[`arm_state.py`](../mobile_manipulator/control/arm_state.py) 只在初始化/reset 显式写 state，不会每帧覆盖 q 或 qd。当前 helper 初始 readback error 仍为约2.43e−8 rad、qd=0。没有重新调查或修改已修复的初始化生命周期。
+[`arm_state.py`](../../mobile_manipulator/control/arm_state.py) 只在初始化/reset 显式写 state，不会每帧覆盖 q 或 qd。当前 helper 初始 readback error 仍为约2.43e−8 rad、qd=0。没有重新调查或修改已修复的初始化生命周期。
 
 ### 3.3 本次仪器化读取
 
-新诊断 [`diagnose_joint_velocity_semantics.py`](../tools/diagnostics/diagnose_joint_velocity_semantics.py) 保持相同目标和场景，只增加读取点：
+新诊断 [`diagnose_joint_velocity_semantics.py`](../../tools/diagnostics/diagnose_joint_velocity_semantics.py) 保持相同目标和场景，只增加读取点：
 
 ```text
 set target → write_data_to_sim → target readback
@@ -107,17 +107,17 @@ set target → write_data_to_sim → target readback
 - 1 enabled physical ground，四轮 effective static/dynamic friction=0。
 - CPU，同步 scene update，目标全程漂移=0。
 
-这些是读取的实际配置，不是此次 override。完整 stage/drive metadata 见 [run.json](../generated/joint_velocity_diagnostic/run.json)。
+这些是读取的实际配置，不是此次 override。完整 stage/drive metadata 见 [run.json](../../generated/joint_velocity_diagnostic/run.json)。
 
 sleep 读取复用本地 `omni.physx.tests/.../PhysicsArticulationRootAPI.py::test_articulation_sleeping` 的模式：`UsdUtils.StageCache` stage id + `PhysicsSchemaTools.sdfPathToInt` articulation root，调用 `get_physx_simulation_interface().is_sleeping()`；不调用 wake_up/put_to_sleep。**600/600次均为 awake**。
 
 输出：
 
-- [trajectory.npz](../generated/joint_velocity_diagnostic/trajectory.npz)：step/time，三读取点 × Lab/PhysX × 六轴 q/qd，timestamps、target、root/body state、sleep。
-- [derived.npz](../generated/joint_velocity_diagnostic/derived.npz)：对齐时间的 position differences。
-- [analysis.json](../generated/joint_velocity_diagnostic/analysis.json)：六轴所有统计和一致性检查。
-- [joint3_velocity_comparison.png](../generated/joint_velocity_diagnostic/joint3_velocity_comparison.png)：启动与稳态对比。
-- [run.log](../generated/joint_velocity_diagnostic/run.log)：运行日志。
+- [trajectory.npz](../../generated/joint_velocity_diagnostic/trajectory.npz)：step/time，三读取点 × Lab/PhysX × 六轴 q/qd，timestamps、target、root/body state、sleep。
+- [derived.npz](../../generated/joint_velocity_diagnostic/derived.npz)：对齐时间的 position differences。
+- [analysis.json](../../generated/joint_velocity_diagnostic/analysis.json)：六轴所有统计和一致性检查。
+- [joint3_velocity_comparison.png](../../generated/joint_velocity_diagnostic/joint3_velocity_comparison.png)：启动与稳态对比。
+- [run.log](../../generated/joint_velocity_diagnostic/run.log)：运行日志。
 
 所有 state 数据 finite。无 Python traceback、PhysX Error/Fatal；存在独立的 Kit `stage_templates.new_stage` 创建 Documents 目录失败日志，未阻止600步完成，与速度不一致无关。不能将其表述为“整个日志零 Error”。
 

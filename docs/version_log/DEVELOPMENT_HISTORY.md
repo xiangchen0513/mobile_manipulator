@@ -1,8 +1,8 @@
-# Mobile Manipulator Development History
+# 移动机械臂开发历史
 
 ## 0. 文档说明
 
-本文件整合截至 **2026-09-26** 的 Isaac 移动机械臂开发记录。它解释过去的实验、失败、设计决定和状态变化；当前结构与操作以 [README](../README.md) 和 [COMMAND](../COMMAND.md) 为准，未来计划见 [roadmap](../ISAAC_SIM_DEVELOPMENT_ROADMAP.md)。
+本文件整合截至 **2026-09-26** 的 Isaac 移动机械臂开发记录。它解释过去的实验、失败、设计决定和状态变化；当前结构与操作以 [README](../../README.md) 和 [COMMAND](../../COMMAND.md) 为准，未来计划见 [roadmap](../ISAAC_SIM_DEVELOPMENT_ROADMAP.md)。
 
 组件根称为 **MOBILE_MANIPULATOR_ROOT**，即 `~/isaac/projects/mobile_manipulator`，不是整个课题 workspace root。历史章节中的 `scripts/...` 是当时路径，不应直接当作当前入口。数值和 PASS/FAIL 均属于注明的阶段、配置和测试范围；后来的修复不会抹去早期失败，旧 PASS 也不能自动延续到新配置。
 
@@ -172,7 +172,7 @@ C1 六关节最大偏差约 `[0.093333,0.856742,0.442140,0.135352,1.160585,0.026
 
 **C2 的 PASS 是 normal support 验收，不是 arm hold、无接触或所有姿态安全验收。** 最终 root 约 -0.000262 m 符合轮径关系；没有用锁 root 或隐藏支撑制造稳定。
 
-当时仍有 PxShape material 查询 warnings（C1/C2 约 1133/2263 条）及 Kit Documents 目录 Error；它们单独记录，不伪称完全无 warning。无 NaN/Inf、PhysX Error/Fatal 或持续失稳。正式证据：[v02_alpha_acceptance.json](../generated/v02_alpha_acceptance.json)。
+当时仍有 PxShape material 查询 warnings（C1/C2 约 1133/2263 条）及 Kit Documents 目录 Error；它们单独记录，不伪称完全无 warning。无 NaN/Inf、PhysX Error/Fatal 或持续失稳。正式证据：[v02_alpha_acceptance.json](../../generated/v02_alpha_acceptance.json)。
 
 | 保留的 USD | 历史职责 |
 | --- | --- |
@@ -312,7 +312,7 @@ wz 单位 rad/s。近零抖动的速度符号与极小 yaw displacement 不一�
 
 原摩擦下 combined 的摩擦角冲量约 -0.08872，而 pure yaw 为 -0.32449。平移引起滑移、减弱原地摩擦锁定是 **strong inference**，contact API 未直接报告 static/sliding 模式；μs=μd=0.5，不能解释成“动摩擦系数更小”。wheel-only A/B 已足以确认 fixed-cylinder 切向摩擦是主因，双 ground 是另一个问题。
 
-该诊断只提出候选配置，当时没有修改正式 acceptance 为 PASS。历史脚本 `scripts/diagnose_beta2_contact.py` 比较 original/single ground 与 original/zero/low friction，汇总证据：[contact_diagnostic_summary.json](../generated/beta2_contact/contact_diagnostic_summary.json)。逐场景 audit、JSON/NPZ、contact/friction anchors 和完整日志保留。
+该诊断只提出候选配置，当时没有修改正式 acceptance 为 PASS。历史脚本 `scripts/diagnose_beta2_contact.py` 比较 original/single ground 与 original/zero/low friction，汇总证据：[contact_diagnostic_summary.json](../../generated/beta2_contact/contact_diagnostic_summary.json)。逐场景 audit、JSON/NPZ、contact/friction anchors 和完整日志保留。
 
 ### 4.5 Nominal holonomic abstraction 正式采用
 
@@ -476,7 +476,7 @@ beta2 新运行与默认输出为 `generated/engineering_hygiene/beta2/`，避�
 | Task / RL | 未开始 |
 | Sim2Real interface | 尚未冻结；实车响应待辨识 |
 
-当前结果入口：[beta1 acceptance](../generated/beta1_acceptance.json)、[beta2 acceptance](../generated/beta2_acceptance.json)、[GUI smoke](../generated/gui_demo_smoke.json)。这些文件可能随未来配置重新生成；本文各阶段保留的日期、旧结果目录和配置前提用于区分历史结论。
+当前结果入口：[beta1 acceptance](../../generated/beta1_acceptance.json)、[beta2 acceptance](../../generated/beta2_acceptance.json)、[GUI smoke](../../generated/gui_demo_smoke.json)。这些文件可能随未来配置重新生成；本文各阶段保留的日期、旧结果目录和配置前提用于区分历史结论。
 
 本次文档重构没有运行新实验、刷新 acceptance 或改变机器人。README 承担 current truth，COMMAND 承担 current operations，roadmap 承担 future plan，本文件承担 past development，STM32 audit 保留 real-platform technical reference 职责。
 
@@ -501,13 +501,13 @@ beta2十项PASS；GUI首次末段命令清零导致smoke失败，原样加输入
 
 新增 `tools/diagnostics/check_arm_target_pose.py`，接受六轴绝对角度，复用正式初始化、planar support 和 beta1 position-based settling；输出独立轨迹及分析，不更新验收。默认 linear 使用限速五次平滑插值，step 仅作瞬态对照。home 附近小目标 linear、多关节中等目标 linear/step 均 PASS；同一中等目标的最大采样跟踪误差为 0.119°/4.980°，最大 overshoot 为 0.105°/0.734°，命令完成后的 settling confirmation 为 0.500/0.867 s。linear 另需 5.633 s 下发目标，不能将此对照解释为总耗时更短。
 
-这是当前启用碰撞条件下的平台到达验证，不是碰撞感知规划；self-collision 仍关闭。未修改 home、actuator、控制器、physics、模型或正式验收门限。用法见 [COMMAND.md](../COMMAND.md)，原始记录位于 `generated/arm_target_pose/`。
+这是当前启用碰撞条件下的平台到达验证，不是碰撞感知规划；self-collision 仍关闭。未修改 home、actuator、控制器、physics、模型或正式验收门限。用法见 [COMMAND.md](../../COMMAND.md)，原始记录位于 `generated/arm_target_pose/`。
 
 ## 13. Unified runtime debug command channel（2026-09-28）
 
 GUI 新增 localhost TCP + newline JSON 命令通道，只接受 `arm_target`、`arm_home`、`reset`。网络线程使用主线程提供的 runtime limits 纯 Python 副本校验并入队，不访问 Isaac；GUI 主线程拥有全部 PhysX 操作和唯一逐帧 arm target writer。通用限速插值从独立工具抽入 `control/arm_target.py`，新目标从上一条 command 连续起步，latest-command-wins；`arm_home` 不重置底盘，键盘 R 和 socket reset 共用原 reset handler，清除轨迹与旧队列。
 
-同一 GUI robot 的小/中目标、supersede、home、非法目标拒绝、两种 reset、reset 优先级及 base keyboard 共存验证通过；原 GUI smoke PASS。独立小/中目标 linear 回归均 PASS，实际关节轨迹与抽取前逐元素一致。线程停止和端口重绑验证通过。该通道是本地开发/操作入口，不是正式控制总线；未来 gripper 可扩展同一 transport，本轮未实现。home、actuator、physics、模型和 beta1/beta2 acceptance 均未修改。记录见 `generated/runtime_command_validation/`，当前命令见 [COMMAND.md](../COMMAND.md)。
+同一 GUI robot 的小/中目标、supersede、home、非法目标拒绝、两种 reset、reset 优先级及 base keyboard 共存验证通过；原 GUI smoke PASS。独立小/中目标 linear 回归均 PASS，实际关节轨迹与抽取前逐元素一致。线程停止和端口重绑验证通过。该通道是本地开发/操作入口，不是正式控制总线；未来 gripper 可扩展同一 transport，本轮未实现。home、actuator、physics、模型和 beta1/beta2 acceptance 均未修改。记录见 `generated/runtime_command_validation/`，当前命令见 [COMMAND.md](../../COMMAND.md)。
 
 ## 14. Beta3 G2 audit blocked; operator UX refinement（2026-09-28）
 
@@ -530,12 +530,16 @@ G2 driver-only 审计发现：五个 PhysX mimic 均存在，但实际 linkage �
 
 ## 17. Minimum Sim2Real action/state contract frozen（2026-09-29）
 
-在根目录冻结 [SIM2REAL_INTERFACE.md](../SIM2REAL_INTERFACE.md)：Base body-frame SI velocity、Arm absolute六轴rad、Gripper连续g∈[0,1]及Arm q state；camera/reset仅冻结最小语义边界。区分common语义与backend，明确实机方向/映射/标定待验证、joint velocity与policy频率等尚未冻结。未新增adapter或修改控制/资产/验收；下一阶段为Isaac Camera + tabletop task scene。
+在根目录冻结 [SIM2REAL_INTERFACE.md](../design/SIM2REAL_INTERFACE.md)：Base body-frame SI velocity、Arm absolute六轴rad、Gripper连续g∈[0,1]及Arm q state；camera/reset仅冻结最小语义边界。区分common语义与backend，明确实机方向/映射/标定待验证、joint velocity与policy频率等尚未冻结。未新增adapter或修改控制/资产/验收；下一阶段为Isaac Camera + tabletop task scene。
 
 ## 18. Scene infrastructure established（2026-09-29）
 
-建立Robot / Scene / Task边界，以配置和单一builder支持默认empty及deterministic tabletop40：40 cm静态桌、开放桌下空间、一个dynamic target cuboid。复用原ground/planar support与robot spawn，统一reset增加target恢复。Tabletop物理/控制/reset检查、重启及默认empty完整GUI smoke通过；Foundation控制、模型和Beta门限不变。详见 [SCENE_INFRASTRUCTURE.md](../SCENE_INFRASTRUCTURE.md)。下一阶段为C1 wrist camera，本轮未创建sensor、grasp、occluder、metrics或RL。
+建立Robot / Scene / Task边界，以配置和单一builder支持默认empty及deterministic tabletop40：40 cm静态桌、开放桌下空间、一个dynamic target cuboid。复用原ground/planar support与robot spawn，统一reset增加target恢复。Tabletop物理/控制/reset检查、重启及默认empty完整GUI smoke通过；Foundation控制、模型和Beta门限不变。详见 [SCENE_INFRASTRUCTURE.md](../design/SCENE_INFRASTRUCTURE.md)。下一阶段为C1 wrist camera，本轮未创建sensor、grasp、occluder、metrics或RL。
 
 ## 19. Wrist RGB-D camera simulation established（2026-09-29）
 
-C1复用既有D435 color optical frame，在runtime创建单个RGB/metric Z-depth Camera；明确K、optical convention、固定mount与动态world/base pose。Tabletop40多帧、arm/base随动、Keyboard/socket reset、empty输出及开相机后的C0控制回归全部通过；独立PhysX安装校验按同一camera采样时刻比较。正式机器人资产、physics和Foundation控制未变，未注入实机标定。详见 [CAMERA_INFRASTRUCTURE.md](../CAMERA_INFRASTRUCTURE.md)；下一阶段C2 Ground-Truth Grasp，本轮到此停止。
+C1复用既有D435 color optical frame，在runtime创建单个RGB/metric Z-depth Camera；明确K、optical convention、固定mount与动态world/base pose。Tabletop40多帧、arm/base随动、Keyboard/socket reset、empty输出及开相机后的C0控制回归全部通过；独立PhysX安装校验按同一camera采样时刻比较。正式机器人资产、physics和Foundation控制未变，未注入实机标定。详见 [CAMERA_INFRASTRUCTURE.md](../design/CAMERA_INFRASTRUCTURE.md)；下一阶段C2 Ground-Truth Grasp，本轮到此停止。
+
+## 20. C2 Ground-Truth Grasp（2026-09-30）
+
+建立编号 tutorial mission 与共享抓取逻辑，使用运行时已稳定的 dynamic 5 cm cube pose、Isaac Lab DLS IK、现有 arm trajectory/gripper action 和真实双侧 PhysX contact。按指尖 mesh bounds 将抓取高度调整为名义 3 cm 侧面 engagement / 2 cm 桌面净空；闭合后实测约 3.5 cm finger/cube 竖向重叠，指尖最低点仍高于桌面约 1.5 cm。不改 robot geometry、collision shape 或 physics。单次 GUI mission 及自动 reset/repeat 3/3 PASS；cube 底面稳定在约 0.5093 m（桌面 0.40 m），0.5 s hold 相对夹爪漂移约 1.66 mm。自动程序正常关闭 Isaac。报告位于 `generated/evidence/ground_truth_grasp/20260930_012306_757699/`；本阶段仅证明 deterministic ground-truth free-space-to-contact lift，不代表视觉抓取或实机性能。下一阶段 C3 Occlusion Scene。

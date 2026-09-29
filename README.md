@@ -1,6 +1,6 @@
-# Mobile Manipulator
+# 移动机械臂组件
 
-## 1. Overview
+## 1. 概览
 
 本组件用于 **Isaac Sim 4.5 + Isaac Lab 2.1.1** 中的移动机械臂仿真，组合自定义麦克纳姆底盘、xArm6、夹爪和 RealSense D435i 坐标系。夹爪采用官方 xArm G1 geometry，作为真实 G2 的 functional / kinematic surrogate。
 
@@ -8,10 +8,13 @@
 
 当前提供完整机器人模型、六关节绝对位置接口、名义全向底盘控制、连续归一化夹爪位置接口、腕部RGB-D仿真和 GUI 操作通道。任务环境、RL 与 Real backend 仍待后续开发。
 
-## 2. Project Structure
+## 2. 项目结构
 
 ```text
 MOBILE_MANIPULATOR_ROOT/
+├── AGENTS.md
+├── README.md
+├── COMMAND.md
 ├── launch/
 ├── tools/
 │   ├── model/
@@ -28,9 +31,11 @@ MOBILE_MANIPULATOR_ROOT/
 ├── description/
 ├── assets/
 ├── generated/
-├── version_log/
-├── COMMAND.md
-└── ISAAC_SIM_DEVELOPMENT_ROADMAP.md
+└── docs/
+    ├── design/
+    ├── tasks/
+    ├── version_log/
+    └── ISAAC_SIM_DEVELOPMENT_ROADMAP.md
 ```
 
 - `launch/`：用户主动运行的稳定入口；普通 Python 程序，不是 ROS2 launch system。
@@ -40,11 +45,12 @@ MOBILE_MANIPULATOR_ROOT/
 - `description/`：模型源文件、实测数据和仿真假设。
 - 根目录 `assets/`：实际 USD 及依赖层；与 Python package 内的 `assets/` 不同。
 - `generated/`：生成结果、日志、轨迹、验收数据，以及部分模型流水线会读取的 frame/geometry mapping；不能当作纯缓存清空。
-- `version_log/`：统一开发历史和保留的实车技术审计。
+- `docs/`：设计契约、任务说明、开发规划与历史记录。
+- `docs/version_log/`：开发历史、阶段记录及实车技术审计。
 
-## 3. Robot Model
+## 3. 机器人模型
 
-### 3.1 Model Composition
+### 3.1 模型组成
 
 Xacro/URDF 按 chassis、xArm6、xArm gripper、RealSense 组件维护，最终导入完整 mobile manipulator USD。运行时整车是 **一个 Articulation**，不是分别创建底盘、机械臂和夹爪 articulation 后再拼接。
 
@@ -62,13 +68,13 @@ wheel joints 为 fixed；当前没有麦轮滚子接触或悬挂模型。这是�
 
 模型生成仍依赖当前 ROS 环境中的 xArm 描述/mesh；Isaac-specific URDF 使用解析后的 mesh 路径。跨机器迁移需要核对这些依赖，USD 的关联层也应随 `assets/` 一起保留。
 
-### 3.2 Mass and Inertia
+### 3.2 质量与惯量
 
 实车名义总质量为 **28.5 kg**。保留 xArm、夹爪、传感器等已声明的 link mass；未逐件建模附件的质量预算集中计入 `base_link`。底盘惯量采用简化 box 估算，不能视为实测惯量。
 
-merge-fixed 后运行时总质量约 **28.500002 kg**。质量预算、隐式质量问题及其解决过程见[开发历史：alpha](version_log/DEVELOPMENT_HISTORY.md#alpha)。
+merge-fixed 后运行时总质量约 **28.500002 kg**。质量预算、隐式质量问题及其解决过程见[开发历史：alpha](docs/version_log/DEVELOPMENT_HISTORY.md#alpha)。
 
-### 3.3 Collision Model
+### 3.3 碰撞模型
 
 - 主底盘：box，`0.468 × 0.416 × 0.126 m`。
 - 四轮：Cylinder，半径 `0.0753 m`，宽度 `0.042 m`。
@@ -78,9 +84,9 @@ merge-fixed 后运行时总质量约 **28.500002 kg**。质量预算、隐式质
 
 `collisionfix` 名称为保持引用稳定而保留；它是正式模型流水线的一部分。没有新增隐藏支撑，也没有用此后处理重写机械臂碰撞。
 
-## 4. Motion and Control Model
+## 4. 运动与控制模型
 
-### 4.1 Holonomic Base
+### 4.1 全向底盘
 
 底盘采用 **Nominal holonomic planar base model**。指令为 body-frame `[vx, vy, wz]`，单位 `[m/s, m/s, rad/s]`；坐标约定为 x 向前、y 向左、z 向上。
 
@@ -100,7 +106,7 @@ merge-fixed 后运行时总质量约 **28.500002 kg**。质量预算、隐式质
 
 使用 per-axis clamp，不做向量范数缩放。不同 vx/vy 范围是仿真接口设计选择，**不是实车已标定最大速度或 STM32 限幅复刻**。实车 command-to-speed、deadzone、加速、lag/delay、noise、左右差异和 cross coupling 尚未辨识，应在后续 response model 中建模。
 
-### 4.2 xArm6
+### 4.2 xArm6 机械臂
 
 控制接口为 **6-D absolute joint position**：`q_cmd [rad]`，按 `xarm_joint1` 至 `xarm_joint6` 排序。当前不是 torque、velocity 或 Cartesian control。
 
@@ -117,13 +123,13 @@ sim.reset → explicitly write configured q_init / qd=0
 
 `stiffness`、`damping`、`effort_limit_sim`、`velocity_limit_sim` 当前均为 `None`，表示继承 authored USD drive。运行时读回数值不作为另一套 Python 参数重复保存。
 
-### 4.3 Gripper — G1 surrogate for G2
+### 4.3 夹爪——G2 的 G1 功能替代模型
 
 夹爪 action 为连续标量 **g∈[0,1]：0 closed、1 open**。Sim 映射为 `q_driver=0.85×(1−g)` rad；只 command `xarm_drive_joint`，五个 followers 由 PhysX mimic 联动。启动和整机 reset 使用 open（g=1）。
 
 正式 mimic naturalFrequency=400、dampingRatio=1，由 USD postprocess 确定性写入；这是 simulation engineering coupling，不是实机刚度/阻尼。当前 G1 geometry 已接受为 G2 的功能/运动学 surrogate，仅验证 free-space 控制；不宣称 accurate G2 contact geometry 或抓取性能。
 
-## 5. Configuration and Source of Truth
+## 5. 配置与事实来源
 
 | Information | Source of truth |
 | --- | --- |
@@ -139,7 +145,7 @@ sim.reset → explicitly write configured q_init / qd=0
 
 asset cfg 负责组装机器人，control config 负责如何使用它；不要把 mount xyz/rpy、mass、inertia 或 collision geometry 复制到 control config。未来 action interface 应复用同一配置，当前未实现 RL ActionTerm。
 
-## 6. Current Status
+## 6. 当前状态
 
 | 项目 | 当前状态 |
 | --- | --- |
@@ -151,16 +157,17 @@ asset cfg 负责组装机器人，control config 负责如何使用它；不要�
 | Gripper free-space position control | **PASS**（Beta3）；GUI/runtime 可控制，G1 geometry 作为 G2 functional surrogate |
 | Camera simulation | C1腕部RGB/Z-depth、K、pose、arm/base随动与reset已验证；`--enable_cameras`启用，实机标定未注入 |
 | Scene infrastructure | `empty`（默认）/`tabletop40`：40 cm静态桌与deterministic dynamic target；不含Task逻辑 |
+| Ground-truth grasp mission | **C2 PASS**：tabletop40 5 cm dynamic cube，真实双指PhysX接触，三轮 reset/repeat 抬升验收 |
 | Task environment / RL | TODO |
-| Sim2Real interface | [最小接口契约已冻结](SIM2REAL_INTERFACE.md)：actions、arm q state及camera/reset语义边界；实机映射/响应仍待验证 |
+| Sim2Real interface | [最小接口契约已冻结](docs/design/SIM2REAL_INTERFACE.md)：actions、arm q state及camera/reset语义边界；实机映射/响应仍待验证 |
 
 Base、Arm、Gripper 三个 common action 已冻结，基础执行接口阶段完成；不代表精确实机动态或接触抓取已验证。
 
 当前证据：[alpha acceptance](generated/v02_alpha_acceptance.json)、[beta1 acceptance](generated/beta1_acceptance.json)、[beta2 acceptance](generated/beta2_acceptance.json)、[beta3 acceptance](generated/beta3_acceptance.json)。
 
-当前beta1采用[分阶段平台验收](version_log/BETA1_ACCEPTANCE_REDESIGN.md)：startup 2.9064°仍超过旧zero-home参考1.3843°，但不再等同于持续hold失败；return-home的7.5214° overshoot仍作为限制保留。PASS不代表实机动态一致、最终抓取精度，或所有姿态/载荷/碰撞场景均已验证。
+当前beta1采用[分阶段平台验收](docs/version_log/BETA1_ACCEPTANCE_REDESIGN.md)：startup 2.9064°仍超过旧zero-home参考1.3843°，但不再等同于持续hold失败；return-home的7.5214° overshoot仍作为限制保留。PASS不代表实机动态一致、最终抓取精度，或所有姿态/载荷/碰撞场景均已验证。
 
-## 7. Run
+## 7. 运行
 
 在本机桌面会话中启动 GUI：
 
@@ -174,13 +181,14 @@ python launch/mobile_manipulator_gui.py
 
 完整键位和其他操作命令见 [COMMAND.md](COMMAND.md)。GUI FPS 与物理/控制正确性应分别判断；GUI smoke 不替代正式 acceptance。
 
-## 8. Documentation
+## 8. 项目文档
 
 - [COMMAND.md](COMMAND.md)：当前操作命令。
-- [SCENE_INFRASTRUCTURE.md](SCENE_INFRASTRUCTURE.md)：Robot / Scene / Task分层、empty/tabletop40与暂定几何。
-- [CAMERA_INFRASTRUCTURE.md](CAMERA_INFRASTRUCTURE.md)：腕部RGB-D配置、坐标系、depth语义和验证。
-- [SIM2REAL_INTERFACE.md](SIM2REAL_INTERFACE.md)：Foundation Control Complete 后的最小 Sim2Real 语义契约与实机待验证项。
-- [ISAAC_SIM_DEVELOPMENT_ROADMAP.md](ISAAC_SIM_DEVELOPMENT_ROADMAP.md)：未来开发计划；其中早期 `scripts/` 目录建议属于旧规划，当前布局以本 README 为准。
-- [DEVELOPMENT_HISTORY.md](version_log/DEVELOPMENT_HISTORY.md)：模型、控制、失败诊断和结构演进历史。
-- [STM32_BASE_CONTROL_AUDIT.md](version_log/STM32_BASE_CONTROL_AUDIT.md)：真实底盘软件/控制链审计，供后续 Sim2Real 参考。
-- [stm32_base_control_audit.json](version_log/stm32_base_control_audit.json)：对应的机器可读审计证据。
+- [SCENE_INFRASTRUCTURE.md](docs/design/SCENE_INFRASTRUCTURE.md)：Robot / Scene / Task 分层、empty/tabletop40 与暂定几何。
+- [CAMERA_INFRASTRUCTURE.md](docs/design/CAMERA_INFRASTRUCTURE.md)：腕部 RGB-D 配置、坐标系、depth 语义和验证。
+- [SIM2REAL_INTERFACE.md](docs/design/SIM2REAL_INTERFACE.md)：Foundation Control 完成后的最小 Sim2Real 语义契约与实机待验证项。
+- [GROUND_TRUTH_GRASP.md](docs/tasks/GROUND_TRUTH_GRASP.md)：C2 ground-truth 抓取流程、成功条件与验证结果。
+- [ISAAC_SIM_DEVELOPMENT_ROADMAP.md](docs/ISAAC_SIM_DEVELOPMENT_ROADMAP.md)：未来开发规划；其中早期 `scripts/` 目录建议属于旧规划，当前布局以本 README 为准。
+- [DEVELOPMENT_HISTORY.md](docs/version_log/DEVELOPMENT_HISTORY.md)：模型、控制、失败诊断和结构演进历史。
+- [STM32_BASE_CONTROL_AUDIT.md](docs/version_log/STM32_BASE_CONTROL_AUDIT.md)：真实底盘软件/控制链审计，供后续 Sim2Real 参考。
+- [stm32_base_control_audit.json](docs/version_log/stm32_base_control_audit.json)：对应的机器可读审计证据。

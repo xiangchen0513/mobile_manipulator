@@ -1,8 +1,12 @@
-# Scene Infrastructure — C0
+# 场景基础设施——C0
 
-## Robot / Scene / Task
+## Robot / Scene / Task 分层
 
 Robot 是完整 mobile manipulator（base、arm、gripper，以及模型中已有相机挂载结构）；其配置、action、mimic、physics 保持 Foundation Control 版本。Scene 只描述世界物体、几何、初始 pose、collision 与 rigid-body 属性。Task 未来负责目标、success、observation、grasp、reward；C0 不创建 Task。
+
+项目目录约定：`launch/missions/` 放数字排序、独立启动且可观察的 tutorial-style GUI 示例；`tools/diagnostics/` 放自动 PASS/FAIL 与回归检查；`mobile_manipulator/tasks/` 仅在任务逻辑确有复用后创建；新 mission/diagnostic 的 JSON、截图、日志和关键状态存入 `generated/evidence/<name>/<run_id>/`。C0/C1 已有生成数据保留在原目录。
+
+tabletop40 的临时 base 安全 guard 位于 scene/backend 层，不改变 common `[vx, vy, wz]` 语义。它按当前完整机器人刚体包围范围预测前沿逼近，只阻断会越过桌前安全线的前进分量，并在同一预测窗口会逼近时阻断 yaw；撤退和不加重前沿逼近的横移保留。该边界是临时任务限制，不永久禁止进入桌下空间。
 
 GUI 原有 `Demo` 继续拥有 SimulationContext、robot、ground/light 和 planar support。新 scene builder 只创建额外世界物体，不再生成 ground/robot，也不修改 wheel support abstraction。
 
@@ -18,9 +22,9 @@ python launch/mobile_manipulator_gui.py --scene tabletop40
 
 未知 scene 由 argparse 明确拒绝。`empty` 不创建额外 prim，保持原有 GUI camera view、robot spawn、ground/support 和控制生命周期。
 
-- [scene_cfg.py](mobile_manipulator/scene/scene_cfg.py)：纯配置、派生坐标与 preset 选择。
-- [tabletop_scene.py](mobile_manipulator/scene/tabletop_scene.py)：同一个 builder 创建静态桌面/四腿及 dynamic target；更新 target 状态、恢复 initial state。
-- [GUI](launch/mobile_manipulator_gui.py)：选择场景，在原 reset/step 中调用 scene reset/update；所有物理操作仍在 simulation main thread。
+- [scene_cfg.py](../../mobile_manipulator/scene/scene_cfg.py)：纯配置、派生坐标与 preset 选择。
+- [tabletop_scene.py](../../mobile_manipulator/scene/tabletop_scene.py)：同一个 builder 创建静态桌面/四腿及 dynamic target；更新 target 状态、恢复 initial state。
+- [GUI](../../launch/mobile_manipulator_gui.py)：选择场景，在原 reset/step 中调用 scene reset/update；所有物理操作仍在 simulation main thread。
 
 没有 registry framework、动态插件或场景继承体系。未来桌高变化应添加 config preset，复用 builder。
 
@@ -71,7 +75,7 @@ Scene sanity 使用最后 1 s target position range<1 mm、position finite-diffe
 
 2026-09-29 C0 验证：tabletop40 GUI 重启及3000帧检查通过；runtime几何首步 robot/table x间距0.579829 m，桌面z=0.399999995 m，target最终center z=0.425000012 m、bottom z=0.399999994 m，最后1 s位置range/FD speed均为0。Base/Arm/Gripper共存、close/open、Keyboard R/socket reset均通过，有target–table接触且无robot–table接触记录。默认不传`--scene`的empty完整GUI smoke 7756步PASS，含Shift、调速、stop、90°body frame及runtime/reset。
 
-动态几何采用USD body-local bounds加PhysX runtime pose；Fabric下不能把未回写的USD world transform当成动态状态。首轮旧bbox诊断记录保留但被修正后的[结果](generated/c0_scene/20260929_175258_641012/analysis.json)替代。[验证摘要](generated/c0_scene/verification_summary.json)保留日志复核：无PhysX Error/Fatal/traceback；Kit的用户Documents目录创建失败为独立环境报错，本轮未修改该目录。
+动态几何采用USD body-local bounds加PhysX runtime pose；Fabric下不能把未回写的USD world transform当成动态状态。首轮旧bbox诊断记录保留但被修正后的[结果](../../generated/c0_scene/20260929_175258_641012/analysis.json)替代。[验证摘要](../../generated/c0_scene/verification_summary.json)保留日志复核：无PhysX Error/Fatal/traceback；Kit的用户Documents目录创建失败为独立环境报错，本轮未修改该目录。
 
 ## 后续难度路线（仅规划）
 
@@ -86,7 +90,7 @@ Scene sanity 使用最后 1 s target position range<1 mm、position finite-diffe
 
 实车 y 横移的 deadzone、较大 vy 才能可靠横移、x/yaw coupling 作为未来 Sim2Real execution effect 保留；本轮不改 BaseAction，不向 Isaac 注入人为 deadzone/coupling。
 
-## Intentionally deferred
+## 暂缓实现的内容
 
 以上均不属于C0实现范围：Camera sensor/RGB/Depth后来由独立robot sensor层接入，见 [CAMERA_INFRASTRUCTURE.md](CAMERA_INFRASTRUCTURE.md)。IK、ground-truth grasp、occluder、visibility/reachability/graspability metrics、reward、RL、randomization、ROS2、Real adapter和真实横移模型仍未实现。
 

@@ -30,7 +30,7 @@
 
 ## 3. Acceptance Design Summary（正式运行前冻结）
 
-设计先写入 [ACCEPTANCE_DESIGN_SUMMARY.md](../generated/beta1_acceptance_redesign/ACCEPTANCE_DESIGN_SUMMARY.md)，再修改正式代码。三次基线之后、完整五阶段之前冻结所有新增参数。实际执行后没有调整门限。
+设计先写入 [ACCEPTANCE_DESIGN_SUMMARY.md](../../generated/beta1_acceptance_redesign/ACCEPTANCE_DESIGN_SUMMARY.md)，再修改正式代码。三次基线之后、完整五阶段之前冻结所有新增参数。实际执行后没有调整门限。
 
 | Phase / layer | Metric / gate | 来源与PASS含义 |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ beta1原有ground路径保持不变（未改成beta2 planar_support）。此举�
 | final1s position range | 0.0000811085° |
 | 新定义全六轴settling confirmation | 1.1916667 s |
 
-q/qd轨迹逐元素完全一致，run-to-run variation=0；只声明当前机器、版本和设置下的重复性。raw证据和六轴统计见 [repeatability.json](../generated/beta1_acceptance_redesign/repeatability.json)。
+q/qd轨迹逐元素完全一致，run-to-run variation=0；只声明当前机器、版本和设置下的重复性。raw证据和六轴统计见 [repeatability.json](../../generated/beta1_acceptance_redesign/repeatability.json)。
 
 ### 5.2 Frozen current-home regression envelope
 
@@ -135,7 +135,7 @@ hold的window start=0.691667 s，confirmation=1.191667 s。该时间比仅检查
 
 最差steady mean为multi_joint的joint5：mean/max/RMS≈0.111781/0.111926/0.111781°。return_home的joint3 **7.5214° overshoot必须保留为限制**：它没有违反现有limit/contact/stability门限，且随后满足同一home envelope，所以当前platform gate PASS；这不代表overshoot适合未来近障碍物操作或抓取。没有为了绿灯隐去或重新定义overshoot。
 
-正式 [beta1_acceptance.json](../generated/beta1_acceptance.json) 为 `pass_test=true`。含当前精确home/config source、初始化verification、reference上下文和验收源码hash；旧FAIL快照保存在 `generated/beta1_acceptance_redesign/previous/`。
+正式 [beta1_acceptance.json](../../generated/beta1_acceptance.json) 为 `pass_test=true`。含当前精确home/config source、初始化verification、reference上下文和验收源码hash；旧FAIL快照保存在 `generated/beta1_acceptance_redesign/previous/`。
 
 ## 7. Regression result
 
