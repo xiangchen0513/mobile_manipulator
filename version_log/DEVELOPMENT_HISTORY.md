@@ -527,3 +527,7 @@ G2 driver-only 审计发现：五个 PhysX mimic 均存在，但实际 linkage �
 接受官方G1 geometry作为真实G2的functional/kinematic surrogate，将精确G2 mesh调查明确延期，移出free-space control blocker。唯一补测400/1.0通过后，通过原USD postprocess正式固定五个mimic的engineering参数；mass/collision/arm/base参数不变。冻结连续gripper action `g∈[0,1]`（0 closed、1 open），测量确定 `q_driver=0.85×(1−g)`，启动/reset为open，只command driver。
 
 现有localhost transport新增gripper_target，arm/gripper各自latest-wins；Keyboard R/socket共用整机reset并清旧命令。Beta3十八阶段、Beta1五阶段、Beta2十项及GUI runtime smoke全部PASS。Beta1只登记新asset hash，旧历史基线和数值门限未改；GUI首次yaw输入清零失败记录保留，原样复测完整通过。基础执行接口阶段完成，后续进入Sim2Real interface或camera/task scene，不继续夹爪底层优化。详见 [Beta3 Finalization](BETA3_GRIPPER_CONTROL.md#13-beta3-finalization--g1-功能替代模型与正式位置控制)。
+
+## 17. Minimum Sim2Real action/state contract frozen（2026-09-29）
+
+在根目录冻结 [SIM2REAL_INTERFACE.md](../SIM2REAL_INTERFACE.md)：Base body-frame SI velocity、Arm absolute六轴rad、Gripper连续g∈[0,1]及Arm q state；camera/reset仅冻结最小语义边界。区分common语义与backend，明确实机方向/映射/标定待验证、joint velocity与policy频率等尚未冻结。未新增adapter或修改控制/资产/验收；下一阶段为Isaac Camera + tabletop task scene。
