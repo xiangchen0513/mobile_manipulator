@@ -1,5 +1,22 @@
 ## Isaac Sim / Isaac Lab
 
+### Wrist RGB-D camera（C1）
+
+```bash
+cd ~/isaac/projects/mobile_manipulator
+conda activate env_isaaclab
+python launch/mobile_manipulator_gui.py --scene tabletop40 --enable_cameras
+python launch/mobile_manipulator_gui.py --scene empty --enable_cameras
+# 以下独立diagnostic会自行启动GUI并自动加--enable_cameras；不要与另一个GUI同时运行。
+python tools/diagnostics/check_wrist_camera.py
+python tools/diagnostics/check_wrist_camera.py --arm-speed-deg 30  # 显式override，默认45°/s
+python tools/diagnostics/check_wrist_camera.py --scene empty
+# Camera开启时的C0场景/控制回归
+python tools/diagnostics/check_tabletop_scene.py --enable_cameras
+```
+
+不加`--enable_cameras`时保持原有无sensor流程。输出保存在`generated/c1_camera/<timestamp>/`，包含RGB PNG、raw metre Z-depth NPY、depth预览和pose/K metadata；当前diagnostic沿用GUI，不支持`--headless`。详见 [CAMERA_INFRASTRUCTURE.md](CAMERA_INFRASTRUCTURE.md)。
+
 ### Scene selection（C0）
 
 ```bash
@@ -27,7 +44,7 @@ conda activate env_isaaclab
 python launch/mobile_manipulator_gui.py
 ```
 
-Terminal 2：发送六轴绝对目标（joint1…6），默认平滑插值、30°/s。
+Terminal 2：发送六轴绝对目标（joint1…6），默认平滑插值、45°/s。普通开发速度唯一配置为 `ARM_CONTROL_CFG.development_motion_speed_rad_s`（π/4 rad/s）；不修改 actuator limit 或 Beta1 固定轨迹。
 
 ```bash
 cd ~/isaac/projects/mobile_manipulator
@@ -47,7 +64,7 @@ Arm/gripper 各自 latest-target-wins，不互相覆盖。夹爪 g∈[0,1] 是�
 
 ### 任意 xArm 六关节目标验证
 
-从正式 home 初始化；角度顺序为 joint1…6。默认无窗口、平滑插值，默认命令速度上限 30°/s。
+从正式 home 初始化；角度顺序为 joint1…6。默认无窗口、平滑插值，复用统一development命令速度上限45°/s。
 
 ```bash
 cd ~/isaac/projects/mobile_manipulator
@@ -59,6 +76,17 @@ python tools/diagnostics/check_arm_target_pose.py --rad 0.035 -1.728 -0.115 0.04
 
 `--deg` / `--rad` 二选一；`--max-speed-deg-s` 调整插值命令速度；`--gui` 显示窗口。
 `--mode step` 突然下发目标，仅用于瞬态诊断。每次结果独立保存到 `generated/arm_target_pose/`。
+
+普通开发速度使用范围：
+
+| 入口 | 默认/override |
+| --- | --- |
+| GUI runtime arm target / arm_home、`send_arm_target.py` | 统一默认；target 可用 `--max-speed-deg-s` override，home 使用默认 |
+| `check_arm_target_pose.py` | 统一默认；`--max-speed-deg-s` override |
+| `check_wrist_camera.py` | 统一默认；`--arm-speed-deg` override |
+| `check_tabletop_scene.py` | 通过 runtime client 继承统一默认 |
+| Beta1、`demo_gui_smoke.py` | 保留固定回归命令；不随 development 默认速度调整 |
+| arm hold / joint velocity、gripper mimic diagnostics | 固定 hold / A/B 实验，无普通插值速度；保留历史条件 |
 PASS 表示当前仿真平台稳定到达，不代表无自碰撞（当前关闭）或经过碰撞感知规划。
 
 ### Isaac Sim GUI 遥控移动机械臂

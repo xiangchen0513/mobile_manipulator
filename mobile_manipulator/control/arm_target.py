@@ -1,8 +1,10 @@
 """Pure joint-command validation/generation; no simulator, feedback or acceptance."""
 import math
+from mobile_manipulator.config.arm_control_cfg import ARM_CONTROL_CFG
 
-# Operator/debug default only; beta1 fixed stages do not use this constant.
-DEFAULT_ARM_TARGET_SPEED_RAD_S = math.radians(30.)
+# Compatibility export; the sole configured value lives in arm_control_cfg.py.
+# Operator/debug command speed only; beta1 fixed stages do not use this value.
+DEFAULT_ARM_TARGET_SPEED_RAD_S = ARM_CONTROL_CFG.development_motion_speed_rad_s
 MIN_DURATION_S = .5
 
 

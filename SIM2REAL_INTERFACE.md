@@ -102,9 +102,9 @@ CarNav wrapper 将 distance 直接传给 `set_gripper_position()`，mission 层�
 
 CameraData 必须能够表达 **RGB、Depth、camera intrinsics、camera extrinsics、timestamp**。这是数据含义清单，不是已实现的结构体或序列化 schema。
 
-Extrinsic 最终必须说明 camera 相对于 robot/base reference frame 的变换及方向。实际 D435 安装外参为 **TO_BE_CALIBRATED**；模型挂载 transform 不能替代实机标定。相机 optical axes、具体变换表示、RGB/depth 帧关系、depth 是 Z-depth 还是 range、单位/无效值以及时钟域/同步规则，留待 camera 阶段明确，当前不暗含约定。
+Extrinsic 必须说明 camera 相对于 robot/base reference frame 的变换及方向。实际 D435 安装外参为 **TO_BE_CALIBRATED**；模型挂载 transform 不能替代实机标定。C1 Sim Camera Backend 已实现：optical x right/y down/z forward、共点RGB/Z-depth（m）、K与runtime pose，详见 [CAMERA_INFRASTRUCTURE.md](CAMERA_INFRASTRUCTURE.md)。实机帧对应、alignment及跨设备时钟同步仍未冻结。
 
-Real D435 驱动尚未部署完成。未来可选 pyrealsense2 direct capture 或 ROS2 realsense2_camera；Common task interface 不应依赖该选择。SimCameraBackend 未来使用 Isaac camera。本轮不冻结分辨率、FPS、encoding、alignment 实现或 topic/API。
+Real D435 backend 仍 **NOT IMPLEMENTED**。未来可选 pyrealsense2 direct capture 或 ROS2 realsense2_camera；Common task interface 不应依赖该选择。SimCameraBackend 使用 Isaac camera；其暂定640×480/30 Hz不冻结common分辨率、FPS、encoding、alignment实现或topic/API。
 
 ## 6. Reset semantic
 
@@ -124,7 +124,7 @@ Status 区分 **common semantic** 与 **backend 落地状态**；FROZEN 不表�
 | Arm action | absolute q[6] rad | Articulation 六轴 subset | future RealArmAdapter→joint API | semantic FROZEN；adapter NOT_IMPLEMENTED | 模式、发送周期、部署 joint mapping |
 | Gripper action | continuous g，0 closed/1 open | driver mapping→mimic | future RealGripperAdapter | semantic FROZEN；adapter NOT_IMPLEMENTED | 型号、单位、归一化端点标定 |
 | Arm joint state | q[6] absolute rad | Isaac joint position | SDK/ROS2 joint readback | q semantic FROZEN；real TO_VERIFY | 现场顺序/单位；qd NOT FROZEN |
-| Camera | RGB/Depth/K/extrinsics/time | future Isaac camera | future D435 backend | PARTIAL；backend NOT_IMPLEMENTED | 采集格式、帧、标定、时间语义 |
+| Camera | RGB/metric Z-depth/K/extrinsics/time | C1 Isaac wrist camera 已实现 | future D435 backend | PARTIAL；Sim implemented，Real NOT_IMPLEMENTED | 实机标定、alignment、跨设备时间语义 |
 | Reset | task-defined initial state | 当前 GUI robot reset | future physical restore procedure | PARTIAL | 完整 task reset 与实机完成判据 |
 
 职责名：SimBaseAdapter→PlanarBaseController；RealBaseAdapter→host/STM32；SimArmAdapter→Isaac；RealArmAdapter→xArm joint API；SimGripperAdapter→driver q；RealGripperAdapter→real gripper unit；SimCameraBackend→Isaac camera；RealCameraBackend→D435。当前 Sim 功能已有对应模块，但没有因此新增/要求同名抽象类。

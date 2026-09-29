@@ -45,7 +45,7 @@ def parse_args():
     p.add_argument('--mode', choices=('linear','step'), default='linear',
                    help='linear: smooth joint-space interpolation; step: abrupt actuator/stress diagnostic, NOT normal real-arm motion')
     p.add_argument('--max-speed-deg-s', type=float, default=math.degrees(DEFAULT_ARM_TARGET_SPEED_RAD_S),
-                   help='linear command speed cap (default 30 deg/s, not an actuator override)')
+                   help='linear command speed cap (default from ARM_CONTROL_CFG, not an actuator override)')
     display = p.add_mutually_exclusive_group()
     display.add_argument('--headless', dest='headless', action='store_true')
     display.add_argument('--gui', dest='headless', action='store_false', help='show the same simulation in a viewport')
@@ -108,7 +108,7 @@ def worker(a):
                   dt_s=DT, headless=a.headless,
                   scope='simulation platform reach test; not a collision-aware planner or real robot validation',
                   acceptance_source='tests/support/beta1_acceptance.py:evaluate_position_response(home=False)',
-                  speed_source='operator/debug default from control/arm_target.py; runtime limits checked; not beta1 trajectory')
+                  speed_source='ARM_CONTROL_CFG.development_motion_speed_rad_s or CLI override; runtime limits checked; not beta1 trajectory')
     try:
         sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT,device='cpu'))
         if sim._app_control_on_stop_handle is not None:

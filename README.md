@@ -6,7 +6,7 @@
 
 `~/isaac/projects/mobile_manipulator` 称为 **MOBILE_MANIPULATOR_ROOT**。它是移动机械臂组件根，不一定是未来整个课题的 workspace root。
 
-当前提供完整机器人模型、六关节绝对位置接口、名义全向底盘控制、连续归一化夹爪位置接口和 GUI 操作通道。相机传感器、任务环境、RL 与 Sim2Real backend 仍待后续开发。
+当前提供完整机器人模型、六关节绝对位置接口、名义全向底盘控制、连续归一化夹爪位置接口、腕部RGB-D仿真和 GUI 操作通道。任务环境、RL 与 Real backend 仍待后续开发。
 
 ## 2. Project Structure
 
@@ -149,7 +149,7 @@ asset cfg 负责组装机器人，control config 负责如何使用它；不要�
 | nonzero-home beta1 platform acceptance | **PASS**：初始化、startup安全、position-based settling、steady hold和全部五阶段通过；采用当前home的冻结回归范围 |
 | GUI teleop | 可用；base keyboard、arm/gripper runtime、统一reset及共存smoke通过 |
 | Gripper free-space position control | **PASS**（Beta3）；GUI/runtime 可控制，G1 geometry 作为 G2 functional surrogate |
-| Camera simulation | TODO |
+| Camera simulation | C1腕部RGB/Z-depth、K、pose、arm/base随动与reset已验证；`--enable_cameras`启用，实机标定未注入 |
 | Scene infrastructure | `empty`（默认）/`tabletop40`：40 cm静态桌与deterministic dynamic target；不含Task逻辑 |
 | Task environment / RL | TODO |
 | Sim2Real interface | [最小接口契约已冻结](SIM2REAL_INTERFACE.md)：actions、arm q state及camera/reset语义边界；实机映射/响应仍待验证 |
@@ -178,6 +178,7 @@ python launch/mobile_manipulator_gui.py
 
 - [COMMAND.md](COMMAND.md)：当前操作命令。
 - [SCENE_INFRASTRUCTURE.md](SCENE_INFRASTRUCTURE.md)：Robot / Scene / Task分层、empty/tabletop40与暂定几何。
+- [CAMERA_INFRASTRUCTURE.md](CAMERA_INFRASTRUCTURE.md)：腕部RGB-D配置、坐标系、depth语义和验证。
 - [SIM2REAL_INTERFACE.md](SIM2REAL_INTERFACE.md)：Foundation Control Complete 后的最小 Sim2Real 语义契约与实机待验证项。
 - [ISAAC_SIM_DEVELOPMENT_ROADMAP.md](ISAAC_SIM_DEVELOPMENT_ROADMAP.md)：未来开发计划；其中早期 `scripts/` 目录建议属于旧规划，当前布局以本 README 为准。
 - [DEVELOPMENT_HISTORY.md](version_log/DEVELOPMENT_HISTORY.md)：模型、控制、失败诊断和结构演进历史。

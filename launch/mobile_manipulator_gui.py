@@ -13,6 +13,7 @@ from mobile_manipulator.project_paths import MOBILE_MANIPULATOR_ROOT
 
 import argparse
 import json
+import math
 import os
 import time
 import traceback
@@ -24,6 +25,9 @@ from isaaclab.app import AppLauncher
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--scene', choices=SCENE_NAMES, default='empty', help='World preset; default preserves empty world')
 parser.add_argument('--scene-check', action='store_true', help='Run C0 scene/control diagnostic and exit (tabletop40 only)')
+parser.add_argument('--camera-check', action='store_true', help='Run C1 wrist RGB-D diagnostic; requires --enable_cameras')
+parser.add_argument('--arm-speed-deg', type=float, default=None,
+                    help='C1 diagnostic command speed override; default from ARM_CONTROL_CFG')
 for name, value in [('linear-speed-min', .02), ('yaw-speed-min', .05)]:
     parser.add_argument('--'+name, type=float, default=value)
 parser.add_argument('--status-hz', type=float, default=2.)
@@ -32,6 +36,11 @@ parser.add_argument('--smoke', action='store_true', help='GUI event-injection sm
 AppLauncher.add_app_launcher_args(parser)
 parser.set_defaults(device='cpu', rendering_mode='performance', headless=False)
 args = parser.parse_args()
+ENABLE_WRIST_CAMERA = args.enable_cameras  # AppLauncher consumes/removes this Namespace field.
+if args.arm_speed_deg is not None and (not args.camera_check or not math.isfinite(args.arm_speed_deg) or args.arm_speed_deg <= 0):
+    parser.error('--arm-speed-deg requires --camera-check and a finite positive value')
+if args.camera_check and (not args.enable_cameras or args.scene_check or args.smoke):
+    parser.error('--camera-check requires --enable_cameras and excludes --scene-check/--smoke')
 if args.scene_check and (args.scene != 'tabletop40' or args.smoke):
     parser.error('--scene-check requires --scene tabletop40 and cannot combine with --smoke')
 if args.headless or args.device != 'cpu':
@@ -87,6 +96,11 @@ class Demo:
         light.func('/World/Light', light)
         self.robot = Articulation(MOBILE_MANIPULATOR_CFG.copy())
         self.scene = TabletopScene(self.sim.stage, get_scene_cfg(args.scene))
+        self.wrist_camera = None
+        if ENABLE_WRIST_CAMERA:
+            from mobile_manipulator.sensors.wrist_camera import WristCamera
+            self.wrist_camera = WristCamera(self.sim.stage)
+            print('[CAMERA] wrist RGB + optical Z-depth enabled', flush=True)
         print(f'[SCENE] {args.scene}; robot spawn and planar support unchanged', flush=True)
         if args.scene_check:
             PhysxSchema.PhysxContactReportAPI.Apply(
@@ -134,6 +148,8 @@ class Demo:
         self.gripper = GripperTarget(self.robot)
         self.gripper.reset()
         self.scene.reset()
+        if self.wrist_camera is not None:
+            self.wrist_camera.reset()
         self.initial_arm_verification = applied.verification
         self.home = self.robot.data.joint_pos.clone()
         self.other_ids = [i for i in range(self.robot.num_joints) if i not in self.ids]
@@ -203,6 +219,8 @@ class Demo:
         self.arm_home = applied.position
         self.gripper.reset()
         self.scene.reset()
+        if self.wrist_camera is not None:
+            self.wrist_camera.reset()
         self.arm_reset_verifications.append(applied.verification)
         self.robot.update(DT)
         assert torch.equal(self.robot.data.root_vel_w, torch.zeros_like(self.robot.data.root_vel_w))
@@ -270,6 +288,8 @@ class Demo:
         self.robot.update(DT)
         self.steps += 1
         self.scene.update(DT)
+        if self.wrist_camera is not None:
+            self.wrist_camera.update(DT)
         snap = self.snapshot()
         assert np.isfinite(array(self.robot.data.root_state_w)).all() and np.isfinite(array(self.robot.data.joint_pos)).all()
         self.max_rp_deg = np.maximum(self.max_rp_deg, np.abs(np.rad2deg(snap['rpy'][:2])))
@@ -295,7 +315,7 @@ class Demo:
                   f'VEL world : {np.array([v[0],v[1],v[5]]).round(3)}\n'
                   f'POSE      : x={p[0]:.3f} y={p[1]:.3f} yaw={np.rad2deg(snap["rpy"][2]):.1f} deg')
         # Wall-clock pacing only; physics dt/substeps/solver remain beta2 values.
-        if not (args.smoke or args.scene_check):
+        if not (args.smoke or args.scene_check or args.camera_check):
             time.sleep(max(0., DT-(time.monotonic()-start)))
         return snap
 
@@ -315,7 +335,10 @@ def main():
     try:
         demo = Demo()
         print('[RUN] entering GUI loop', flush=True)
-        if args.scene_check:
+        if args.camera_check:
+            from tools.diagnostics.check_wrist_camera import run_check
+            run_check(demo, app, MOBILE_MANIPULATOR_ROOT, arm_speed_deg=args.arm_speed_deg)
+        elif args.scene_check:
             from tools.diagnostics.check_tabletop_scene import run_check
             run_check(demo, app, MOBILE_MANIPULATOR_ROOT)
         elif args.smoke:

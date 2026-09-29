@@ -535,3 +535,7 @@ G2 driver-only 审计发现：五个 PhysX mimic 均存在，但实际 linkage �
 ## 18. Scene infrastructure established（2026-09-29）
 
 建立Robot / Scene / Task边界，以配置和单一builder支持默认empty及deterministic tabletop40：40 cm静态桌、开放桌下空间、一个dynamic target cuboid。复用原ground/planar support与robot spawn，统一reset增加target恢复。Tabletop物理/控制/reset检查、重启及默认empty完整GUI smoke通过；Foundation控制、模型和Beta门限不变。详见 [SCENE_INFRASTRUCTURE.md](../SCENE_INFRASTRUCTURE.md)。下一阶段为C1 wrist camera，本轮未创建sensor、grasp、occluder、metrics或RL。
+
+## 19. Wrist RGB-D camera simulation established（2026-09-29）
+
+C1复用既有D435 color optical frame，在runtime创建单个RGB/metric Z-depth Camera；明确K、optical convention、固定mount与动态world/base pose。Tabletop40多帧、arm/base随动、Keyboard/socket reset、empty输出及开相机后的C0控制回归全部通过；独立PhysX安装校验按同一camera采样时刻比较。正式机器人资产、physics和Foundation控制未变，未注入实机标定。详见 [CAMERA_INFRASTRUCTURE.md](../CAMERA_INFRASTRUCTURE.md)；下一阶段C2 Ground-Truth Grasp，本轮到此停止。

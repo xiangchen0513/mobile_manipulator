@@ -88,6 +88,6 @@ Scene sanity 使用最后 1 s target position range<1 mm、position finite-diffe
 
 ## Intentionally deferred
 
-Camera sensor、RGB/Depth、IK、ground-truth grasp、occluder、visibility/reachability/graspability metrics、reward、RL、randomization、ROS2、Real adapter、真实横移模型全部未实现。
+以上均不属于C0实现范围：Camera sensor/RGB/Depth后来由独立robot sensor层接入，见 [CAMERA_INFRASTRUCTURE.md](CAMERA_INFRASTRUCTURE.md)。IK、ground-truth grasp、occluder、visibility/reachability/graspability metrics、reward、RL、randomization、ROS2、Real adapter和真实横移模型仍未实现。
 
 **NEXT = C1 Wrist Camera Simulation**：在 tabletop40 中实现和验证 RGB、Depth、intrinsics、extrinsics、camera motion following。C0 不进入 C1。
