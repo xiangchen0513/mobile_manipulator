@@ -31,7 +31,7 @@ def run_check(demo, app, root):
         safe_error = float(np.max(np.abs(demo.robot.data.joint_pos[0,demo.ids].cpu().numpy()-demo.arm_command.target)))
         invalid = target.copy(); invalid[2] = .35
         accepted_before = tuple(demo.arm_command.target)
-        result = subprocess.run([sys.executable, str(root/'tools/control/send_arm_target.py'),
+        result = subprocess.run([sys.executable, str(root/'launch/control/send_arm_target.py'),
             '--rad', *map(str, invalid)], capture_output=True, text=True, timeout=10)
         if result.returncode == 0 or 'joint3' not in result.stdout+result.stderr:
             raise AssertionError(f'Out-of-limit target was not rejected: {result.stdout} {result.stderr}')

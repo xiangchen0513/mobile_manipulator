@@ -79,7 +79,7 @@ def run_check(demo, app, root):
             samples.append(np.r_[demo.steps / 120., state])
 
     def cli(script, *args):
-        p = subprocess.run([sys.executable, str(root / 'tools/control' / script), *map(str,args)],
+        p = subprocess.run([sys.executable, str(root / 'launch/control' / script), *map(str,args)],
                            capture_output=True, text=True, timeout=10)
         assert p.returncode == 0, (p.stdout, p.stderr)
         assert json.loads(p.stdout)['ok']

@@ -16,6 +16,8 @@ MOBILE_MANIPULATOR_ROOT/
 ├── README.md
 ├── COMMAND.md
 ├── launch/
+│   ├── control/      # 用户人工控制入口
+│   └── missions/     # tutorial-style 可视化例程
 ├── tools/
 │   ├── model/
 │   ├── diagnostics/
@@ -38,7 +40,7 @@ MOBILE_MANIPULATOR_ROOT/
     └── ISAAC_SIM_DEVELOPMENT_ROADMAP.md
 ```
 
-- `launch/`：用户主动运行的稳定入口；普通 Python 程序，不是 ROS2 launch system。
+- `launch/`：用户主动运行的稳定入口；普通 Python 程序，不是 ROS2 launch system。人工控制命令位于 `launch/control/`，可视化例程位于 `launch/missions/`。
 - `tools/`：模型生成、工程诊断和结果分析工具。
 - `tests/`：独立启动的 validation/regression programs，**不是 pytest suite**。
 - `mobile_manipulator/`：可复用 Python 实现；asset assembly、控制配置、控制逻辑、场景支持和键盘输入各有职责。
@@ -155,7 +157,7 @@ asset cfg 负责组装机器人，control config 负责如何使用它；不要�
 | nonzero-home beta1 platform acceptance | **PASS**：初始化、startup安全、position-based settling、steady hold和全部五阶段通过；采用当前home的冻结回归范围 |
 | GUI teleop | 可用；base keyboard、arm/gripper runtime、统一reset及共存smoke通过 |
 | Gripper free-space position control | **PASS**（Beta3）；GUI/runtime 可控制，G1 geometry 作为 G2 functional surrogate |
-| Camera simulation | C1腕部RGB/Z-depth、K、pose、arm/base随动与reset已验证；`--enable_cameras`启用，实机标定未注入 |
+| Camera simulation | C1腕部RGB/Z-depth、K、pose、arm/base随动与reset已验证；`sim_default` 为回归基线，`real_intrinsics` 配合专用观察姿态可完整观察目标并推荐后续 task 显式使用，`real_extrinsics_candidate` 仅诊断 |
 | Scene infrastructure | `empty`（默认）/`tabletop40`：40 cm静态桌与deterministic dynamic target；不含Task逻辑 |
 | Ground-truth grasp mission | **C2 PASS**：tabletop40 5 cm dynamic cube，真实双指PhysX接触，三轮 reset/repeat 抬升验收 |
 | Task environment / RL | TODO |

@@ -19,6 +19,8 @@ import time
 import traceback
 
 from mobile_manipulator.config import BASE_COMMAND_LIMITS, ARM_CONTROL_CFG
+from mobile_manipulator.config.camera_demo_cfg import OBSERVATION_POSE_NAMES
+from mobile_manipulator.config.camera_cfg import CAMERA_PROFILE_NAMES, SIM_DEFAULT, get_wrist_camera_config
 from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, get_scene_cfg
 from isaaclab.app import AppLauncher
 
@@ -30,6 +32,12 @@ parser.add_argument('--arm-safety-mission', action='store_true', help='Run a saf
 parser.add_argument('--ground-truth-grasp-mission', action='store_true', help='Run the C2 tutorial grasp and leave the result visible')
 parser.add_argument('--ground-truth-grasp-check', action='store_true', help='Run three automatic C2 grasp trials and exit')
 parser.add_argument('--camera-check', action='store_true', help='Run C1 wrist RGB-D diagnostic; requires --enable_cameras')
+parser.add_argument('--camera-visual-mission', action='store_true', help='Run tutorial capture of wrist RGB-D; requires --enable_cameras')
+parser.add_argument('--camera-profile', choices=CAMERA_PROFILE_NAMES, default=SIM_DEFAULT,
+                    help='Wrist Camera profile; default sim_default')
+parser.add_argument('--camera-preview', action='store_true', help='Open an additional live wrist-camera viewport')
+parser.add_argument('--observation-pose', choices=OBSERVATION_POSE_NAMES, default=None,
+                    help='Camera mission pose; defaults by camera profile')
 parser.add_argument('--arm-speed-deg', type=float, default=None,
                     help='C1 diagnostic command speed override; default from ARM_CONTROL_CFG')
 for name, value in [('linear-speed-min', .02), ('yaw-speed-min', .05)]:
@@ -40,11 +48,23 @@ parser.add_argument('--smoke', action='store_true', help='GUI event-injection sm
 AppLauncher.add_app_launcher_args(parser)
 parser.set_defaults(device='cpu', rendering_mode='performance', headless=False)
 args = parser.parse_args()
-ENABLE_WRIST_CAMERA = args.enable_cameras  # AppLauncher consumes/removes this Namespace field.
+_selected_camera_cfg = get_wrist_camera_config(args.camera_profile)
+CAMERA_PREVIEW_ENABLED = args.camera_preview or _selected_camera_cfg.enable_camera_preview
+CAMERA_CFG = get_wrist_camera_config(args.camera_profile, enable_camera_preview=CAMERA_PREVIEW_ENABLED)
+ENABLE_WRIST_CAMERA = args.enable_cameras or CAMERA_PREVIEW_ENABLED  # AppLauncher consumes enable_cameras.
+if args.camera_profile != SIM_DEFAULT and not ENABLE_WRIST_CAMERA:
+    parser.error('--camera-profile requires --enable_cameras or --camera-preview')
 if args.arm_speed_deg is not None and (not args.camera_check or not math.isfinite(args.arm_speed_deg) or args.arm_speed_deg <= 0):
     parser.error('--arm-speed-deg requires --camera-check and a finite positive value')
 if args.camera_check and (not args.enable_cameras or args.scene_check or args.smoke):
     parser.error('--camera-check requires --enable_cameras and excludes --scene-check/--smoke')
+if args.camera_visual_mission and (
+        not args.enable_cameras or args.scene != 'tabletop40' or args.smoke or args.scene_check
+        or args.camera_check or args.base_safety_check or args.arm_safety_mission
+        or args.ground_truth_grasp_mission or args.ground_truth_grasp_check):
+    parser.error('--camera-visual-mission requires --scene tabletop40 --enable_cameras and runs by itself')
+if args.observation_pose is not None and not args.camera_visual_mission:
+    parser.error('--observation-pose requires --camera-visual-mission')
 if args.scene_check and (args.scene != 'tabletop40' or args.smoke):
     parser.error('--scene-check requires --scene tabletop40 and cannot combine with --smoke')
 if args.base_safety_check and (args.scene != 'tabletop40' or args.smoke or args.scene_check or args.camera_check):
@@ -113,7 +133,7 @@ class Demo:
         self.wrist_camera = None
         if ENABLE_WRIST_CAMERA:
             from mobile_manipulator.sensors.wrist_camera import WristCamera
-            self.wrist_camera = WristCamera(self.sim.stage)
+            self.wrist_camera = WristCamera(self.sim.stage, CAMERA_CFG)
             print('[CAMERA] wrist RGB + optical Z-depth enabled', flush=True)
         print(f'[SCENE] {args.scene}; robot spawn and planar support unchanged', flush=True)
         if args.scene_check or args.ground_truth_grasp_mission or args.ground_truth_grasp_check:
@@ -164,6 +184,19 @@ class Demo:
         self.scene.reset()
         if self.wrist_camera is not None:
             self.wrist_camera.reset()
+            if self.wrist_camera.cfg.enable_camera_preview:
+                from omni.kit.viewport.window import ViewportWindow
+                self.camera_preview_window = ViewportWindow(
+                    'Wrist Camera Preview',
+                    width=self.wrist_camera.cfg.width,
+                    height=self.wrist_camera.cfg.height,
+                )
+                self.camera_preview_window.viewport_api.camera_path = self.wrist_camera.cfg.prim_path
+                print(f'[CAMERA] extra viewport follows {self.wrist_camera.cfg.prim_path}', flush=True)
+            else:
+                self.camera_preview_window = None
+        else:
+            self.camera_preview_window = None
         self.initial_arm_verification = applied.verification
         self.home = self.robot.data.joint_pos.clone()
         self.other_ids = [i for i in range(self.robot.num_joints) if i not in self.ids]
@@ -388,6 +421,9 @@ class Demo:
 
     def close(self):
         self.runtime_server.close()
+        if self.camera_preview_window is not None:
+            self.camera_preview_window.destroy()
+            self.camera_preview_window = None
         self.keyboard.clear()
         if self.sim.is_playing() and self.robot.is_initialized:
             self.controller.apply([0.,0.,0.])
@@ -405,6 +441,12 @@ def main():
         if args.camera_check:
             from tools.diagnostics.check_wrist_camera import run_check
             run_check(demo, app, MOBILE_MANIPULATOR_ROOT, arm_speed_deg=args.arm_speed_deg)
+        elif args.camera_visual_mission:
+            from mobile_manipulator.sensors.wrist_camera_demo import run_wrist_camera_visual_mission
+            run_wrist_camera_visual_mission(
+                demo, app, MOBILE_MANIPULATOR_ROOT, observation_pose=args.observation_pose)
+            while app.is_running() and demo.sim.is_playing():
+                demo.step()
         elif args.scene_check:
             from tools.diagnostics.check_tabletop_scene import run_check
             run_check(demo, app, MOBILE_MANIPULATOR_ROOT)

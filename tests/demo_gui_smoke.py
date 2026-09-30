@@ -282,7 +282,7 @@ def run_gripper_runtime_smoke(demo, advance, tap, emit, E, root):
     pads=[geometry['pads'][n]['centroid_local_m'] for n in ['xarm_left_finger','xarm_right_finger']]
     rows={}
     def cli(script,*args):
-        p=subprocess.run([sys.executable,str(root/'tools/control'/script),*map(str,args)],capture_output=True,text=True,timeout=10)
+        p=subprocess.run([sys.executable,str(root/'launch/control'/script),*map(str,args)],capture_output=True,text=True,timeout=10)
         assert p.returncode==0,(p.stdout,p.stderr)
         reply=json.loads(p.stdout);assert reply['ok'] and reply['status']=='accepted'
     def hold(label):

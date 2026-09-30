@@ -51,6 +51,12 @@ docs/version_log/
 如果代码与文档存在冲突：
 先确认实际运行行为，再进行最小修改。
 
+### COMMAND.md 与用户入口
+
+COMMAND.md 只记录用户直接操作项目所需的命令，命令入口应位于 `launch/`。
+`tools/` 和 `tests/` 属于开发、诊断和自动验收，不写入 COMMAND.md。
+人工操作型 entry script 应优先放在 `launch/` 下合适的子目录。
+
 ---
 
 ## 3. 不要主动扩大任务范围

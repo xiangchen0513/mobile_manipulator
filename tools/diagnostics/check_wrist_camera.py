@@ -149,7 +149,7 @@ def run_check(demo, app, root, arm_speed_deg=None):
         report['following'][a+'_to_'+b]=row
 
     def cli(script,*args):
-        p=subprocess.run([sys.executable,str(root/'tools/control'/script),*map(str,args)],capture_output=True,text=True,timeout=10)
+        p=subprocess.run([sys.executable,str(root/'launch/control'/script),*map(str,args)],capture_output=True,text=True,timeout=10)
         assert p.returncode==0,(p.stdout,p.stderr)
         assert json.loads(p.stdout)['ok']
 
