@@ -1,4 +1,4 @@
-"""Local GUI operator commands. Currently only whole-robot reset."""
+"""Local GUI operator reset / leased body-frame base velocity / stop."""
 import argparse
 import json
 from pathlib import Path
@@ -12,10 +12,17 @@ from mobile_manipulator.teleop.runtime_command_server import send_command
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=('reset',))
+    parser.add_argument('command',choices=('reset','base','stop'))
+    parser.add_argument('--vx',type=float,default=0.,help='body forward m/s')
+    parser.add_argument('--vy',type=float,default=0.,help='body left m/s')
+    parser.add_argument('--wz',type=float,default=0.,help='body CCW rad/s')
+    parser.add_argument('--duration',type=float,default=.5,help='base wall-clock lease seconds, maximum 5')
     args = parser.parse_args()
     try:
-        reply = send_command({'type':args.command})
+        command = {'type':args.command if args.command=='reset' else 'base_stop'}
+        if args.command=='base':
+            command=dict(type='base_velocity',command=[args.vx,args.vy,args.wz],duration_s=args.duration)
+        reply = send_command(command)
         print(json.dumps(reply))
         return 0 if reply['ok'] else 1
     except (ValueError,OSError) as exc:

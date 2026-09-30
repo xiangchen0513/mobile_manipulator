@@ -1,10 +1,10 @@
-# Collision 与桌边工作空间基线（C3.5）
+# Collision 与桌边工作空间基线（C3.5 / C3.6）
 
 ## 范围与结论
 
 **C3.5 = PASS；COLLISION OBSERVABILITY = PASS；PHYSICAL HARD-CONTACT RESPONSE = DEFERRED。**
 
-本轮审计实际 collider，建立外部接触分类、只读几何净空与小范围桌边采样。机器人资产、Common Action、C2 抓取、场景几何、接触参数、Camera、灯光与 renderer 均保持原基线。旧 base-table guard 保留。
+C3.5 审计实际 collider，建立外部接触分类、只读几何净空与小范围桌边采样。机器人资产、Common Action、C2 抓取、场景几何、接触参数、Camera、灯光与 renderer 均保持原基线。旧 base-table guard 保留。
 
 几何检查采用实际 collider 的保守 OBB：正的 SAT separation 是欧氏净空下界；OBB overlap 只代表潜在碰撞，不能直接等同于真实 mesh 穿透。工作空间结果仅针对静态观察姿态，不保证到达路径、抓取 IK、完整自碰撞或动态制动安全。
 
@@ -40,9 +40,9 @@ root 合并 collider 的局部 bounds：x=[-0.04131, 0.307165]、y=±0.063、z=[
 
 危险外部接触：`base_table`、`arm_table`、`gripper_table`、`arm_occluder`、`gripper_occluder`；另外记录 `base_occluder` 和非支撑部件的 `robot_ground`。其他 robot–target 接触单独记录为 `ROBOT_TARGET_OTHER`，不冒充正常 finger 接触。robot–robot 接触归为 `SELF_CONTACT_DEFERRED`。
 
-`contact_observation.py` 在 PhysX 初始化之前给 rigid bodies 加 report API（threshold=0），订阅 PhysX contact report。输出 collider pair、分类、FOUND/PERSIST、contact point 数量、active pairs、累计 event count 和 latched 危险标志 `collision_any`。不输出力、冲量或 contact point 坐标。
+`contact_observation.py` 在 PhysX 初始化之前给 rigid bodies 加 report API（threshold=0），订阅 PhysX contact report。输出 collider pair、分类、FOUND/PERSIST、contact point 数量、active pairs、累计 event count 和 latched 危险标志 `collision_any`。C3.5 起初不读取力、冲量或 contact point 坐标；C3.6 增加 position、normal、separation 数据，仍不依赖力阈值。
 
-必须在 `sim.reset()` 前启用 report API；初始化后补加曾遗漏 target–table 事件，已修正。新观测仅由诊断入口 opt-in，正常用户 missions 的控制行为不变。诊断检测到首次危险事件后，在下一 physics step 前清零 base 命令并停止推进。该机制尚未成为用户 mission 的在线安全控制器。
+必须在 `sim.reset()` 前启用 report API；初始化后补加曾遗漏 target–table 事件，已修正。C3.5 的新观测仅由诊断入口 opt-in；C3.6 已在两个有桌面 preset 的正常 GUI 启用报告与 base command 过滤。初始化顺序保持不变。
 
 分类粒度受 fixed merge 限制：link6 的 gripper housing/camera mount 接触整体记为 `arm_*`；不能把同一合并 collider 的事件精确归属某个外壳。
 
@@ -54,7 +54,7 @@ root 合并 collider 的局部 bounds：x=[-0.04131, 0.307165]、y=±0.063、z=[
 
 例：base=(0.40,-0.20) m、yaw=-45°，底盘净空下界 205.0 mm，观察姿态 arm/gripper 净空下界 221.5 mm；旧 visual envelope front x=0.8141 m，超过 0.78 m，因此仍触发 guard。
 
-本轮不放宽 guard。离线 SAFE 并不证明运动路径及后续抓取可行，首次 contact 停止测试也不证明持续硬接触响应稳定。
+C3.5 未放宽 guard。C3.6 的正常人工驾驶已退出该固定阈值，旧实现仅作 debug/历史回归与局部 C2 staging 停点。离线 SAFE 并不证明运动路径及后续抓取可行，首次 contact 停止测试也不证明持续硬接触响应稳定。
 
 ## Geometry-aware clearance
 
@@ -138,3 +138,85 @@ occlusion40 还实际观察到 target–occluder 的 CONTACT_PERSIST，归为 `O
 分类顺序对称性、正常 finger/target 与 support/ground 分类、危险 table/occluder 分类、三维 SAT 高度分离检查通过；Python 编译与 `git diff --check` 通过。
 
 未做：general/full self-collision、manipulability、singularity metric、RL/reward、base reposition policy、viewpoint optimization、MoveIt/cuRobo、动态障碍物、pushing、高保真撞击物理、noise/randomization。runtime selfCollisionEnabled 仍为 false。
+
+
+## C3.6 Runtime collision-safe base interaction
+
+**C3.6 = PASS。** 首次真实 contact、停止压入、退离及 vx/vy/wz 四个用例通过；Mission 01/02 与 occlusion40 回归通过。持续硬接触响应仍 DEFERRED。
+
+### 控制语义
+
+正常 tabletop40 / occlusion40 人工驾驶默认使用 `RuntimeBaseSafety`：
+
+```
+用户 keyboard / localhost base velocity
+  → nominal Common Action clamp
+  → geometry 近距离限速 + 已发生 contact 的方向过滤
+  → PlanarBaseController
+  → physics step / runtime update
+  → PhysX contact report
+  → 首次危险 contact：下一 physics step 前立即写零 planar velocity
+```
+
+**FIRST CONTACT allowed；sustained HARD PUSH prohibited；retreat allowed。**
+
+没有新的固定位置禁区。actual collider OBB 与 table/legs/occluder 净空下界小于 40 mm 时，限制保守 surface speed 至 20 mm/s（平移速度与 yaw×保守半径之和）。该逻辑限速、不在 contact 前停车。机器人上方 arm/gripper 首先碰桌时，同样会过滤底盘命令，因此桌面边缘测试没有假定一定是 chassis。
+
+真实 contact 后，保留 outward planar normal 的退离分量，去掉平移 inward 分量；yaw 若在任一 contact point 增加压入则清零。多 contact 采用保守投影并最终验证，必要时清零平移。切向分量可以保留，因此“停止压入”不等于完全固定 root pose。normal 朝向用实际 collider center 与障碍物 center 确认；yaw 的速度计算使用实际 root COM。
+
+contact LOST 后仍保留方向 latch，直到该 collider pair 的保守 SAT separation >5 mm，再 CLEAR，避免接触短暂消失后立即重新压入。反向退离在 latch 期间仍允许。reset 清除观察器与 safety latch。latch 是局部接触防抖，不是固定桌前 x 阈值。
+
+### 旧 guard 与任务兼容
+
+- 正常 GUI：`--base-safety-mode contact`，默认，不应用旧 fixed-front guard。
+- `--base-safety-mode legacy`：显式 debug/旧行为。
+- 历史 scene/base/C3.5 diagnostics 继续使用旧行为。
+- Mission 01/02 的 `stage_base_at_table` 局部启用旧 guard，复现已验证的 C2 base staging 停点；finally 恢复正常 runtime。没有更改抓取几何、IK、target、actuator 或 physics。
+
+旧 x=0.78 m robot-front 限制不再代表正式桌边工作空间。C3.6 的首次桌面接触 root x≈0.656 m，明显进入原 home/staging root x≈0.448 m 以后的区域。
+
+### 用户控制与事件
+
+现有 `launch/control/send_runtime_command.py` 最小增加 `base` / `stop`。base 为 body-frame `[vx,vy,wz]`，受原 Common Action limits 校验；现实时间 lease 默认 0.5 s、最长 5 s，到期停止。keyboard 运动接管，停止/焦点切换/reset 清除 remote lease；命令 accepted 仍只表示入队。
+
+terminal 用事件形式打印 CONTACT START（分类/pair）、base penetrating command blocked、CONTACT END、CLEAR，不逐 physics frame 打印重复 contact。runtime 可读取：
+
+- `demo.collision_state['active_flags']['base_table']` 等：当前实际 active contact。
+- `demo.collision_state['base_table']` / `collision_any`：自上次 reset 累计 latched 历史标志。
+- `active_pairs`、`contact_starts`、`contact_ends`、`event_counts`。
+- `runtime_base_safety.events`：首次 contact pose、command、point/normal/separation；`last_runtime_safety`：请求/过滤后的 command。
+
+未来 Task/RL 可读取这些事实。本轮没有 reward 数值、RL done 或 episode termination。
+
+### 实际 GUI 验证
+
+桌面边缘使用真实 Carb keyboard events（前进 I、退离 COMMA）；其余三例使用现有 localhost runtime command server，并实际执行 launch/control 子进程验证用户入口。各 setup 先正常 reset，再通过实际 base command 驾驶到测试起点；target 只按既有 reset 恢复原 pose。每例首次接触后继续发送接近命令 120 steps，验证过滤，再反向驾驶到 contact/latch 清除。
+
+| 用例 | 首次 root x/y (m) | yaw (deg) | 实际 collider pair | 结果 |
+|---|---|---:|---|---|
+| table_top_edge_forward | 0.6561 / -0.0008 | -0.03 | `/World/Robot/xarm_link6/collisions` ↔ `/World/Scene/Table/Top/geometry/mesh` | contact / block / retreat PASS |
+| front_leg_forward | 0.6309 / 0.3372 | -0.06 | `/World/Robot/base_footprint/collisions` ↔ `/World/Scene/Table/Leg_0_1/geometry/mesh` | contact / block / retreat PASS |
+| front_leg_lateral | 0.9598 / 0.5715 | -0.10 | `/World/Robot/base_footprint/collisions/mesh_0/box` ↔ `/World/Scene/Table/Leg_0_1/geometry/mesh` | contact / block / retreat PASS |
+| rear_leg_yaw | 1.2814 / 0.6595 | -10.33 | `/World/Robot/base_footprint/collisions/mesh_4/cylinder` ↔ `/World/Scene/Table/Leg_1_1/geometry/mesh` | contact / block / retreat PASS |
+
+桌面边缘首先接触的是 link6 合并 convexHull，分类 `arm_table`；其细分 housing/camera mount 不能从一个合并 collider 的事件中精确区分。前向桌腿为 root 固定合并 collider，侧向桌腿为 chassis Cube，yaw 桌腿为 front-right wheel Cylinder，均分类 `base_table`。
+
+四例全部在首次事件后、下一 physics step 前写零 planar velocity。持续接近阶段的最大平面位移分别约 2.858、1.153、0.838、0.838 mm（包含允许的切向运动与初始惯性残余）；报告的最大 penetration 均为 0 m，以 PhysX contact separation 的负值计算，不能等同于任意未报告表面的完整 penetration metric。最大 roll/pitch 约 0.00156° / 0.03203°，无 NaN、crash 或 PhysX explosion。无持续 root velocity 硬顶。
+
+最终接触证据：`generated/evidence/runtime_collision_safety/20260930_210224_044440/summary.json` 与 `runtime.log`。第一轮完整接触验证仍保留在 `20260930_201405_750351/`。共 1 个桌面边缘用例、3 个桌腿用例；start/point 计数以 JSON 为准，PERSIST header 数不作为独立接触次数。
+
+### Mission 与 scene 回归
+
+| 回归 | 结果 | 证据 |
+|---|---|---|
+| Mission 01 | PASS；真实双指接触、lift/hold/verify，危险接触为零，局部 staging guard 已恢复 | `generated/evidence/runtime_collision_safety/20260930_202513_833610/summary.json` |
+| Mission 02 | PASS；real_intrinsics + preview、RGB-D、双指接触、lift/hold/verify，危险接触为零 | `generated/evidence/runtime_collision_safety/20260930_203143_611712/summary.json` |
+| occlusion40 | PASS；target/occluder/Camera 和两次 reset 正常，危险接触为零 | `generated/evidence/runtime_collision_safety/20260930_204320_724688/summary.json` |
+
+Mission 02 原格式 RGB-D / grasp evidence：`generated/evidence/ground_truth_grasp_rgbd/20260930_203205_581606/`。最终限速实现的四个 GUI 接触用例另行复核通过；所有运行保持单实例，最终宿主进程也已确认退出。
+
+整体验收索引：`generated/evidence/runtime_collision_safety/20260930_210224_044440/baseline_result.json`。Python 编译、单面/多面接触命令过滤、localhost 协议边界校验和 `git diff --check` 通过。
+
+### 当前边界
+
+本层处理 base command，不是 arm trajectory collision planner；保留 arm/gripper 外部接触观测，未建立任意 arm command 的自动安全控制。复杂多接触下 yaw 可以被保守阻断，仍可通过允许的平移退离。保守 OBB 不等于精确 mesh overlap。general self-collision 仍关闭；持续硬接触及高速撞击响应仍 DEFERRED。没有修改 solver、offset、mass、inertia、friction、restitution、actuator 或 timestep。

@@ -26,6 +26,10 @@ from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--scene', choices=SCENE_NAMES, default='empty', help='World preset; default preserves empty world')
+parser.add_argument('--base-safety-mode',choices=('contact','legacy'),default='contact',
+                    help='Manual scene base safety; legacy is the old conservative front-x guard')
+parser.add_argument('--runtime-collision-check',choices=('contacts','mission01','mission02','occlusion'),default=None,
+                    help='C3.6 developer diagnostic; run and exit')
 parser.add_argument('--scene-check', action='store_true', help='Run C0 scene/control diagnostic and exit (tabletop40 only)')
 parser.add_argument('--collision-workspace-check', action='store_true', help='Run C3.5 developer diagnostic and exit')
 parser.add_argument('--collision-workspace-mode', choices=('audit','mission01','mission02','occlusion','contact'),default='audit')
@@ -57,6 +61,7 @@ _selected_camera_cfg = get_wrist_camera_config(args.camera_profile)
 CAMERA_PREVIEW_ENABLED = args.camera_preview or _selected_camera_cfg.enable_camera_preview
 CAMERA_CFG = get_wrist_camera_config(args.camera_profile, enable_camera_preview=CAMERA_PREVIEW_ENABLED)
 ENABLE_WRIST_CAMERA = args.enable_cameras or CAMERA_PREVIEW_ENABLED  # AppLauncher consumes enable_cameras.
+args.enable_cameras = ENABLE_WRIST_CAMERA  # preview 必须同时启用 AppLauncher 的 camera rendering。
 if args.camera_profile != SIM_DEFAULT and not ENABLE_WRIST_CAMERA:
     parser.error('--camera-profile requires --enable_cameras or --camera-preview')
 if args.arm_speed_deg is not None and (not args.camera_check or not math.isfinite(args.arm_speed_deg) or args.arm_speed_deg <= 0):
@@ -97,6 +102,13 @@ if (args.ground_truth_grasp_mission or args.ground_truth_grasp_check) and (
     parser.error('ground-truth grasp requires tabletop40 and runs by itself')
 if args.headless or args.device != 'cpu':
     parser.error('This demo requires GUI (no --headless) and beta2 CPU physics')
+if args.runtime_collision_check:
+    expected_scene='occlusion40' if args.runtime_collision_check=='occlusion' else 'tabletop40'
+    if args.scene!=expected_scene or args.base_safety_mode!='contact' or any((args.smoke,args.scene_check,
+            args.camera_check,args.camera_visual_mission,args.base_safety_check,args.arm_safety_mission,
+            args.ground_truth_grasp_mission,args.ground_truth_grasp_check,args.ground_truth_grasp_rgbd_mission,
+            args.occlusion_mission,args.occlusion_check,args.collision_workspace_check)):
+        parser.error('runtime collision diagnostic requires its matching scene, contact mode and runs by itself')
 if args.collision_workspace_check:
     expected_scene = 'occlusion40' if args.collision_workspace_mode == 'occlusion' else 'tabletop40'
     if args.scene != expected_scene or any((args.smoke,args.scene_check,args.camera_check,args.camera_visual_mission,
@@ -185,7 +197,7 @@ class Demo:
         print('[INIT] planar support configured', flush=True)
         self.old_contact_setting = carb.settings.get_settings().get('/physics/disableContactProcessing')
         carb.settings.get_settings().set_bool('/physics/disableContactProcessing', False)
-        if args.collision_workspace_check:
+        if self.scene.cfg is not None or args.collision_workspace_check:
             from mobile_manipulator.scene.contact_observation import enable_contact_reporting
             enable_contact_reporting(self.sim.stage)
         PhysxSchema.PhysxContactReportAPI.Apply(root).CreateThresholdAttr(0.)
@@ -233,11 +245,26 @@ class Demo:
         self.controller = PlanarBaseController(self.robot, cfg=BASE_COMMAND_LIMITS)
         self.safety_guard = (BaseTableSafetyGuard(BaseTableSafetyCfg(
             table_front_edge_x=self.scene.cfg.table_front_edge_x)) if self.scene.cfg is not None else None)
+        self.legacy_guard_enabled = args.base_safety_mode=='legacy' or args.base_safety_check or args.scene_check or args.collision_workspace_check
+        self.legacy_base_staging = False
+        self.collision_observer = None
+        self.runtime_base_safety = None
+        if self.scene.cfg is not None:
+            from mobile_manipulator.scene.contact_observation import ContactObservation
+            from mobile_manipulator.scene.runtime_base_safety import RuntimeBaseSafety
+            self.collision_observer = ContactObservation(self.sim.stage,self.wheels.values())
+            self.runtime_base_safety = RuntimeBaseSafety(self.sim.stage,self.collision_observer)
+            print('[COLLISION] runtime contact reporting enabled; first contact allowed; retreat allowed',flush=True)
+        self.external_base_command = None
+        self.external_base_until = 0.
+        self.last_base_command = [0.,0.,0.]
+        self.collision_state = {}
         self.last_safety = dict(triggered=False)
         self.last_safety_log = None
         self.body_local_bounds = self._collect_body_bounds()
         self.audit = audit_planar_support(self.sim.stage, self.wheels)
-        self.keyboard = DemoKeyboard(args.linear_speed_min, args.yaw_speed_min, limits=BASE_COMMAND_LIMITS, debug_input=args.debug_input)
+        self.keyboard = DemoKeyboard(args.linear_speed_min, args.yaw_speed_min, limits=BASE_COMMAND_LIMITS,
+                                     debug_input=args.debug_input,on_clear=self.clear_external_base_command)
         print('[INIT] keyboard subscribed', flush=True)
         self.settle_steps = 240
         self.reset_count = 0
@@ -336,6 +363,10 @@ class Demo:
         self.robot.update(DT)
         assert torch.equal(self.robot.data.root_vel_w, torch.zeros_like(self.robot.data.root_vel_w))
         self.pairs.clear()
+        if self.collision_observer is not None:
+            self.collision_observer.clear()
+            self.runtime_base_safety.clear()
+        self.collision_state = {}
         self.settle_steps = 240
         self.reset_count += 1
         print('DEMO_RESET: command/state cleared; settling under gravity', flush=True)
@@ -360,6 +391,22 @@ class Demo:
         if gripper_batch:
             self.gripper.set_target(gripper_batch[-1]['value'])
             module_log('GRIPPER',f'target g={self.gripper.opening:.3f}; accepted target, not a reach result')
+        base_batch=[c for c in batch if c['type'] in ('base_velocity','base_stop')]
+        if base_batch:
+            self.keyboard.clear()
+            command=base_batch[-1]
+            if command['type']=='base_velocity' and self.keyboard.enabled:
+                self.external_base_command=command['command']
+                self.external_base_until=time.monotonic()+command['duration_s']
+
+    def clear_external_base_command(self):
+        self.external_base_command = None
+        self.external_base_until = 0.
+
+    def collision_body_poses(self):
+        from mobile_manipulator.scene.collision_geometry import pose_matrix
+        return {name:pose_matrix(state[:3],state[3:7]) for name,state in
+                zip(self.robot.body_names,array(self.robot.data.body_state_w)[0])}
 
     def snapshot(self):
         pose = array(self.robot.data.root_state_w)[0]
@@ -377,9 +424,16 @@ class Demo:
             module_log('ARM','command complete; holding target')
         before = self.robot.data.root_vel_w.clone()
         command = self.keyboard.command()
+        if any(command):
+            self.clear_external_base_command()  # keyboard motion supersedes remote lease。
+        elif self.external_base_command is not None and self.keyboard.enabled:
+            if time.monotonic() < self.external_base_until:
+                command=self.external_base_command
+            else:
+                self.clear_external_base_command()
         requested, _ = self.controller.compute(command)
         safe_command = array(requested)[0]
-        if self.safety_guard is not None:
+        if self.safety_guard is not None and (self.legacy_guard_enabled or self.legacy_base_staging):
             root = array(self.robot.data.root_state_w)[0]
             front, radius = self._robot_planar_envelope()
             safe_command, self.last_safety = self.safety_guard.apply(
@@ -394,8 +448,16 @@ class Demo:
                 self.last_safety_log = 'active'
             else:
                 self.last_safety_log = None
+        else:
+            self.last_safety = dict(triggered=False)
+        if self.runtime_base_safety is not None:
+            root=array(self.robot.data.root_state_w)[0]
+            safe_command,self.last_runtime_safety=self.runtime_base_safety.apply(safe_command,
+                float(Rotation.from_quat(root[[4,5,6,3]]).as_euler('xyz')[2]),self.collision_body_poses(),
+                array(self.robot.data.root_com_pos_w)[0,:2])
         final, written = self.controller.apply(safe_command)
         final_command = array(final)[0]
+        self.last_base_command = final_command.tolist()
         if not np.allclose(command, final_command):
             notice = tuple(command)
             if notice != self.last_clamp_notice:
@@ -422,6 +484,13 @@ class Demo:
         if self.wrist_camera is not None:
             self.wrist_camera.update(DT)
         snap = self.snapshot()
+        if self.runtime_base_safety is not None:
+            first=self.runtime_base_safety.observe(self.collision_body_poses(),self.last_base_command,
+                                                  dict(position=snap['position'],rpy=snap['rpy']))
+            self.collision_state=self.collision_observer.snapshot()
+            if first:
+                self.controller.apply([0.,0.,0.])  # 报告发生后、下一 physics step 前立即停。
+                self.last_runtime_safety['immediate_stop_after_contact'] = True
         assert np.isfinite(array(self.robot.data.root_state_w)).all() and np.isfinite(array(self.robot.data.joint_pos)).all()
         self.max_rp_deg = np.maximum(self.max_rp_deg, np.abs(np.rad2deg(snap['rpy'][:2])))
         arm_deg = float(torch.abs(self.robot.data.joint_pos[:,self.ids]-current_arm_command).max())*180/np.pi
@@ -460,6 +529,8 @@ class Demo:
             self.controller.apply([0.,0.,0.])
         self.keyboard.close()
         self.contact_sub = None
+        if self.collision_observer is not None:
+            self.collision_observer.close()
         if self.old_contact_setting is not None:
             carb.settings.get_settings().set_bool('/physics/disableContactProcessing', self.old_contact_setting)
 
@@ -469,7 +540,10 @@ def main():
     try:
         demo = Demo()
         print('[RUN] entering GUI loop', flush=True)
-        if args.collision_workspace_check:
+        if args.runtime_collision_check:
+            from tools.diagnostics.check_runtime_collision_safety import run_check
+            run_check(demo,app,MOBILE_MANIPULATOR_ROOT,args.runtime_collision_check)
+        elif args.collision_workspace_check:
             from tools.diagnostics.check_collision_workspace import run_check
             run_check(demo,app,MOBILE_MANIPULATOR_ROOT,args.collision_workspace_mode)
         elif args.ground_truth_grasp_rgbd_mission:

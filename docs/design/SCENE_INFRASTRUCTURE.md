@@ -6,7 +6,7 @@ Robot 是完整 mobile manipulator（base、arm、gripper，以及模型中已�
 
 项目目录约定：`launch/missions/` 放数字排序、独立启动且可观察的 tutorial-style GUI 示例；`tools/diagnostics/` 放自动 PASS/FAIL 与回归检查；`mobile_manipulator/tasks/` 仅在任务逻辑确有复用后创建；新 mission/diagnostic 的 JSON、截图、日志和关键状态存入 `generated/evidence/<name>/<run_id>/`。C0/C1 已有生成数据保留在原目录。
 
-tabletop40 的临时 base 安全 guard 位于 scene/backend 层，不改变 common `[vx, vy, wz]` 语义。它按当前完整机器人刚体包围范围预测前沿逼近，只阻断会越过桌前安全线的前进分量，并在同一预测窗口会逼近时阻断 yaw；撤退和不加重前沿逼近的横移保留。该边界是临时任务限制，不永久禁止进入桌下空间。
+tabletop40 / occlusion40 的 base 安全位于 scene/backend 层，不改变 common `[vx, vy, wz]` 语义。正常人工驾驶使用 contact-aware runtime：接近 collider 时限速，允许首次真实接触，在下一 physics step 前停止，随后过滤加重接触的命令并允许退离。旧固定桌前沿 guard 保留在 legacy/debug 与已验证 C2 staging 的局部停点逻辑中，不代表正式桌边工作空间。详见 [COLLISION_WORKSPACE.md](COLLISION_WORKSPACE.md)。
 
 GUI 原有 `Demo` 继续拥有 SimulationContext、robot、ground/light 和 planar support。新 scene builder 只创建额外世界物体，不再生成 ground/robot，也不修改 wheel support abstraction。
 
@@ -104,6 +104,6 @@ Scene sanity 使用最后 1 s target position range<1 mm、position finite-diffe
 
 新增 `/World/Scene/Occluder`：尺寸 x-depth/y-width/z-height=`0.045/0.08/0.12 m`，中心 `(0.95,0.04,0.46) m`，identity orientation。其底部 z=0.40 m，static collider，无 RigidBodyAPI，不可推动；简单蓝色 `UsdPreviewSurface`，复用 scene 接触材质 `0.5/0.5/0`。它与初始 cube 沿 x 分离 2.5 mm，未移动或缩放 cube。
 
-GUI 对两个有桌面 preset 使用同一原有 table approach guard。C3 仅移动 arm 到既有 `real_intrinsics` 推荐观察姿态，不发 base motion command、不执行 C2 grasp。静态障碍物 reset 后保持 configured pose；target 仍复用现有 dynamic reset 与重力 settling。
+GUI 对两个有桌面 preset 使用同一 contact-aware base runtime。C3 仅移动 arm 到既有 `real_intrinsics` 推荐观察姿态，不发 base motion command、不执行 C2 grasp。静态障碍物 reset 后保持 configured pose；target 仍复用现有 dynamic reset 与重力 settling。
 
 用户入口为 `launch/missions/03_occlusion_scene.py`；开发诊断为 `tools/diagnostics/check_occlusion_scene.py`，后者自动检查初始几何、RGB/Depth 部分遮挡、C2 mesh corridor 干扰和两次 reset 后退出。验收证据及原 C2 base staging 的适用边界见 [OCCLUSION_SCENE.md](../tasks/OCCLUSION_SCENE.md)。未定义 RL visibility/reward/graspability metric，也未做 base reposition 或遮挡恢复。

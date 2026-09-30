@@ -16,6 +16,8 @@ python launch/mobile_manipulator_gui.py
 python launch/mobile_manipulator_gui.py --scene tabletop40
 ```
 
+有桌面场景的人工驾驶默认使用 contact-aware safety：允许首次真实 contact，随后阻止继续压入并允许反向退离。接近 collider 时自动限速。`--base-safety-mode legacy` 可显式启用旧固定前沿 guard，仅用于 debug/历史回归；它不代表正式桌边工作空间。
+
 默认不创建 Camera sensor。需要实时腕部 Camera 时可打开额外 viewport；主 Perspective viewport 保留：
 
 ```bash
@@ -33,13 +35,23 @@ cd ~/isaac/projects/mobile_manipulator
 conda activate env_isaaclab
 python launch/control/send_arm_target.py --deg 2 -94 -2.6 -0.5 97.2 -2.3
 python launch/control/send_arm_target.py --home
+python launch/control/send_arm_target.py --observation
 python launch/control/send_gripper_target.py 1.0  # open
 python launch/control/send_gripper_target.py 0.5  # intermediate
 python launch/control/send_gripper_target.py 0.0  # closed
 python launch/control/send_runtime_command.py reset
+python launch/control/send_runtime_command.py base --vx 0.05 --duration 2
+python launch/control/send_runtime_command.py base --vx -0.05 --duration 2  # retreat
+python launch/control/send_runtime_command.py base --vy 0.05 --duration 2
+python launch/control/send_runtime_command.py base --wz 0.05 --duration 2
+python launch/control/send_runtime_command.py stop
 ```
 
+`base` 使用 body-frame `[vx, vy, wz]`，单位 m/s、m/s、rad/s，与键盘共用 runtime safety。`--duration` 是现实时间 lease，默认 0.5 s、最长 5 s；到期停止，继续驾驶需要续发。`stop`、键盘停止、焦点切换和 reset 清除 lease；键盘运动接管底盘。contact 后反向退离仍允许，实际应用速度可能因接近限速或接触过滤而低于请求值。
+
 Arm target 为六关节绝对角，单位 rad；`--deg` 可输入角度。普通开发插值速度默认45°/s，target 可用 `--max-speed-deg-s` 覆盖。夹爪 `g∈[0,1]`，0 closed、1 open。`reset` 与键盘 `R` 相同；`arm_home` 只回机械臂 home，不改变底盘和夹爪。`accepted` 表示命令已接收，不代表运动已完成。键盘底盘操作：`i/,` 前后、`j/l` 转向、`Shift+j/l` 横移、`k/Space` 停止、`r` reset。
+
+`--observation` 使用推荐的 real_intrinsics 观察位姿，仅发送机械臂目标，不移动底盘或夹爪，也不切换 Camera profile。
 
 ## Tutorial missions
 

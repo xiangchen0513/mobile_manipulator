@@ -58,6 +58,9 @@ class ContactObservation:
         import omni.physx
         self.support_colliders = tuple(support_colliders)
         self.active = {}
+        self.active_details = {}
+        self.starts = Counter()
+        self.ends = Counter()
         self.counts = Counter()
         self.events = []
         self.unsafe_events = []
@@ -78,14 +81,29 @@ class ContactObservation:
             category = classify_contact(*pair, self.support_colliders)
             kind = str(header.type)
             if 'LOST' in kind.upper():
+                if pair in self.active:
+                    self.ends[category] += 1
                 self.active.pop(pair, None)
+                self.active_details.pop(pair, None)
                 continue
             if not header.num_contact_data:
                 continue
+            if pair not in self.active:
+                self.starts[category] += 1
             self.active[pair] = category
             self.counts[category] += 1
             row = dict(pair=list(pair), category=category, event_type=kind, points=int(header.num_contact_data))
             if category in UNSAFE:
+                # Isaac Sim 4.5 ContactReportDemo 的公开数据字段；不依赖力阈值。
+                def vector(v):
+                    return [float(v.x), float(v.y), float(v.z)]
+                offset = header.contact_data_offset
+                points = [dict(position=vector(p.position), normal=vector(p.normal),
+                               separation_m=float(p.separation))
+                          for p in data[offset:offset+header.num_contact_data]]
+                self.active_details[pair] = dict(pair=list(pair), category=category,
+                                                contacts=points)
+                row['contacts'] = points
                 self.latched.add(category)
                 if len(self.unsafe_events) < 200:
                     self.unsafe_events.append(row)
@@ -95,13 +113,16 @@ class ContactObservation:
     def snapshot(self):
         result = {name: name in self.latched for name in UNSAFE}
         result.update(collision_any=bool(self.latched),
+                      active_flags={name: name in self.active.values() for name in UNSAFE},
                       active_pairs=[dict(pair=list(p), category=c) for p, c in self.active.items()],
+                      contact_starts=dict(self.starts), contact_ends=dict(self.ends),
                       event_counts=dict(self.counts), unsafe_events=self.unsafe_events.copy(),
                       task_event_examples=self.events.copy())
         return result
 
     def clear(self):
         self.active.clear(); self.counts.clear(); self.events.clear(); self.unsafe_events.clear(); self.latched.clear()
+        self.active_details.clear(); self.starts.clear(); self.ends.clear()
 
     def close(self):
         self.subscription = None

@@ -191,6 +191,8 @@ def stage_base_at_table(demo, app, *, cruise_speed_m_s=.08):
     initial = demo.snapshot()['position']
     cruise_steps = 0
     approach_steps = 0
+    saved_staging = getattr(demo,'legacy_base_staging',False)
+    demo.legacy_base_staging = True  # 仅复现 C2 到位停点，不约束正常人工 runtime。
     try:
         for _ in range(1800):
             if not app.is_running(): raise RuntimeError('Simulator closed during guarded base staging')
@@ -213,6 +215,7 @@ def stage_base_at_table(demo, app, *, cruise_speed_m_s=.08):
             raise RuntimeError('BASE_UNREACHABLE: staging did not reach the scene safety boundary')
     finally:
         demo.keyboard.clear()
+        demo.legacy_base_staging = saved_staging
     return dict(initial=initial, staged=demo.snapshot()['position'], safety_guard=dict(demo.last_safety),
                 action_body=[cruise_speed_m_s,0.,0.], approach_speed_m_s=.08,
                 cruise_steps=cruise_steps, approach_steps=approach_steps)

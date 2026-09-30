@@ -13,6 +13,8 @@ import time
 
 from mobile_manipulator.control.arm_target import angles_to_rad, validate_arm_target, validate_speed, DEFAULT_ARM_TARGET_SPEED_RAD_S
 from mobile_manipulator.control.gripper_target import validate_gripper_target
+from mobile_manipulator.config import BASE_COMMAND_LIMITS
+import math
 
 ADDRESS = ('127.0.0.1', 49321)
 MAX_MESSAGE_BYTES = 4096
@@ -30,11 +32,22 @@ def parse_command(raw):
     if not isinstance(data, dict):
         raise ValueError('message must be an object')
     kind = data.get('type')
+    if kind == 'base_velocity':
+        if set(data) != {'type','command','duration_s'}:
+            raise ValueError('base_velocity requires command and duration_s')
+        command = data['command']; duration = data['duration_s']
+        if not isinstance(command,list) or len(command)!=3 or any(
+                isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v)
+                or abs(v)>limit for v,limit in zip(command,BASE_COMMAND_LIMITS.axis_maxima)):
+            raise ValueError('base command must be three finite values within Common Action limits')
+        if isinstance(duration,bool) or not isinstance(duration,(int,float)) or not math.isfinite(duration) or not 0<duration<=5:
+            raise ValueError('duration_s must be in (0,5]; wall-clock lease, renew to continue')
+        return dict(type=kind,command=list(map(float,command)),duration_s=float(duration))
     if kind == 'gripper_target':
         if set(data) != {'type','value'}:
             raise ValueError('gripper_target requires only type and value')
         return dict(type=kind,value=validate_gripper_target(data['value']))
-    if kind in ('arm_home','reset'):
+    if kind in ('arm_home','reset','base_stop'):
         if set(data) != {'type'}:
             raise ValueError('unexpected fields')
         return {'type':kind}

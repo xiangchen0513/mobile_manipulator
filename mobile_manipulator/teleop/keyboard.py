@@ -62,7 +62,8 @@ def _key_name(key_input):
 
 
 class DemoKeyboard:
-    def __init__(self, linear_min=.02, yaw_min=.05, *, limits: BaseCommandLimits = BASE_COMMAND_LIMITS, debug_input=False):
+    def __init__(self, linear_min=.02, yaw_min=.05, *, limits: BaseCommandLimits = BASE_COMMAND_LIMITS, debug_input=False,on_clear=None):
+        self.on_clear = on_clear
         self.limits = limits
         linear_max = limits.linear_speed_setting_max
         yaw_max = limits.yaw_speed_setting_max
@@ -108,6 +109,8 @@ class DemoKeyboard:
     def clear(self):
         self.active_key = None
         self.direction = (0,0,0)
+        if self.on_clear is not None:
+            self.on_clear()
 
     def command(self):
         if not self.enabled:
