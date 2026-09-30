@@ -3,6 +3,15 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class OccluderCfg:
+    # x depth, y width, z height; only occlusion40 adds this fixed collider.
+    size: tuple[float, float, float] = (.045, .08, .12)
+    position: tuple[float, float, float] = (.95, .04, .46)
+    path: str = '/World/Scene/Occluder'
+    diffuse_color: tuple[float, float, float] = (.08, .25, .65)
+
+
+@dataclass(frozen=True)
 class TabletopSceneCfg:
     # Only top height is frozen. Remaining geometry/materials are PROVISIONAL.
     table_height: float = .40  # upper surface above ground, NOT center height
@@ -23,6 +32,7 @@ class TabletopSceneCfg:
     restitution: float = 0.
     table_path: str = '/World/Scene/Table'
     target_path: str = '/World/Scene/Target'
+    occluder: OccluderCfg | None = None
 
     @property
     def table_center(self):
@@ -36,7 +46,7 @@ class TabletopSceneCfg:
                 self.table_height + self.target_size[2] / 2 + self.target_clearance)
 
 
-SCENE_NAMES = ('empty', 'tabletop40')
+SCENE_NAMES = ('empty', 'tabletop40', 'occlusion40')
 
 
 def get_scene_cfg(name):
@@ -44,4 +54,6 @@ def get_scene_cfg(name):
         return None
     if name == 'tabletop40':
         return TabletopSceneCfg()
+    if name == 'occlusion40':
+        return TabletopSceneCfg(occluder=OccluderCfg())
     raise ValueError(f'Unknown scene {name!r}; choose from {SCENE_NAMES}')

@@ -158,8 +158,10 @@ asset cfg 负责组装机器人，control config 负责如何使用它；不要�
 | GUI teleop | 可用；base keyboard、arm/gripper runtime、统一reset及共存smoke通过 |
 | Gripper free-space position control | **PASS**（Beta3）；GUI/runtime 可控制，G1 geometry 作为 G2 functional surrogate |
 | Camera simulation | C1腕部RGB/Z-depth、K、pose、arm/base随动与reset已验证；`sim_default` 为回归基线，`real_intrinsics` 配合专用观察姿态可完整观察目标并推荐后续 task 显式使用，`real_extrinsics_candidate` 仅诊断 |
-| Scene infrastructure | `empty`（默认）/`tabletop40`：40 cm静态桌与deterministic dynamic target；不含Task逻辑 |
+| Scene infrastructure | `empty`（默认）/`tabletop40`；`occlusion40` 复用 40 cm桌与dynamic target，追加一个固定 occluder |
 | Ground-truth grasp mission | **C2 PASS**：tabletop40 5 cm dynamic cube，真实双指PhysX接触，三轮 reset/repeat 抬升验收 |
+| Visual environment baseline | **C2.5 PASS**：固定 lighting/material/RTX performance，real_intrinsics + 推荐观察姿态，clean RGB/Z-depth，无人工 noise/randomization |
+| Deterministic occlusion scene | **C3 PASS**：occlusion40 固定 cuboid 明显部分遮挡 target，原 C2 finger corridor BLOCKED，reset 与 tabletop40/Camera 回归通过；无恢复策略 |
 | Task environment / RL | TODO |
 | Sim2Real interface | [最小接口契约已冻结](docs/design/SIM2REAL_INTERFACE.md)：actions、arm q state及camera/reset语义边界；实机映射/响应仍待验证 |
 
@@ -187,9 +189,11 @@ python launch/mobile_manipulator_gui.py
 
 - [COMMAND.md](COMMAND.md)：当前操作命令。
 - [SCENE_INFRASTRUCTURE.md](docs/design/SCENE_INFRASTRUCTURE.md)：Robot / Scene / Task 分层、empty/tabletop40 与暂定几何。
+- [VISUAL_ENVIRONMENT.md](docs/design/VISUAL_ENVIRONMENT.md)：C2.5 固定灯光、材质、渲染和 clean RGB/Depth 基线。
 - [CAMERA_INFRASTRUCTURE.md](docs/design/CAMERA_INFRASTRUCTURE.md)：腕部 RGB-D 配置、坐标系、depth 语义和验证。
 - [SIM2REAL_INTERFACE.md](docs/design/SIM2REAL_INTERFACE.md)：Foundation Control 完成后的最小 Sim2Real 语义契约与实机待验证项。
 - [GROUND_TRUTH_GRASP.md](docs/tasks/GROUND_TRUTH_GRASP.md)：C2 ground-truth 抓取流程、成功条件与验证结果。
+- [OCCLUSION_SCENE.md](docs/tasks/OCCLUSION_SCENE.md)：C3 固定部分遮挡、原 C2 manipulation corridor 阻挡与验证范围。
 - [ISAAC_SIM_DEVELOPMENT_ROADMAP.md](docs/ISAAC_SIM_DEVELOPMENT_ROADMAP.md)：未来开发规划；其中早期 `scripts/` 目录建议属于旧规划，当前布局以本 README 为准。
 - [DEVELOPMENT_HISTORY.md](docs/version_log/DEVELOPMENT_HISTORY.md)：模型、控制、失败诊断和结构演进历史。
 - [STM32_BASE_CONTROL_AUDIT.md](docs/version_log/STM32_BASE_CONTROL_AUDIT.md)：真实底盘软件/控制链审计，供后续 Sim2Real 参考。

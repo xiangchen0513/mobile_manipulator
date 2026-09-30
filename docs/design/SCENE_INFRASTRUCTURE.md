@@ -10,6 +10,8 @@ tabletop40 的临时 base 安全 guard 位于 scene/backend 层，不改变 comm
 
 GUI 原有 `Demo` 继续拥有 SimulationContext、robot、ground/light 和 planar support。新 scene builder 只创建额外世界物体，不再生成 ground/robot，也不修改 wheel support abstraction。
 
+当前固定灯光、视觉/接触材质、renderer 与 clean RGB/Depth 的 C2.5 审计见 [VISUAL_ENVIRONMENT.md](VISUAL_ENVIRONMENT.md)。
+
 ## 场景选择与实现
 
 ```bash
@@ -86,7 +88,7 @@ Scene sanity 使用最后 1 s target position range<1 mm、position finite-diffe
 | S2 | 74 cm；工作区可能进一步受限，待验证 |
 | S3 | front barrier/apron、navigation parking error、object randomization |
 
-当前只实现 empty/tabletop40。40 cm 的预期浅工作区约 0–0.20 m 是后续实验规划，不是可达性判定。
+当前实现 empty/tabletop40，以及在相同桌面上追加一个 static cuboid 的 occlusion40。40 cm 的预期浅工作区约 0–0.20 m 是后续实验规划，不是可达性判定。
 
 实车 y 横移的 deadzone、较大 vy 才能可靠横移、x/yaw coupling 作为未来 Sim2Real execution effect 保留；本轮不改 BaseAction，不向 Isaac 注入人为 deadzone/coupling。
 
@@ -95,3 +97,13 @@ Scene sanity 使用最后 1 s target position range<1 mm、position finite-diffe
 以上均不属于C0实现范围：Camera sensor/RGB/Depth后来由独立robot sensor层接入，见 [CAMERA_INFRASTRUCTURE.md](CAMERA_INFRASTRUCTURE.md)。IK、ground-truth grasp、occluder、visibility/reachability/graspability metrics、reward、RL、randomization、ROS2、Real adapter和真实横移模型仍未实现。
 
 **NEXT = C1 Wrist Camera Simulation**：在 tabletop40 中实现和验证 RGB、Depth、intrinsics、extrinsics、camera motion following。C0 不进入 C1。
+
+## C3：occlusion40
+
+`get_scene_cfg('occlusion40')` 返回相同 `TabletopSceneCfg` 基线，加一个可选 `OccluderCfg`。`TabletopScene` 复用既有桌面、四腿、target 与 static cuboid 创建逻辑；`tabletop40` 的 `occluder=None`，原几何、质量、材质、target reset 不变。Scene 只生成物体；相机仍属于 Robot，观察与几何取证放在 mission/task 辅助代码。
+
+新增 `/World/Scene/Occluder`：尺寸 x-depth/y-width/z-height=`0.045/0.08/0.12 m`，中心 `(0.95,0.04,0.46) m`，identity orientation。其底部 z=0.40 m，static collider，无 RigidBodyAPI，不可推动；简单蓝色 `UsdPreviewSurface`，复用 scene 接触材质 `0.5/0.5/0`。它与初始 cube 沿 x 分离 2.5 mm，未移动或缩放 cube。
+
+GUI 对两个有桌面 preset 使用同一原有 table approach guard。C3 仅移动 arm 到既有 `real_intrinsics` 推荐观察姿态，不发 base motion command、不执行 C2 grasp。静态障碍物 reset 后保持 configured pose；target 仍复用现有 dynamic reset 与重力 settling。
+
+用户入口为 `launch/missions/03_occlusion_scene.py`；开发诊断为 `tools/diagnostics/check_occlusion_scene.py`，后者自动检查初始几何、RGB/Depth 部分遮挡、C2 mesh corridor 干扰和两次 reset 后退出。验收证据及原 C2 base staging 的适用边界见 [OCCLUSION_SCENE.md](../tasks/OCCLUSION_SCENE.md)。未定义 RL visibility/reward/graspability metric，也未做 base reposition 或遮挡恢复。

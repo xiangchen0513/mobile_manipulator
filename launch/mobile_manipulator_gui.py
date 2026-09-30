@@ -33,6 +33,8 @@ parser.add_argument('--ground-truth-grasp-mission', action='store_true', help='R
 parser.add_argument('--ground-truth-grasp-check', action='store_true', help='Run three automatic C2 grasp trials and exit')
 parser.add_argument('--camera-check', action='store_true', help='Run C1 wrist RGB-D diagnostic; requires --enable_cameras')
 parser.add_argument('--camera-visual-mission', action='store_true', help='Run tutorial capture of wrist RGB-D; requires --enable_cameras')
+parser.add_argument('--occlusion-mission', action='store_true', help='Observe deterministic occlusion40 without executing a grasp')
+parser.add_argument('--occlusion-check', action='store_true', help='Validate occlusion40 geometry, RGB-D and reset; exit')
 parser.add_argument('--camera-profile', choices=CAMERA_PROFILE_NAMES, default=SIM_DEFAULT,
                     help='Wrist Camera profile; default sim_default')
 parser.add_argument('--camera-preview', action='store_true', help='Open an additional live wrist-camera viewport')
@@ -63,7 +65,15 @@ if args.camera_visual_mission and (
         or args.camera_check or args.base_safety_check or args.arm_safety_mission
         or args.ground_truth_grasp_mission or args.ground_truth_grasp_check):
     parser.error('--camera-visual-mission requires --scene tabletop40 --enable_cameras and runs by itself')
-if args.observation_pose is not None and not args.camera_visual_mission:
+if args.occlusion_mission or args.occlusion_check:
+    if (args.scene != 'occlusion40' or not args.enable_cameras or args.camera_profile != 'real_intrinsics'
+            or args.observation_pose not in (None, 'real-intrinsics')
+            or sum(bool(getattr(args, name)) for name in (
+                'occlusion_mission', 'occlusion_check', 'camera_check', 'camera_visual_mission',
+                'scene_check', 'base_safety_check', 'arm_safety_mission',
+                'ground_truth_grasp_mission', 'ground_truth_grasp_check', 'smoke')) != 1):
+        parser.error('occlusion mission/check requires occlusion40, real_intrinsics and cameras; runs by itself')
+if args.observation_pose is not None and not (args.camera_visual_mission or args.occlusion_mission or args.occlusion_check):
     parser.error('--observation-pose requires --camera-visual-mission')
 if args.scene_check and (args.scene != 'tabletop40' or args.smoke):
     parser.error('--scene-check requires --scene tabletop40 and cannot combine with --smoke')
@@ -139,7 +149,7 @@ class Demo:
         if args.scene_check or args.ground_truth_grasp_mission or args.ground_truth_grasp_check:
             PhysxSchema.PhysxContactReportAPI.Apply(
                 self.sim.stage.GetPrimAtPath(self.scene.cfg.target_path)).CreateThresholdAttr(0.)
-        if args.scene == 'tabletop40':
+        if self.scene.cfg is not None:
             self.sim.set_camera_view([2., -2., 1.6], [.55, 0., .30])
         print('[INIT] robot spawned', flush=True)
         prims = list(Usd.PrimRange(self.sim.stage.GetPrimAtPath('/World/Robot'), Usd.TraverseInstanceProxies()))
@@ -204,7 +214,7 @@ class Demo:
         print('[INIT] configured arm state and hold applied', json.dumps(applied.verification), flush=True)
         self.controller = PlanarBaseController(self.robot, cfg=BASE_COMMAND_LIMITS)
         self.safety_guard = (BaseTableSafetyGuard(BaseTableSafetyCfg(
-            table_front_edge_x=self.scene.cfg.table_front_edge_x)) if args.scene == 'tabletop40' else None)
+            table_front_edge_x=self.scene.cfg.table_front_edge_x)) if self.scene.cfg is not None else None)
         self.last_safety = dict(triggered=False)
         self.last_safety_log = None
         self.body_local_bounds = self._collect_body_bounds()
@@ -438,7 +448,13 @@ def main():
     try:
         demo = Demo()
         print('[RUN] entering GUI loop', flush=True)
-        if args.camera_check:
+        if args.occlusion_mission or args.occlusion_check:
+            from mobile_manipulator.tasks.occlusion_scene import run
+            run(demo, app, MOBILE_MANIPULATOR_ROOT, check=args.occlusion_check)
+            if args.occlusion_mission:
+                while app.is_running() and demo.sim.is_playing():
+                    demo.step()
+        elif args.camera_check:
             from tools.diagnostics.check_wrist_camera import run_check
             run_check(demo, app, MOBILE_MANIPULATOR_ROOT, arm_speed_deg=args.arm_speed_deg)
         elif args.camera_visual_mission:

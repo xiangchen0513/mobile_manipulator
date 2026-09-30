@@ -16,10 +16,10 @@ class TabletopScene:
             static_friction=cfg.static_friction, dynamic_friction=cfg.dynamic_friction,
             restitution=cfg.restitution)
 
-        def static_box(path, size, position):
+        def static_box(path, size, position, color=(.48, .32, .18)):
             box = sim_utils.CuboidCfg(size=size, collision_props=sim_utils.CollisionPropertiesCfg(),
                 physics_material=material,
-                visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(.48, .32, .18)))
+                visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=color))
             box.func(path, box, translation=position)
 
         static_box(cfg.table_path + '/Top',
@@ -39,6 +39,9 @@ class TabletopScene:
                 collision_props=sim_utils.CollisionPropertiesCfg(), physics_material=material,
                 visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(.85, .12, .06))),
             init_state=RigidObjectCfg.InitialStateCfg(pos=cfg.target_position)))
+        if cfg.occluder is not None:
+            obstacle = cfg.occluder
+            static_box(obstacle.path, obstacle.size, obstacle.position, obstacle.diffuse_color)
 
     def reset(self):
         if self.target is not None:

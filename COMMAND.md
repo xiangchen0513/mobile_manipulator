@@ -22,7 +22,7 @@ python launch/mobile_manipulator_gui.py --scene tabletop40
 python launch/mobile_manipulator_gui.py --scene tabletop40 --camera-preview
 ```
 
-`--camera-preview` 默认关闭，并自动启用相机。也可显式使用 `--enable_cameras` 创建 sensor、但不打开额外 viewport。profile 默认 `sim_default`；人工 RGB-D 例程支持 `sim_default`、`real_intrinsics`、`real_extrinsics_candidate`。后两者用于真实内参近似和外参候选对照；当前 tabletop40 观察姿态下，`real_intrinsics` 会把 cube 部分裁出画面，任务观察仍使用 `sim_default`。详见 [CAMERA_INFRASTRUCTURE.md](docs/design/CAMERA_INFRASTRUCTURE.md)。
+`--camera-preview` 默认关闭，并自动启用相机。也可显式使用 `--enable_cameras` 创建 sensor、但不打开额外 viewport。profile 默认 `sim_default`；人工 RGB-D 例程支持 `sim_default`、`real_intrinsics`、`real_extrinsics_candidate`。`real_intrinsics` 配合专用观察姿态（joint5=34°）可完整观察目标，是推荐 task camera profile；`sim_default` 保持 C1 regression baseline，`real_extrinsics_candidate` 仅用于外参候选诊断。详见 [CAMERA_INFRASTRUCTURE.md](docs/design/CAMERA_INFRASTRUCTURE.md)。
 
 ## 人工控制
 
@@ -52,6 +52,9 @@ python launch/missions/01_ground_truth_grasp.py
 python launch/missions/02_wrist_camera_rgbd.py --camera-profile sim_default --camera-preview
 python launch/missions/02_wrist_camera_rgbd.py --camera-profile real_intrinsics --camera-preview
 python launch/missions/02_wrist_camera_rgbd.py --camera-profile real_extrinsics_candidate --camera-preview
+python launch/missions/03_occlusion_scene.py
 ```
 
 `01_ground_truth_grasp.py` 演示真值抓取；`02_wrist_camera_rgbd.py` 采集腕部 RGB 与米制 depth 并保持窗口供观察。完成后关闭窗口或按 Ctrl+C 退出，再启动其他 Isaac 实例。`real_intrinsics` 默认选择验证过的专用观察姿态（joint5=34°），同时保持已验证的仿真 mount；需要比较姿态时可用 `--observation-pose sim-default` 或 `--observation-pose real-intrinsics`。`real_extrinsics_candidate` 仅用于外参候选诊断。后续 task 推荐显式选择 `real_intrinsics`；全局 Camera 默认仍为 `sim_default`。
+
+`03_occlusion_scene.py` 加载固定 `occlusion40`，自动启用 `real_intrinsics`、推荐观察姿态和现有 camera preview，保存 RGB/Depth 与场景几何检查结果后保留窗口供观察。它不移动底盘、不执行抓取或自动解决遮挡。详情见 [OCCLUSION_SCENE.md](docs/tasks/OCCLUSION_SCENE.md)。本机严格只运行一个 Isaac Sim；启动下一例程前确认上一进程完全退出。
