@@ -27,6 +27,8 @@ from isaaclab.app import AppLauncher
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--scene', choices=SCENE_NAMES, default='empty', help='World preset; default preserves empty world')
 parser.add_argument('--scene-check', action='store_true', help='Run C0 scene/control diagnostic and exit (tabletop40 only)')
+parser.add_argument('--collision-workspace-check', action='store_true', help='Run C3.5 developer diagnostic and exit')
+parser.add_argument('--collision-workspace-mode', choices=('audit','mission01','mission02','occlusion','contact'),default='audit')
 parser.add_argument('--base-safety-check', action='store_true', help='Run three guarded tabletop40 approach/retreat/reset cycles')
 parser.add_argument('--arm-safety-mission', action='store_true', help='Run a safe arm pose and joint-limit rejection demo')
 parser.add_argument('--ground-truth-grasp-mission', action='store_true', help='Run the C2 tutorial grasp and leave the result visible')
@@ -95,6 +97,12 @@ if (args.ground_truth_grasp_mission or args.ground_truth_grasp_check) and (
     parser.error('ground-truth grasp requires tabletop40 and runs by itself')
 if args.headless or args.device != 'cpu':
     parser.error('This demo requires GUI (no --headless) and beta2 CPU physics')
+if args.collision_workspace_check:
+    expected_scene = 'occlusion40' if args.collision_workspace_mode == 'occlusion' else 'tabletop40'
+    if args.scene != expected_scene or any((args.smoke,args.scene_check,args.camera_check,args.camera_visual_mission,
+            args.base_safety_check,args.arm_safety_mission,args.ground_truth_grasp_mission,
+            args.ground_truth_grasp_check,args.ground_truth_grasp_rgbd_mission,args.occlusion_mission,args.occlusion_check)):
+        parser.error('collision workspace diagnostic requires its matching scene and runs by itself')
 if not 2 <= args.status_hz <= 5:
     parser.error('--status-hz must be between 2 and 5')
 if not (0 < args.linear_speed_min <= .2 <= BASE_COMMAND_LIMITS.linear_speed_setting_max < float('inf')
@@ -177,6 +185,9 @@ class Demo:
         print('[INIT] planar support configured', flush=True)
         self.old_contact_setting = carb.settings.get_settings().get('/physics/disableContactProcessing')
         carb.settings.get_settings().set_bool('/physics/disableContactProcessing', False)
+        if args.collision_workspace_check:
+            from mobile_manipulator.scene.contact_observation import enable_contact_reporting
+            enable_contact_reporting(self.sim.stage)
         PhysxSchema.PhysxContactReportAPI.Apply(root).CreateThresholdAttr(0.)
         self.pairs = set()
         self.ground_identities = {}
@@ -458,7 +469,10 @@ def main():
     try:
         demo = Demo()
         print('[RUN] entering GUI loop', flush=True)
-        if args.ground_truth_grasp_rgbd_mission:
+        if args.collision_workspace_check:
+            from tools.diagnostics.check_collision_workspace import run_check
+            run_check(demo,app,MOBILE_MANIPULATOR_ROOT,args.collision_workspace_mode)
+        elif args.ground_truth_grasp_rgbd_mission:
             from mobile_manipulator.tasks.ground_truth_grasp_rgbd import run
             result = run(demo, app, MOBILE_MANIPULATOR_ROOT, observation_pose=args.observation_pose)
             if result['pass_test']:

@@ -1,0 +1,107 @@
+"""外部 contact 分类与观测；不定义 reward，不更改控制或物理参数。"""
+from collections import Counter
+
+
+UNSAFE = ('base_table', 'arm_table', 'gripper_table', 'arm_occluder',
+          'gripper_occluder', 'base_occluder', 'robot_ground')
+
+
+def robot_group(path):
+    if not path.startswith('/World/Robot/'):
+        return None
+    name = path.split('/')[3]
+    if name == 'base_footprint' or name.endswith('_link') and not name.startswith('xarm_'):
+        return 'base'
+    if name in ('xarm_link1', 'xarm_link2', 'xarm_link3', 'xarm_link4', 'xarm_link5', 'xarm_link6'):
+        # link6 合并了 wrist、gripper base、camera mount；整体按 arm 分类。
+        return 'arm'
+    if name.startswith('xarm_'):
+        return 'gripper'
+    return 'base'
+
+
+def classify_contact(first, second, support_colliders=()):
+    robot, other = (first, second) if robot_group(first) else (second, first)
+    group = robot_group(robot)
+    if first.startswith('/World/Robot/') and second.startswith('/World/Robot/'):
+        return 'SELF_CONTACT_DEFERRED'
+    if group:
+        if other.startswith('/World/Scene/Target'):
+            return 'TASK_FINGER_TARGET' if ('finger' in robot or 'gripper' in robot) else 'ROBOT_TARGET_OTHER'
+        if other.startswith('/World/Ground/'):
+            return 'TASK_SUPPORT_GROUND' if robot in support_colliders else 'robot_ground'
+        if other.startswith('/World/Scene/Table/'):
+            return group + '_table'
+        if other.startswith('/World/Scene/Occluder'):
+            return group + '_occluder'
+    if any(p.startswith('/World/Scene/Target') for p in (first, second)) and any(
+            p.startswith('/World/Scene/Table/') for p in (first, second)):
+        return 'TASK_TARGET_TABLE'
+    return 'OTHER'
+
+
+def enable_contact_reporting(stage):
+    """必须在 sim.reset()/PhysX 初始化之前调用；不改 collider/drive/contact physics。"""
+    from pxr import Usd,UsdPhysics,PhysxSchema
+    paths=[]
+    for prim in Usd.PrimRange.Stage(stage):
+        if prim.HasAPI(UsdPhysics.RigidBodyAPI):
+            PhysxSchema.PhysxContactReportAPI.Apply(prim).CreateThresholdAttr(0.)
+            paths.append(str(prim.GetPath()))
+    return paths
+
+
+class ContactObservation:
+    """直接订阅已有 PhysX report；snapshot 提供 active 与 latched 危险标志。"""
+    def __init__(self, stage, support_colliders):
+        from pxr import Usd, UsdPhysics, PhysxSchema
+        import omni.physx
+        self.support_colliders = tuple(support_colliders)
+        self.active = {}
+        self.counts = Counter()
+        self.events = []
+        self.unsafe_events = []
+        self.latched = set()
+        self.reporting_bodies = []
+        for prim in Usd.PrimRange.Stage(stage):
+            if prim.HasAPI(UsdPhysics.RigidBodyAPI):
+                api = PhysxSchema.PhysxContactReportAPI(prim)
+                if not api:
+                    raise RuntimeError('Contact reporting must be enabled before PhysX initialization: '+str(prim.GetPath()))
+                self.reporting_bodies.append(str(prim.GetPath()))
+        self.subscription = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(self._contact)
+
+    def _contact(self, headers, data):
+        from pxr import PhysicsSchemaTools
+        for header in headers:
+            pair = tuple(sorted(str(PhysicsSchemaTools.intToSdfPath(v)) for v in (header.collider0, header.collider1)))
+            category = classify_contact(*pair, self.support_colliders)
+            kind = str(header.type)
+            if 'LOST' in kind.upper():
+                self.active.pop(pair, None)
+                continue
+            if not header.num_contact_data:
+                continue
+            self.active[pair] = category
+            self.counts[category] += 1
+            row = dict(pair=list(pair), category=category, event_type=kind, points=int(header.num_contact_data))
+            if category in UNSAFE:
+                self.latched.add(category)
+                if len(self.unsafe_events) < 200:
+                    self.unsafe_events.append(row)
+            elif len(self.events) < 200:
+                self.events.append(row)
+
+    def snapshot(self):
+        result = {name: name in self.latched for name in UNSAFE}
+        result.update(collision_any=bool(self.latched),
+                      active_pairs=[dict(pair=list(p), category=c) for p, c in self.active.items()],
+                      event_counts=dict(self.counts), unsafe_events=self.unsafe_events.copy(),
+                      task_event_examples=self.events.copy())
+        return result
+
+    def clear(self):
+        self.active.clear(); self.counts.clear(); self.events.clear(); self.unsafe_events.clear(); self.latched.clear()
+
+    def close(self):
+        self.subscription = None
