@@ -49,12 +49,10 @@ Arm target 为六关节绝对角，单位 rad；`--deg` 可输入角度。普通
 cd ~/isaac/projects/mobile_manipulator
 conda activate env_isaaclab
 python launch/missions/01_ground_truth_grasp.py
-python launch/missions/02_wrist_camera_rgbd.py --camera-profile sim_default --camera-preview
-python launch/missions/02_wrist_camera_rgbd.py --camera-profile real_intrinsics --camera-preview
-python launch/missions/02_wrist_camera_rgbd.py --camera-profile real_extrinsics_candidate --camera-preview
+python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview
 python launch/missions/03_occlusion_scene.py
 ```
 
-`01_ground_truth_grasp.py` 演示真值抓取；`02_wrist_camera_rgbd.py` 采集腕部 RGB 与米制 depth 并保持窗口供观察。完成后关闭窗口或按 Ctrl+C 退出，再启动其他 Isaac 实例。`real_intrinsics` 默认选择验证过的专用观察姿态（joint5=34°），同时保持已验证的仿真 mount；需要比较姿态时可用 `--observation-pose sim-default` 或 `--observation-pose real-intrinsics`。`real_extrinsics_candidate` 仅用于外参候选诊断。后续 task 推荐显式选择 `real_intrinsics`；全局 Camera 默认仍为 `sim_default`。
+`01_ground_truth_grasp.py` 是基础真值抓取；`02_ground_truth_grasp_rgbd.py` 默认使用 `real_intrinsics` wrist Camera 和推荐观察姿态，保持抬高的相机以 0.4 m/s 巡航前进、桌边减速，到位后直接从 observation 进入同一套真值抓取，不回 home。保存 before/after RGB、metric Depth、Camera 信息和共享抓取结果。推荐带 `--camera-preview` 运行；完成后保持窗口供观察。关闭窗口或 Ctrl+C 并确认进程完全退出，再启动下一个例程。Camera 全局默认仍为 `sim_default`。
 
 `03_occlusion_scene.py` 加载固定 `occlusion40`，自动启用 `real_intrinsics`、推荐观察姿态和现有 camera preview，保存 RGB/Depth 与场景几何检查结果后保留窗口供观察。它不移动底盘、不执行抓取或自动解决遮挡。详情见 [OCCLUSION_SCENE.md](docs/tasks/OCCLUSION_SCENE.md)。本机严格只运行一个 Isaac Sim；启动下一例程前确认上一进程完全退出。

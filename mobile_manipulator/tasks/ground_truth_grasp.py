@@ -181,6 +181,43 @@ def _settle_target(demo, app):
     raise RuntimeError('TARGET_NOT_SETTLED: cube did not settle within 10 simulation seconds')
 
 
+def stage_base_at_table(demo, app, *, cruise_speed_m_s=.08):
+    """复用 C2 guard 前移；较快巡航在桌边切回已验证的到位速度。"""
+    from mobile_manipulator.config import BASE_COMMAND_LIMITS
+    if not np.isfinite(cruise_speed_m_s) or not .08 <= cruise_speed_m_s <= BASE_COMMAND_LIMITS.vx_max:
+        raise ValueError('Staging speed must be within [0.08, vx_max]')
+    if demo.safety_guard is None:
+        raise RuntimeError('BASE_UNREACHABLE: guarded staging requires a scene safety guard')
+    initial = demo.snapshot()['position']
+    cruise_steps = 0
+    approach_steps = 0
+    try:
+        for _ in range(1800):
+            if not app.is_running(): raise RuntimeError('Simulator closed during guarded base staging')
+            speed = cruise_speed_m_s
+            if speed > .08:
+                front, _ = demo._robot_planar_envelope()
+                guard_cfg = demo.safety_guard.cfg
+                if guard_cfg.safe_robot_front_x - front <= speed * guard_cfg.prediction_horizon_s + .025:
+                    speed = .08
+            demo.keyboard.linear_speed = speed
+            # 只在开始时设置方向；焦点/stop 清除后不自动重新启动。
+            if cruise_steps + approach_steps == 0:
+                demo.keyboard.direction = (1, 0, 0)
+            demo.step()
+            cruise_steps += int(speed > .08)
+            approach_steps += int(speed == .08)
+            if demo.last_safety.get('triggered'):
+                break
+        else:
+            raise RuntimeError('BASE_UNREACHABLE: staging did not reach the scene safety boundary')
+    finally:
+        demo.keyboard.clear()
+    return dict(initial=initial, staged=demo.snapshot()['position'], safety_guard=dict(demo.last_safety),
+                action_body=[cruise_speed_m_s,0.,0.], approach_speed_m_s=.08,
+                cruise_steps=cruise_steps, approach_steps=approach_steps)
+
+
 def _staging_if_needed(demo, app, solve_poses):
     # Caller first attempts reachability at the initial base pose. If needed,
     # the only allowed staging motion is guarded +X at 0.08 m/s, y/yaw held 0.
@@ -191,18 +228,7 @@ def _staging_if_needed(demo, app, solve_poses):
         return initial, base_staging, result
     if demo.safety_guard is None:
         raise RuntimeError('BASE_UNREACHABLE: no reachable IK branch at current base pose')
-    demo.keyboard.linear_speed = .08
-    demo.keyboard.direction = (1, 0, 0)
-    try:
-        for _ in range(1800):
-            if not app.is_running(): raise RuntimeError('Simulator closed during guarded base staging')
-            demo.step()
-            if demo.last_safety.get('triggered'):
-                break
-        else:
-            raise RuntimeError('BASE_UNREACHABLE: staging did not reach the scene safety boundary')
-    finally:
-        demo.keyboard.clear()
+    stage_base_at_table(demo, app)
     base_staging = demo.snapshot()['position']
     result = solve_poses()
     if result is None:
@@ -211,7 +237,7 @@ def _staging_if_needed(demo, app, solve_poses):
 
 
 def _plan(demo, target_position, chain, torch, DifferentialIKController, DifferentialIKControllerCfg,
-          *, world_raise_m=0.):
+          *, world_raise_m=0., grasp_orientation_world_wxyz=None):
     base = _body_state(demo, 'xarm_link_base')
     gripper = _body_state(demo, 'xarm_xarm_gripper_base_link')
     root_p = base[:3]
@@ -219,7 +245,8 @@ def _plan(demo, target_position, chain, torch, DifferentialIKController, Differe
     base_offset_p, base_offset_r = chain.fixed_transform('base_footprint', 'xarm_link_base')
     base_p = root_p + root_r.apply(base_offset_p)
     base_r = root_r * base_offset_r
-    current_tool_r = Rotation.from_quat([gripper[4], gripper[5], gripper[6], gripper[3]])
+    orientation = gripper[3:7] if grasp_orientation_world_wxyz is None else grasp_orientation_world_wxyz
+    current_tool_r = Rotation.from_quat(np.asarray(orientation)[[1,2,3,0]])
     down_world = current_tool_r.apply([0., 0., 1.])
     jaw_world = current_tool_r.apply([0., 1., 0.])
     if down_world[2] > -.90:
@@ -304,7 +331,8 @@ def _execute_arm_target(demo, app, q, speed, on_step=None):
     return dict(steps=ticks, max_joint_error_rad=error, target_q=list(q), speed_rad_s=speed)
 
 
-def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir):
+def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, grasp_orientation_world_wxyz=None,
+                  stable_contact_close=False, lift_speed_rad_s=APPROACH_SPEED_RAD_S):
     torch, DifferentialIKController, DifferentialIKControllerCfg = ik_types
     row = dict(trial=trial_index, pass_test=False, stages=[])
     try:
@@ -333,7 +361,8 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir):
             ik_types = (torch_module, DifferentialIKController, DifferentialIKControllerCfg)
         raise_m = 0.
         def solve():
-            return _plan(demo, cube_initial_position, chain, *ik_types, world_raise_m=raise_m)
+            return _plan(demo, cube_initial_position, chain, *ik_types, world_raise_m=raise_m,
+                         grasp_orientation_world_wxyz=grasp_orientation_world_wxyz)
         base_initial, base_staging, plan = _staging_if_needed(demo, app, solve)
         if base_staging is not None:
             row['base_staging'] = dict(initial=base_initial, staged=base_staging,
@@ -401,14 +430,29 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir):
                 elif header.num_contact_data: contacts_active.add(pair)
                 contact_events.append(dict(type=event_type, paths=paths, count=int(header.num_contact_data)))
         subscription = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(contact_callback)
+        print('[GRASP] close: ' + ('waiting for 0.5 s continuous bilateral contact' if stable_contact_close
+                                  else 'waiting for closed joint target or timeout'), flush=True)
         demo.gripper.set_target(0.)
         close_steps = 0
+        stable_contact_steps = 0
         while close_steps < 480:
             demo.step(); record_cube_z(); close_steps += 1
             driver = float(demo.robot.data.joint_pos[0, demo.gripper.joint_ids[0]])
-            if abs(driver - demo.gripper.joint_target) < .01 and close_steps >= 60: break
-        for _ in range(HOLD_STEPS): demo.step(); record_cube_z()
-        row['stages'].append(dict(name='close_and_hold', target_g=0., steps=close_steps+HOLD_STEPS))
+            bilateral = all(any(token in path for pair in contacts_active for path in pair)
+                            for token in finger_tokens)
+            stable_contact_steps = stable_contact_steps + 1 if bilateral else 0
+            if stable_contact_close:
+                if stable_contact_steps >= HOLD_STEPS and close_steps >= 60: break
+            elif abs(driver - demo.gripper.joint_target) < .01 and close_steps >= 60:
+                break
+        extra_hold_steps = 0 if stable_contact_close else HOLD_STEPS
+        for _ in range(extra_hold_steps): demo.step(); record_cube_z()
+        close_stage = dict(name='close_and_hold', target_g=0., steps=close_steps+extra_hold_steps)
+        if stable_contact_close:
+            close_stage.update(completion='continuous_bilateral_contact',
+                               stable_contact_steps=stable_contact_steps,
+                               stable_contact_duration_s=stable_contact_steps*DT)
+        row['stages'].append(close_stage)
         finger_contacts = sorted({path for pair in contacts_active for path in pair
                                   if any(token in path for token in finger_tokens)})
         row['contacts_before_lift'] = finger_contacts
@@ -427,12 +471,17 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir):
             contact_events=contact_events[-30:])
         if not all(any(token in path for path in finger_contacts) for token in finger_tokens):
             raise RuntimeError('OBJECT_NOT_PINCHED: no simultaneous left/right finger contact before lift')
+        if stable_contact_close and stable_contact_steps < HOLD_STEPS:
+            raise RuntimeError('OBJECT_NOT_PINCHED: bilateral contact did not remain stable for 0.5 s')
         before_lift = _object_state(demo.scene.target)
+        print(f'[GRASP] close complete: {(close_steps+extra_hold_steps)*DT:.3f} simulation s; '
+              f'lift at {math.degrees(lift_speed_rad_s):.1f} deg/s', flush=True)
         grasp_body = _body_state(demo, 'xarm_xarm_gripper_base_link')
         Rg = Rotation.from_quat([grasp_body[4],grasp_body[5],grasp_body[6],grasp_body[3]])
         rel_before = Rg.inv().apply(before_lift[:3]-grasp_body[:3])
-        move = _execute_arm_target(demo, app, plan['solved']['lift']['q'], APPROACH_SPEED_RAD_S, record_cube_z)
+        move = _execute_arm_target(demo, app, plan['solved']['lift']['q'], lift_speed_rad_s, record_cube_z)
         row['stages'].append(dict(name='lift', **move))
+        print('[GRASP] lift complete; hold/verify 0.5 simulation s', flush=True)
         z_samples, rel_samples = [], []
         for _ in range(HOLD_STEPS):
             demo.step(); record_cube_z()
@@ -484,10 +533,13 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir):
     return row
 
 
-def run(demo, app, root, *, trials=1):
+def run(demo, app, root, *, trials=1, grasp_orientation_world_wxyz=None,
+        stable_contact_close=False, lift_speed_rad_s=APPROACH_SPEED_RAD_S):
     if demo.scene.cfg is None or demo.scene.target is None or demo.scene.cfg.target_path != '/World/Scene/Target':
         raise RuntimeError('Ground-truth grasp requires the tabletop40 dynamic target')
     if trials not in (1, 3): raise ValueError('C2 supports one tutorial trial or three acceptance trials')
+    if not math.isfinite(lift_speed_rad_s) or not 0 < lift_speed_rad_s <= DEFAULT_ARM_TARGET_SPEED_RAD_S:
+        raise ValueError('Lift speed must be positive and no greater than the validated development speed')
     from isaaclab.controllers import DifferentialIKController, DifferentialIKControllerCfg
     import torch
     from datetime import datetime
@@ -497,7 +549,9 @@ def run(demo, app, root, *, trials=1):
     chain = UrdfArmChain(urdf)
     print(f'[GRASP] IK=IsaacLab DifferentialIKController/DLS; chain={chain.arm_joint_names}; output={out}', flush=True)
     rows = [execute_trial(demo, app, root, i+1, chain,
-                          (torch, DifferentialIKController, DifferentialIKControllerCfg), out_dir=out)
+                          (torch, DifferentialIKController, DifferentialIKControllerCfg), out_dir=out,
+                          grasp_orientation_world_wxyz=grasp_orientation_world_wxyz,
+                          stable_contact_close=stable_contact_close, lift_speed_rad_s=lift_speed_rad_s)
             for i in range(trials)]
     report = dict(pass_test=all(row['pass_test'] for row in rows) and len(rows) == 3 if trials == 3 else rows[0]['pass_test'],
                    mission_pass=rows[0]['pass_test'], trials=rows,

@@ -59,7 +59,7 @@ GUI、Camera mission 和 C1 diagnostic 都运行同一 `launch/mobile_manipulato
 
 ## RGB baseline
 
-实际执行现有 `02_wrist_camera_rgbd.py --camera-profile real_intrinsics --camera-preview`，沿用 `tabletop40` 和推荐观察姿态 `[-4,-94,-2.6,-0.5,34,-2.3]°`。主证据为 [RGB](../../generated/evidence/wrist_camera_rgbd/20260930_134443_551464/rgb_initial.png) 与 [camera_info.json](../../generated/evidence/wrist_camera_rgbd/20260930_134443_551464/camera_info.json)，完整采集 home、观察、腕部小动作、返回 home。
+C2.5 当时执行旧入口 `02_wrist_camera_rgbd.py --camera-profile real_intrinsics --camera-preview`，沿用 `tabletop40` 和推荐观察姿态 `[-4,-94,-2.6,-0.5,34,-2.3]°`。该入口现已更名为 `02_ground_truth_grasp_rgbd.py` 并执行 RGB-D 真值抓取；以下历史证据保持原样。主证据为 [RGB](../../generated/evidence/wrist_camera_rgbd/20260930_134443_551464/rgb_initial.png) 与 [camera_info.json](../../generated/evidence/wrist_camera_rgbd/20260930_134443_551464/camera_info.json)，完整采集 home、观察、腕部小动作、返回 home。
 
 观察帧为 640×480 RGB uint8。桌面、桌腿和完整红色 cube 可辨，阴影合理，无明显过曝/欠曝，无 wrist/gripper 异常黑块遮挡目标。RGB channel 范围为 `14–243`，全黑/全白像素均为 0；cube projected bounds≈`[277.17,64.02,321.59,117.66] px`，最小边缘余量≈`64.02 px`。画面属于清晰工程仿真，不以摄影真实性为验收目标。
 

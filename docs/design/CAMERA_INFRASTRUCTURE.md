@@ -108,12 +108,16 @@ cd ~/isaac/projects/mobile_manipulator
 conda activate env_isaaclab
 python tools/diagnostics/check_wrist_camera.py
 python tools/diagnostics/check_wrist_camera.py --scene empty
-python launch/missions/02_wrist_camera_rgbd.py
+python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview
 python launch/mobile_manipulator_gui.py --scene tabletop40 --enable_cameras
 python tools/diagnostics/check_tabletop_scene.py --enable_cameras
 ```
 
-`02_wrist_camera_rgbd.py` 是独立启动并保持窗口的人工教程例程；它采集 `home`、观察姿态、腕部移动、返回 home 四组图像。RGB PNG、raw float32 米制 depth NPY、仅用于观看的 depth preview 和 Camera runtime 信息写入 `generated/evidence/wrist_camera_rgbd/<run_id>/`。信息文件中的 K、`T_world_camera`、position/orientation 来自 active sensor readback。它复用 GUI 创建的同一个 wrist sensor 与现有关节轨迹，不是自动验收；自动 PASS/FAIL 仍由 `check_wrist_camera.py` 承担并输出至 `generated/c1_camera/`。关闭窗口或 Ctrl+C 会清理 GUI/runtime server。
+`02_ground_truth_grasp_rgbd.py` 是带 wrist RGB-D 的真值抓取 mission，默认 `real_intrinsics`。先进入对应推荐观察姿态并保存 before-grasp 图像，保持抬高的相机以 0.4 m/s 巡航向桌前前进，接近 guard 边界时切回 0.08 m/s 到位。桌前额外保存 observation 图像后直接进入共享 C2 的 pregrasp，不回 home、不 reset 底盘。共享 `ground_truth_grasp.run(trials=1)` 接收已验证的 top-down 目标朝向，IK 从当前 observation 关节状态求解；完成后保存 after-grasp 图像并保持 GUI。Camera preview 复用同一 wrist sensor 与现有 ViewportWindow，整个任务持续随动；抓取末端视角中 cube 受 gripper 遮挡不等于 Camera FAIL。
+
+新输出位于 `generated/evidence/ground_truth_grasp_rgbd/<run_id>/`：两组 RGB PNG、raw float32 米制 depth NPY、display-only depth preview、`camera_info.json` 和原共享任务 report 格式的 `grasp_result.json`。Camera 信息来自 active K/pose readback；逐新帧检查 RGB/Depth 与同 acquisition step 的 PhysX mount 相对关系，不固定世界视角。`wrist_camera_demo.py` 提供共享 capture、fresh-frame wait 和观察运动 helper；原纯 Camera 流程只保留为内部诊断辅助。历史 `generated/evidence/wrist_camera_rgbd/` 不移动、不改名。C1 自动 regression 继续使用 `sim_default`，输出至 `generated/c1_camera/`。
+
+当前 02 验证：[camera_info.json](../../generated/evidence/ground_truth_grasp_rgbd/20260930_170813_283275/camera_info.json) 为 PASS，436 个新帧通过；最大相对 mount 平移误差≈7.07×10⁻⁸ m、旋转误差≈2.61×10⁻⁵°。桌前仍保持 observation，table/cube 可见；after 为随 wrist 抬升后的近距离画面，cube 不要求完整在视野内。原 `sim_default` regression [camera_metadata.json](../../generated/c1_camera/20260930_164012_862298/camera_metadata.json) PASS，36 次新帧及原 arm/base/reset 检查通过；intrinsics、mount、update period 与 sensor 输出接口均未修改。
 
 Diagnostic 自动启用 camera，沿用 GUI workflow；当前 launcher 明确不支持 headless。若未来新增 headless launcher，也必须使用 `--enable_cameras`，本轮不宣称已验证 headless。
 

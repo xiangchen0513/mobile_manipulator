@@ -30,6 +30,7 @@ parser.add_argument('--scene-check', action='store_true', help='Run C0 scene/con
 parser.add_argument('--base-safety-check', action='store_true', help='Run three guarded tabletop40 approach/retreat/reset cycles')
 parser.add_argument('--arm-safety-mission', action='store_true', help='Run a safe arm pose and joint-limit rejection demo')
 parser.add_argument('--ground-truth-grasp-mission', action='store_true', help='Run the C2 tutorial grasp and leave the result visible')
+parser.add_argument('--ground-truth-grasp-rgbd-mission', action='store_true', help='Shared C2 grasp with wrist RGB-D evidence')
 parser.add_argument('--ground-truth-grasp-check', action='store_true', help='Run three automatic C2 grasp trials and exit')
 parser.add_argument('--camera-check', action='store_true', help='Run C1 wrist RGB-D diagnostic; requires --enable_cameras')
 parser.add_argument('--camera-visual-mission', action='store_true', help='Run tutorial capture of wrist RGB-D; requires --enable_cameras')
@@ -65,6 +66,12 @@ if args.camera_visual_mission and (
         or args.camera_check or args.base_safety_check or args.arm_safety_mission
         or args.ground_truth_grasp_mission or args.ground_truth_grasp_check):
     parser.error('--camera-visual-mission requires --scene tabletop40 --enable_cameras and runs by itself')
+if args.ground_truth_grasp_rgbd_mission:
+    if (args.scene != 'tabletop40' or not args.enable_cameras
+            or any((args.camera_check, args.camera_visual_mission, args.scene_check, args.base_safety_check,
+                    args.arm_safety_mission, args.ground_truth_grasp_mission, args.ground_truth_grasp_check,
+                    args.occlusion_mission, args.occlusion_check, args.smoke))):
+        parser.error('RGB-D grasp requires tabletop40 and --enable_cameras; runs by itself')
 if args.occlusion_mission or args.occlusion_check:
     if (args.scene != 'occlusion40' or not args.enable_cameras or args.camera_profile != 'real_intrinsics'
             or args.observation_pose not in (None, 'real-intrinsics')
@@ -73,7 +80,7 @@ if args.occlusion_mission or args.occlusion_check:
                 'scene_check', 'base_safety_check', 'arm_safety_mission',
                 'ground_truth_grasp_mission', 'ground_truth_grasp_check', 'smoke')) != 1):
         parser.error('occlusion mission/check requires occlusion40, real_intrinsics and cameras; runs by itself')
-if args.observation_pose is not None and not (args.camera_visual_mission or args.occlusion_mission or args.occlusion_check):
+if args.observation_pose is not None and not (args.camera_visual_mission or args.occlusion_mission or args.occlusion_check or args.ground_truth_grasp_rgbd_mission):
     parser.error('--observation-pose requires --camera-visual-mission')
 if args.scene_check and (args.scene != 'tabletop40' or args.smoke):
     parser.error('--scene-check requires --scene tabletop40 and cannot combine with --smoke')
@@ -146,7 +153,7 @@ class Demo:
             self.wrist_camera = WristCamera(self.sim.stage, CAMERA_CFG)
             print('[CAMERA] wrist RGB + optical Z-depth enabled', flush=True)
         print(f'[SCENE] {args.scene}; robot spawn and planar support unchanged', flush=True)
-        if args.scene_check or args.ground_truth_grasp_mission or args.ground_truth_grasp_check:
+        if args.scene_check or args.ground_truth_grasp_mission or args.ground_truth_grasp_check or args.ground_truth_grasp_rgbd_mission:
             PhysxSchema.PhysxContactReportAPI.Apply(
                 self.sim.stage.GetPrimAtPath(self.scene.cfg.target_path)).CreateThresholdAttr(0.)
         if self.scene.cfg is not None:
@@ -395,6 +402,9 @@ class Demo:
         if self.steps == 0:
             print('[RUN] arm target written; first physics step reached', flush=True)
         self.sim.step(render=True)
+        # 窗口关闭可在 render 中停止 timeline 并释放 PhysX view。
+        if not app.is_running() or not self.sim.is_playing() or not self.robot.is_initialized:
+            return None
         self.robot.update(DT)
         self.steps += 1
         self.scene.update(DT)
@@ -448,7 +458,13 @@ def main():
     try:
         demo = Demo()
         print('[RUN] entering GUI loop', flush=True)
-        if args.occlusion_mission or args.occlusion_check:
+        if args.ground_truth_grasp_rgbd_mission:
+            from mobile_manipulator.tasks.ground_truth_grasp_rgbd import run
+            result = run(demo, app, MOBILE_MANIPULATOR_ROOT, observation_pose=args.observation_pose)
+            if result['pass_test']:
+                while app.is_running() and demo.sim.is_playing():
+                    demo.step()
+        elif args.occlusion_mission or args.occlusion_check:
             from mobile_manipulator.tasks.occlusion_scene import run
             run(demo, app, MOBILE_MANIPULATOR_ROOT, check=args.occlusion_check)
             if args.occlusion_mission:
@@ -512,6 +528,7 @@ def main():
         if sim is not None:
             sim.clear_all_callbacks()
             sim_utils.SimulationContext.clear_instance()
+        print('DEMO_CLEANUP_COMPLETE', flush=True)
         app.close(wait_for_replicator=False)
         print('DEMO_CLOSED', flush=True)
 
