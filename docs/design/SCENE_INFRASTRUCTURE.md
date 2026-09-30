@@ -6,7 +6,7 @@ Robot 是完整 mobile manipulator（base、arm、gripper，以及模型中已�
 
 项目目录约定：`launch/missions/` 放数字排序、独立启动且可观察的 tutorial-style GUI 示例；`tools/diagnostics/` 放自动 PASS/FAIL 与回归检查；`mobile_manipulator/tasks/` 仅在任务逻辑确有复用后创建；新 mission/diagnostic 的 JSON、截图、日志和关键状态存入 `generated/evidence/<name>/<run_id>/`。C0/C1 已有生成数据保留在原目录。
 
-tabletop40 / occlusion40 的 base 安全位于 scene/backend 层，不改变 common `[vx, vy, wz]` 语义。正常人工驾驶使用 contact-aware runtime：接近 collider 时限速，允许首次真实接触，在下一 physics step 前停止，随后过滤加重接触的命令并允许退离。旧固定桌前沿 guard 保留在 legacy/debug 与已验证 C2 staging 的局部停点逻辑中，不代表正式桌边工作空间。详见 [COLLISION_WORKSPACE.md](COLLISION_WORKSPACE.md)。
+有桌面的 preset 共用 scene/backend 安全执行路径，不改变 common `[vx, vy, wz]` 语义。正常人工驾驶默认 `manual_safe`，接近 collider 时限速；自动 task 显式选择 `task`，取消接触前距离限速。两者均允许首次真实接触，在下一 physics step 前停止，随后过滤加重接触的命令并允许退离。旧固定桌前沿 guard 保留在 `legacy` 与已验证 C2 staging 的局部停点逻辑中，不代表正式桌边工作空间。详见 [COLLISION_WORKSPACE.md](COLLISION_WORKSPACE.md)。
 
 GUI 原有 `Demo` 继续拥有 SimulationContext、robot、ground/light 和 planar support。新 scene builder 只创建额外世界物体，不再生成 ground/robot，也不修改 wheel support abstraction。
 
@@ -107,3 +107,31 @@ Scene sanity 使用最后 1 s target position range<1 mm、position finite-diffe
 GUI 对两个有桌面 preset 使用同一 contact-aware base runtime。C3 仅移动 arm 到既有 `real_intrinsics` 推荐观察姿态，不发 base motion command、不执行 C2 grasp。静态障碍物 reset 后保持 configured pose；target 仍复用现有 dynamic reset 与重力 settling。
 
 用户入口为 `launch/missions/03_occlusion_scene.py`；开发诊断为 `tools/diagnostics/check_occlusion_scene.py`，后者自动检查初始几何、RGB/Depth 部分遮挡、C2 mesh corridor 干扰和两次 reset 后退出。验收证据及原 C2 base staging 的适用边界见 [OCCLUSION_SCENE.md](../tasks/OCCLUSION_SCENE.md)。未定义 RL visibility/reward/graspability metric，也未做 base reposition 或遮挡恢复。
+
+## C3.7：独立 wide task presets
+
+`tabletop40_wide` / `occlusion40_wide` 继续复用同一 `TabletopScene` builder，仅把 Y 长度改成 1.60 m。旧 `tabletop40` / `occlusion40` 的原有配置值不变，新 metadata 字段在旧 preset 为 `None`。
+
+| 参数 | Wide baseline |
+| --- | --- |
+| Table X depth / Y length | 0.60 / 1.60 m |
+| Table top height / slab thickness | 0.40 / 0.04 m |
+| Front edge / top center | x=0.90 m / (1.20,0,0.38) m |
+| Slab bounds | x=[0.90,1.50]，y=[−0.80,0.80]，z=[0.36,0.40] m |
+| 四腿尺寸 | 0.04×0.04×0.36 m，static collider |
+| 四腿中心 | x=0.96/1.44，y=±0.74，z=0.18 m |
+| Central task region metadata | `task_region_y_min=-0.30` / `task_region_y_max=0.30` m |
+| Target initial position / size | (1.00,0,0.427) m / 0.05×0.05×0.05 m |
+| Wide occluder position / size | (0.95,0.04,0.46) m / 0.045×0.08×0.12 m |
+
+四腿随桌面外移，中央 region 到最近桌腿内侧 y=±0.72 m 的横向距离为 0.42 m；扣除 chassis/wheel 的未旋转横向半宽约 0.26 m 后约剩 0.16 m。Yaw、arm 姿态与接近路径仍需 collider 检查，这段 metadata 不保证任意构型安全，不限制 action，也不生成 reward/episode termination。
+
+相机继续使用 `real_intrinsics` 与 `[-4,-94,-2.6,-0.5,34,-2.3]°` 推荐观察姿态。Target/occluder、材质、照明、renderer、noise 状态及 C2 grasp 未调整。`occlusion40_wide` 保留 partial occlusion + original-style direct grasp corridor BLOCKED 的任务语义。
+
+Runtime safety 共用统一执行路径：`manual_safe` 为人工 GUI 默认，`task` 显式取消 pre-contact slowdown，`legacy` 保留旧 guard 与 C2 staging 兼容。碰撞观测保留原 `base_table` / `arm_table` / `gripper_table`，另提供 `robot_table_slab` / `robot_table_leg` / `robot_occluder` 和各 robot group 的 slab/leg 信号。桌腿接触仍由 runtime safety 处理，仅作为 safety/diagnostic concern，不定义为核心 learning objective。
+
+当前阶段终点为 RL-ready infrastructure + state/action interface，具体算法、训练框架和最终 reward 尚未接入。
+
+**C3.7 = PASS。** Wide tabletop 的实际 geometry、stable target、两次 reset 与 real_intrinsics 观察通过，证据在 `generated/evidence/wide_table_workspace/20260930_232044_135000/`。同网格 SAFE 从 250 增至 296，中央 subset 从 154 增至 190；中央 base–leg OBB overlap 为零，最小净空下界约 51.13 mm。该结果是离线静态构型筛查，不是 motion planner 或 RL metric。
+
+Wide occlusion 的 `generated/evidence/occlusion_scene/20260930_232427_299101/report.json` 检查 initial + 两次 reset：目标遮挡约 53.1–53.4%，仍有清楚的 RGB target 部分与一致 Depth，原 C2 mesh corridor BLOCKED。旧 `occlusion40` 当前回归为 `.../20260930_232819_895950/report.json`，结果保持。原 tabletop40 config 数值与 HEAD 逐字段一致；所有运行保持单 Isaac Sim 实例。

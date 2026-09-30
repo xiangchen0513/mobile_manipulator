@@ -4,6 +4,29 @@ from collections import Counter
 
 UNSAFE = ('base_table', 'arm_table', 'gripper_table', 'arm_occluder',
           'gripper_occluder', 'base_occluder', 'robot_ground')
+COLLISION_SIGNALS = ('robot_table_slab', 'robot_table_leg', 'robot_occluder') + tuple(
+    f'{group}_table_{part}' for group in ('base', 'arm', 'gripper') for part in ('slab', 'leg'))
+
+
+def table_part(pair):
+    """保留原 *_table 分类，另给实际 table collider 的部件语义。"""
+    for path in pair:
+        if path.startswith('/World/Scene/Table/Top/'):
+            return 'slab'
+        if path.startswith('/World/Scene/Table/Leg_'):
+            return 'leg'
+    return None
+
+
+def collision_signals(category, pair):
+    if category not in UNSAFE:
+        return ()
+    part = table_part(pair)
+    if category.endswith('_table') and part:
+        return ('robot_table_' + part, category + '_' + part)
+    if category.endswith('_occluder'):
+        return ('robot_occluder',)
+    return ()
 
 
 def robot_group(path):
@@ -65,6 +88,7 @@ class ContactObservation:
         self.events = []
         self.unsafe_events = []
         self.latched = set()
+        self.latched_signals = set()
         self.reporting_bodies = []
         for prim in Usd.PrimRange.Stage(stage):
             if prim.HasAPI(UsdPhysics.RigidBodyAPI):
@@ -92,7 +116,8 @@ class ContactObservation:
                 self.starts[category] += 1
             self.active[pair] = category
             self.counts[category] += 1
-            row = dict(pair=list(pair), category=category, event_type=kind, points=int(header.num_contact_data))
+            row = dict(pair=list(pair), category=category, table_part=table_part(pair),
+                       event_type=kind, points=int(header.num_contact_data))
             if category in UNSAFE:
                 # Isaac Sim 4.5 ContactReportDemo 的公开数据字段；不依赖力阈值。
                 def vector(v):
@@ -101,10 +126,11 @@ class ContactObservation:
                 points = [dict(position=vector(p.position), normal=vector(p.normal),
                                separation_m=float(p.separation))
                           for p in data[offset:offset+header.num_contact_data]]
-                self.active_details[pair] = dict(pair=list(pair), category=category,
+                self.active_details[pair] = dict(pair=list(pair), category=category, table_part=table_part(pair),
                                                 contacts=points)
                 row['contacts'] = points
                 self.latched.add(category)
+                self.latched_signals.update(collision_signals(category, pair))
                 if len(self.unsafe_events) < 200:
                     self.unsafe_events.append(row)
             elif len(self.events) < 200:
@@ -112,9 +138,15 @@ class ContactObservation:
 
     def snapshot(self):
         result = {name: name in self.latched for name in UNSAFE}
+        result.update({name: name in self.latched_signals for name in COLLISION_SIGNALS})
+        active_signals = {signal for pair, category in self.active.items()
+                          for signal in collision_signals(category, pair)}
+        active_flags = {name: name in self.active.values() for name in UNSAFE}
+        active_flags.update({name: name in active_signals for name in COLLISION_SIGNALS})
+        active_flags['unsafe_collision_any'] = any(active_flags.values())
         result.update(collision_any=bool(self.latched),
-                      active_flags={name: name in self.active.values() for name in UNSAFE},
-                      active_pairs=[dict(pair=list(p), category=c) for p, c in self.active.items()],
+                      unsafe_collision_any=bool(self.latched), active_flags=active_flags,
+                      active_pairs=[dict(pair=list(p), category=c, table_part=table_part(p)) for p, c in self.active.items()],
                       contact_starts=dict(self.starts), contact_ends=dict(self.ends),
                       event_counts=dict(self.counts), unsafe_events=self.unsafe_events.copy(),
                       task_event_examples=self.events.copy())
@@ -123,6 +155,7 @@ class ContactObservation:
     def clear(self):
         self.active.clear(); self.counts.clear(); self.events.clear(); self.unsafe_events.clear(); self.latched.clear()
         self.active_details.clear(); self.starts.clear(); self.ends.clear()
+        self.latched_signals.clear()
 
     def close(self):
         self.subscription = None

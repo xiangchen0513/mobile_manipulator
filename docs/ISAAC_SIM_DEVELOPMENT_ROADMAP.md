@@ -9,6 +9,8 @@
 
 ## 1. 总体目标与开发原则
 
+当前阶段终点为 **RL-ready infrastructure + state/action interface**：稳定的机器人、场景、Camera、碰撞观测和可验证任务。具体 RL 算法、训练框架、最终 reward 和任务设计待结合外部导师意见决定，未经用户明确要求不接入训练；下文长期路线不表示本阶段实现范围。
+
 当前项目不是单纯“让机器人在 Isaac Sim 里动起来”，而是要最终形成：
 
 ```text

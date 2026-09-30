@@ -1,6 +1,8 @@
-# Collision 与桌边工作空间基线（C3.5 / C3.6）
+# Collision 与桌边工作空间基线（C3.5 / C3.6 / C3.7）
 
 ## 范围与结论
+
+当前 C3.7 safety profiles、wide preset 与独立碰撞信号见本文最后一节。以下 C3.5/C3.6 数值与 evidence 保留当时语义。
 
 **C3.5 = PASS；COLLISION OBSERVABILITY = PASS；PHYSICAL HARD-CONTACT RESPONSE = DEFERRED。**
 
@@ -168,7 +170,7 @@ contact LOST 后仍保留方向 latch，直到该 collider pair 的保守 SAT se
 
 ### 旧 guard 与任务兼容
 
-- 正常 GUI：`--base-safety-mode contact`，默认，不应用旧 fixed-front guard。
+- C3.6 当时的 GUI 参数为 `--base-safety-mode contact`。C3.7 当前入口使用 `manual_safe`（默认）/ `task` / `legacy`，不再接受旧 `contact` 名称；历史 evidence 原样保留。
 - `--base-safety-mode legacy`：显式 debug/旧行为。
 - 历史 scene/base/C3.5 diagnostics 继续使用旧行为。
 - Mission 01/02 的 `stage_base_at_table` 局部启用旧 guard，复现已验证的 C2 base staging 停点；finally 恢复正常 runtime。没有更改抓取几何、IK、target、actuator 或 physics。
@@ -220,3 +222,79 @@ Mission 02 原格式 RGB-D / grasp evidence：`generated/evidence/ground_truth_g
 ### 当前边界
 
 本层处理 base command，不是 arm trajectory collision planner；保留 arm/gripper 外部接触观测，未建立任意 arm command 的自动安全控制。复杂多接触下 yaw 可以被保守阻断，仍可通过允许的平移退离。保守 OBB 不等于精确 mesh overlap。general self-collision 仍关闭；持续硬接触及高速撞击响应仍 DEFERRED。没有修改 solver、offset、mass、inertia、friction、restitution、actuator 或 timestep。
+
+## C3.7：Safety profiles 与 wide task infrastructure
+
+**C3.7 = PASS。** 三种 profile、wide geometry、部分遮挡、原 C2 corridor、workspace comparison 和旧 scene 回归通过；没有进入 C4 或 RL。最终索引：`generated/evidence/safety_profiles/20260930_231106_102389/baseline_result.json`。所有 GUI 验证串行执行，最终宿主检查无 Isaac Sim 实例。
+
+### 三个正式 profile
+
+CLI 共用 `--base-safety-mode`，`RuntimeBaseSafety(..., profile=...)` 可由代码显式选择；GUI 默认 `manual_safe`，未来自动 task 应显式选择 `task`。
+
+| Profile | 接触前 | 真实接触后 |
+| --- | --- | --- |
+| `manual_safe` | 保守 collider 净空 <0.04 m 时，将 `norm(v_xy)+abs(wz)×radius` 限至 0.02 m/s | 首次 contact 立即零 planar velocity；过滤持续压入，允许 retreat / 合法切向分量 |
+| `task` | 无距离限速，仅保留原全局 Base Action limits | 使用相同 contact report、方向过滤与退离逻辑 |
+| `legacy` | 旧 fixed-front guard；保留历史近距离限速与接触兜底 | 同一接触报告与压入过滤；用于历史诊断/兼容 |
+
+三者不改 Common Action：body-frame `[vx,vy,wz]`，m/s、m/s、rad/s；名义 limits 仍为 ±1.5、±2.0、±1.5。Profile 位于 `Demo.step()` 统一 base 执行路径，keyboard、localhost runtime command 与调用该 step 的代码都经过它。直接写 root velocity 或绕过执行路径调用 controller 不会自动获得这层保护。
+
+Mission 01/02 的 C2 staging 继续局部启用 legacy guard 复现已验证停点，finally 恢复；没有改变 C2 几何或 IK。`task` 只取消接触前的距离限速，不取消 collision reporting / FIRST CONTACT / penetration filtering / retreat / finite-state 检查。本轮低速 contact test 不能证明全局最大 action 下的碰撞响应安全；高速撞击与持续 hard push 仍未验证。
+
+### 可直接读取的 collision state
+
+`ContactObservation.snapshot()` 与 `demo.collision_state` 增加：
+
+- `unsafe_collision_any`：自 reset 起危险事件的累计 latch，等价于原 `collision_any`。
+- `robot_table_slab`：robot ↔ `/World/Scene/Table/Top/*`；包括顶面、前/侧边及底面。
+- `robot_table_leg`：robot ↔ `/World/Scene/Table/Leg_*`。
+- `robot_occluder`：robot ↔ `/World/Scene/Occluder/*`。
+- 更细的 `base_table_slab` / `arm_table_slab` / `gripper_table_slab`，以及对应 `_leg` 标志。
+- 原 `base_table` / `arm_table` / `gripper_table` 与各 `_occluder`、`robot_ground` 保留。
+- `active_flags` 提供上述信号的当前实际 active 状态；CONTACT END 后 active 清除，历史 latch 仅在 reset 清除。
+- `active_pairs` / `active_details` 和事件中提供 `table_part=slab/leg`，原 category 与 PhysX body pair 保留。
+
+允许的 finger–target、target–table、wheel–ground 不进入危险 aggregate。Root 固定合并部分（含 pedestal）按 base 分类；link6 合并的 housing/mount 仍按 arm 分类。TABLE LEG 是 safety/diagnostic concern，仍参与 runtime 接触过滤；不定义为第一章核心 learning objective。本轮没有 reward 数值、done、observation vector ordering、policy frequency 或 normalization。
+
+### Wide geometry 与 workspace 边界
+
+`tabletop40_wide` / `occlusion40_wide` 采用 0.60×1.60 m 桌面，top z=0.40 m、thickness=0.04 m、front x=0.90 m。四腿中心 x=0.96/1.44、y=±0.74、z=0.18 m，真实 static collider 保留。Target 与 occluder 不移动，Camera/视觉/physics baseline 不变；完整参数见 [SCENE_INFRASTRUCTURE.md](SCENE_INFRASTRUCTURE.md)。
+
+`task_region_y_min=-0.30`、`task_region_y_max=0.30` 为几何 metadata；没有自动 workspace boundary 或 termination。Workspace 继续使用实际 collider 保守 OBB + 已验证 URDF FK，检查 observation q 与 joint limits。SAFE 表示当前静态 observation 构型满足诊断净空/粗 task-region 条件，不代表路径或 grasp IK 一定可行。
+
+当前阶段以 RL-ready infrastructure + state/action interface 为终点；不接入 RL algorithm / training / 最终 reward，具体任务设计后续结合外部导师意见决定。
+
+### C3.7 实测 safety / workspace
+
+Safety 证据：`generated/evidence/safety_profiles/20260930_231106_102389/summary.json`、`runtime.log`、`audit.json`。同一个实际 runtime pose 下，对请求 `[0.06,0.01,0.01]` 分别计算 profile 输出，并各执行一个真实 physics step 验证写入命令：
+
+| 保守净空下界（m） | manual_safe 输出 | task 输出 |
+| --- | --- | --- |
+| 0.589798 | [0.06,0.01,0.01] | [0.06,0.01,0.01] |
+| 0.059691 | [0.06,0.01,0.01] | [0.06,0.01,0.01] |
+| 0.029821 | [0.018443,0.003074,0.003074] | [0.06,0.01,0.01] |
+
+单位依次为 m/s、m/s、rad/s。实际 step 的写入值与表一致（float32 精度）；task 无 clearance 自动降速。manual 的第三行还包含 yaw surface-speed 项，所以 vx 小于 0.02 m/s。
+
+两种 profile 各完成 tabletop edge、front-leg forward、front-leg lateral、rear-leg yaw 的真实首次接触、持续请求方向过滤和退离。manual 用真实 Carb key injection 与 localhost 用户入口；task 由诊断明确请求 0.02/0.01 m/s、0.01 rad/s 低速接触，不测试高速撞击。首次事件后 live PhysX planar velocity 已清零，退离后实际 active contact 与 safety latch 清除。
+
+manual 四例最大 contact 后平面漂移约 2.835/1.153/0.839/0.838 mm；task 为 0.881/0.847/0.839/0.839 mm（含物理残余及允许的切向运动）。各例报告的负 separation penetration proxy 均为 0；不代表完整 mesh penetration metric。无 NaN、crash、PhysX explosion。桌面事件的 slab=true/leg=false，桌腿事件的 slab=false/leg=true；合法 target–table 接触不触发 unsafe aggregate。legacy 实测在 home root x≈0.44820 m 停止，未接触桌子。
+
+真实 contact 原格式证据分别为 `generated/evidence/runtime_collision_safety/20260930_225318_091077/summary.json`（manual）和 `.../20260930_231246_019172/summary.json`（task）。最终 profiles 报告复用本轮已通过的 manual contact 结果，重新验证 requested/executed、task contact 与 legacy；没有伪造或迁移历史 evidence。
+
+Workspace 证据：`generated/evidence/wide_table_workspace/20260930_232044_135000/`。新旧实际 collider audit 分别来自本轮 runtime；两组共用原 `table_edge_workspace.run_analysis`、同一网格与标签定义。每组 x=0.30…1.10 m（0.05 m）、y=−0.60…0.60 m（0.10 m）、yaw=−45/0/+45°，各 663 samples；中央 metadata 子集各 357 samples。
+
+| 桌子 | 全网格 SAFE / CONSTRAINED / COLLISION–INVALID | 中央 SAFE / CONSTRAINED / COLLISION–INVALID | 中央 base–leg OBB overlap |
+| --- | --- | --- | --- |
+| 原 0.80 m | 250 / 89 / 324 | 154 / 19 / 184 | 152 |
+| Wide 1.60 m | 296 / 71 / 296 | 190 / 13 / 154 | 0 |
+
+全网格 SAFE 增加 46（18.4%），中央 SAFE 增加 36（23.4%）；wide 中央 base–leg 最小净空下界约 51.13 mm。网格两端仍是 ±0.60 m，结果表示 Y 向可用样本覆盖改善，不声明已证明一个更大的连续可达区间。中央仍有 arm/table 等保守几何约束，不能把 metadata 当作任意 robot q 都安全的区域。
+
+`original/` 与 `wide/` 各保存 `workspace_samples.csv`、`summary.json`、`workspace_xy.png`；顶层另有 actual collider audit、配置、target 稳定/两次 reset 结果、real_intrinsics RGB/raw Depth/preview。Wide target 稳定到 (1,0,0.425) m，推荐观察姿态下目标完整入画，最小像素余量约 64.69 px。
+
+两次早期失败报告保留在 `safety_profiles/20260930_224006_230697/`、`.../20260930_225145_792768/`：分别是桌面焦点变化清除诊断按键、低速从出生点接近桌腿超过诊断步数上限。已调整诊断输入注入与接触前安全起点，不改正常 GUI 焦点停止语义，不改 safety/physics 参数；两者不是 PhysX instability。
+
+Wide occlusion 实测：`generated/evidence/occlusion_scene/20260930_232427_299101/report.json`，initial/reset 遮挡约 53.41%/53.14%/53.14%，仍可见 1058/1061/1061 个 target 投影像素，RGB/Depth sanity gate 均通过，原 C2 mesh corridor 为 BLOCKED。两次 reset、同一 Camera、固定 light/renderer 正常；target/occluder 未改 pose。
+
+旧 `occlusion40` 当前回归：`generated/evidence/occlusion_scene/20260930_232819_895950/report.json`，相同三次遮挡结果、corridor BLOCKED、两次 reset PASS。旧 `tabletop40` 本轮 profile audit、真实 contact/control/reset 和离线原配置逐字段比较通过。Mission 01/02 本轮未重复执行，保留 C3.6 已验证的 staging compatibility，未改 task/grasp/control/Camera 基线。

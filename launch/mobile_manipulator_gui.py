@@ -26,10 +26,14 @@ from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--scene', choices=SCENE_NAMES, default='empty', help='World preset; default preserves empty world')
-parser.add_argument('--base-safety-mode',choices=('contact','legacy'),default='contact',
-                    help='Manual scene base safety; legacy is the old conservative front-x guard')
+parser.add_argument('--base-safety-mode',choices=('manual_safe','task','legacy'),default='manual_safe',
+                    help='manual_safe: near slowdown; task: contact filtering only; legacy: old front-x guard')
 parser.add_argument('--runtime-collision-check',choices=('contacts','mission01','mission02','occlusion'),default=None,
                     help='C3.6 developer diagnostic; run and exit')
+parser.add_argument('--training-scene-check',choices=('profiles','workspace'),default=None,
+                    help='C3.7 infrastructure diagnostic; run and exit without training')
+parser.add_argument('--reuse-manual-contact-evidence',type=Path,default=None,
+                    help='Developer retry only: reuse a completed C3.7 manual contact report')
 parser.add_argument('--scene-check', action='store_true', help='Run C0 scene/control diagnostic and exit (tabletop40 only)')
 parser.add_argument('--collision-workspace-check', action='store_true', help='Run C3.5 developer diagnostic and exit')
 parser.add_argument('--collision-workspace-mode', choices=('audit','mission01','mission02','occlusion','contact'),default='audit')
@@ -80,13 +84,13 @@ if args.ground_truth_grasp_rgbd_mission:
                     args.occlusion_mission, args.occlusion_check, args.smoke))):
         parser.error('RGB-D grasp requires tabletop40 and --enable_cameras; runs by itself')
 if args.occlusion_mission or args.occlusion_check:
-    if (args.scene != 'occlusion40' or not args.enable_cameras or args.camera_profile != 'real_intrinsics'
+    if (args.scene not in ('occlusion40','occlusion40_wide') or not args.enable_cameras or args.camera_profile != 'real_intrinsics'
             or args.observation_pose not in (None, 'real-intrinsics')
             or sum(bool(getattr(args, name)) for name in (
                 'occlusion_mission', 'occlusion_check', 'camera_check', 'camera_visual_mission',
                 'scene_check', 'base_safety_check', 'arm_safety_mission',
                 'ground_truth_grasp_mission', 'ground_truth_grasp_check', 'smoke')) != 1):
-        parser.error('occlusion mission/check requires occlusion40, real_intrinsics and cameras; runs by itself')
+        parser.error('occlusion mission/check requires occlusion40/occlusion40_wide, real_intrinsics and cameras; runs by itself')
 if args.observation_pose is not None and not (args.camera_visual_mission or args.occlusion_mission or args.occlusion_check or args.ground_truth_grasp_rgbd_mission):
     parser.error('--observation-pose requires --camera-visual-mission')
 if args.scene_check and (args.scene != 'tabletop40' or args.smoke):
@@ -102,13 +106,24 @@ if (args.ground_truth_grasp_mission or args.ground_truth_grasp_check) and (
     parser.error('ground-truth grasp requires tabletop40 and runs by itself')
 if args.headless or args.device != 'cpu':
     parser.error('This demo requires GUI (no --headless) and beta2 CPU physics')
+if args.reuse_manual_contact_evidence is not None and (
+        args.training_scene_check != 'profiles' or not args.reuse_manual_contact_evidence.is_file()):
+    parser.error('--reuse-manual-contact-evidence requires profiles check and an existing report')
+if args.training_scene_check:
+    expected_scene = 'tabletop40' if args.training_scene_check == 'profiles' else 'tabletop40_wide'
+    if args.scene != expected_scene or args.base_safety_mode != 'manual_safe' or any((
+            args.runtime_collision_check,args.collision_workspace_check,args.smoke,args.scene_check,
+            args.camera_check,args.camera_visual_mission,args.base_safety_check,args.arm_safety_mission,
+            args.ground_truth_grasp_mission,args.ground_truth_grasp_check,args.ground_truth_grasp_rgbd_mission,
+            args.occlusion_mission,args.occlusion_check)):
+        parser.error('C3.7 check requires its matching scene, manual_safe entry and runs by itself')
 if args.runtime_collision_check:
     expected_scene='occlusion40' if args.runtime_collision_check=='occlusion' else 'tabletop40'
-    if args.scene!=expected_scene or args.base_safety_mode!='contact' or any((args.smoke,args.scene_check,
+    if args.scene!=expected_scene or args.base_safety_mode=='legacy' or any((args.smoke,args.scene_check,
             args.camera_check,args.camera_visual_mission,args.base_safety_check,args.arm_safety_mission,
             args.ground_truth_grasp_mission,args.ground_truth_grasp_check,args.ground_truth_grasp_rgbd_mission,
             args.occlusion_mission,args.occlusion_check,args.collision_workspace_check)):
-        parser.error('runtime collision diagnostic requires its matching scene, contact mode and runs by itself')
+        parser.error('runtime collision diagnostic requires its matching scene, manual_safe/task mode and runs by itself')
 if args.collision_workspace_check:
     expected_scene = 'occlusion40' if args.collision_workspace_mode == 'occlusion' else 'tabletop40'
     if args.scene != expected_scene or any((args.smoke,args.scene_check,args.camera_check,args.camera_visual_mission,
@@ -253,12 +268,13 @@ class Demo:
             from mobile_manipulator.scene.contact_observation import ContactObservation
             from mobile_manipulator.scene.runtime_base_safety import RuntimeBaseSafety
             self.collision_observer = ContactObservation(self.sim.stage,self.wheels.values())
-            self.runtime_base_safety = RuntimeBaseSafety(self.sim.stage,self.collision_observer)
-            print('[COLLISION] runtime contact reporting enabled; first contact allowed; retreat allowed',flush=True)
+            self.runtime_base_safety = RuntimeBaseSafety(self.sim.stage,self.collision_observer,
+                                                        profile=args.base_safety_mode)
+            print(f'[COLLISION] profile={args.base_safety_mode}; first contact allowed; retreat allowed',flush=True)
         self.external_base_command = None
         self.external_base_until = 0.
         self.last_base_command = [0.,0.,0.]
-        self.collision_state = {}
+        self.collision_state = self.collision_observer.snapshot() if self.collision_observer is not None else {}
         self.last_safety = dict(triggered=False)
         self.last_safety_log = None
         self.body_local_bounds = self._collect_body_bounds()
@@ -366,7 +382,7 @@ class Demo:
         if self.collision_observer is not None:
             self.collision_observer.clear()
             self.runtime_base_safety.clear()
-        self.collision_state = {}
+        self.collision_state = self.collision_observer.snapshot() if self.collision_observer is not None else {}
         self.settle_steps = 240
         self.reset_count += 1
         print('DEMO_RESET: command/state cleared; settling under gravity', flush=True)
@@ -540,7 +556,11 @@ def main():
     try:
         demo = Demo()
         print('[RUN] entering GUI loop', flush=True)
-        if args.runtime_collision_check:
+        if args.training_scene_check:
+            from tools.diagnostics.check_training_scene import run_check
+            run_check(demo,app,MOBILE_MANIPULATOR_ROOT,args.training_scene_check,
+                      manual_contact_evidence=args.reuse_manual_contact_evidence)
+        elif args.runtime_collision_check:
             from tools.diagnostics.check_runtime_collision_safety import run_check
             run_check(demo,app,MOBILE_MANIPULATOR_ROOT,args.runtime_collision_check)
         elif args.collision_workspace_check:

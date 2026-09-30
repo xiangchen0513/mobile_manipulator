@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class OccluderCfg:
-    # x depth, y width, z height; only occlusion40 adds this fixed collider.
+    # x depth, y width, z height; occlusion presets add this fixed collider.
     size: tuple[float, float, float] = (.045, .08, .12)
     position: tuple[float, float, float] = (.95, .04, .46)
     path: str = '/World/Scene/Occluder'
@@ -33,6 +33,9 @@ class TabletopSceneCfg:
     table_path: str = '/World/Scene/Table'
     target_path: str = '/World/Scene/Target'
     occluder: OccluderCfg | None = None
+    # 仅 wide preset 提供中央任务几何 metadata；不自动限制 action/episode。
+    task_region_y_min: float | None = None
+    task_region_y_max: float | None = None
 
     @property
     def table_center(self):
@@ -46,7 +49,7 @@ class TabletopSceneCfg:
                 self.table_height + self.target_size[2] / 2 + self.target_clearance)
 
 
-SCENE_NAMES = ('empty', 'tabletop40', 'occlusion40')
+SCENE_NAMES = ('empty', 'tabletop40', 'occlusion40', 'tabletop40_wide', 'occlusion40_wide')
 
 
 def get_scene_cfg(name):
@@ -56,4 +59,8 @@ def get_scene_cfg(name):
         return TabletopSceneCfg()
     if name == 'occlusion40':
         return TabletopSceneCfg(occluder=OccluderCfg())
+    if name in ('tabletop40_wide', 'occlusion40_wide'):
+        return TabletopSceneCfg(table_width=1.60,
+            occluder=OccluderCfg() if name == 'occlusion40_wide' else None,
+            task_region_y_min=-.30, task_region_y_max=.30)
     raise ValueError(f'Unknown scene {name!r}; choose from {SCENE_NAMES}')

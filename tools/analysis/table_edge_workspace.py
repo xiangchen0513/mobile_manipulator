@@ -11,7 +11,8 @@ from mobile_manipulator.scene.collision_geometry import (
 from mobile_manipulator.scene.base_table_safety import BaseTableSafetyGuard
 
 
-def run_analysis(audit,root,out):
+def run_analysis(audit,root,out,*,y_range_m=(-.60,.60),target_position=(1.,0.,.425),
+                 task_region_y=None,table_parts=False):
     shapes=audit['colliders'];reference=audit['home'];limits=np.asarray(audit['limits_rad'])
     fk=UrdfBodyPoses(root/'generated/mobile_manipulator_v02_isaac.urdf')
     joints=reference['joint_positions'].copy()
@@ -23,8 +24,9 @@ def run_analysis(audit,root,out):
     guard=BaseTableSafetyGuard();rows=[]
     # 当前桌前附近及桌下中央，仅离线转换数组；不会移动 PhysX robot。
     xs=np.round(np.arange(.30,1.1001,.05),6)
-    ys=np.round(np.arange(-.60,.6001,.10),6)
+    ys=np.round(np.arange(y_range_m[0],y_range_m[1]+.0001,.10),6)
     yaws=(-45.,0.,45.)
+    leg_shapes = [s for s in shapes if s['group'] or '/World/Scene/Table/Leg_' in s['path']]
     for yaw_deg in yaws:
         yaw=np.deg2rad(yaw_deg);quaternion=Rotation.from_euler('z',yaw).as_quat()[[3,0,1,2]]
         for x in xs:
@@ -32,8 +34,11 @@ def run_analysis(audit,root,out):
                 bodies=fk.evaluate(pose_matrix([x,y,root_z],quaternion),joints)
                 base=clearance(shapes,bodies,groups=('base',))
                 arm=clearance(shapes,bodies,groups=('arm','gripper'))
-                target_delta=Rotation.from_euler('z',-yaw).apply([1.-x,-y,0.])
+                target_delta=Rotation.from_euler('z',-yaw).apply(
+                    [target_position[0]-x,target_position[1]-y,0.])
                 region=bool(target_delta[0]>0 and np.linalg.norm(target_delta[:2])<=1.1 and abs(target_delta[1])<=.6)
+                if task_region_y is not None:
+                    region = region and task_region_y[0] <= y <= task_region_y[1]
                 if not valid or base['conservative_overlap'] or arm['conservative_overlap']:
                     label='COLLISION / INVALID'
                 elif min(base['clearance_lower_bound_m'],arm['clearance_lower_bound_m'])<.02 or not region:
@@ -55,6 +60,10 @@ def run_analysis(audit,root,out):
                     observation_potential_overlap=arm['conservative_overlap'],
                     joint_limit_valid=valid,target_task_region=region,
                     old_guard_blocks_forward=old['triggered'],legacy_robot_front_x=front))
+                if table_parts:
+                    legs = clearance(leg_shapes,bodies,groups=('base',))
+                    rows[-1].update(base_leg_clearance_lower_bound_m=legs['clearance_lower_bound_m'],
+                                    base_leg_potential_overlap=legs['conservative_overlap'])
     with (out/'workspace_samples.csv').open('w',newline='') as stream:
         writer=csv.DictWriter(stream,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
     counts=dict(Counter(row['label'] for row in rows))
@@ -74,6 +83,7 @@ def run_analysis(audit,root,out):
     fig.tight_layout();fig.savefig(out/'workspace_xy.png',dpi=150);plt.close(fig)
     return dict(sample_count=len(rows),x_range_m=[float(xs[0]),float(xs[-1])],y_range_m=[float(ys[0]),float(ys[-1])],
                 yaw_slices_deg=list(yaws),counts=counts,observation_joint_margins=margins,
+                task_region_y=task_region_y,target_position=list(target_position),
                 guard_decision='GUARD_CONSERVATIVE' if over else 'GUARD_REASONABLE',
                 geometry_safe_but_guard_blocked=len(over),base_free_but_guard_blocked=len(base_free_blocked),
                 safe_blocked_examples=over[:12],

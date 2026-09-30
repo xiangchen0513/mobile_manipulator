@@ -216,7 +216,8 @@ def run(demo, app, root: Path, *, check=False):
     cfg = demo.scene.cfg
     out = root / 'generated/evidence/occlusion_scene' / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     out.mkdir(parents=True)
-    report = dict(pass_test=False, scene='occlusion40', configuration=asdict(cfg), captures={}, resets=[],
+    report = dict(pass_test=False, scene='occlusion40_wide' if cfg.table_width == 1.60 else 'occlusion40',
+                  configuration=asdict(cfg), captures={}, resets=[],
                   base_commands_sent=False, grasp_executed=False)
     try:
         obstacle = cfg.occluder

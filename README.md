@@ -194,7 +194,7 @@ python launch/mobile_manipulator_gui.py
 - [SIM2REAL_INTERFACE.md](docs/design/SIM2REAL_INTERFACE.md)：Foundation Control 完成后的最小 Sim2Real 语义契约与实机待验证项。
 - [GROUND_TRUTH_GRASP.md](docs/tasks/GROUND_TRUTH_GRASP.md)：C2 ground-truth 抓取流程、成功条件与验证结果。
 - [OCCLUSION_SCENE.md](docs/tasks/OCCLUSION_SCENE.md)：C3 固定部分遮挡、原 C2 manipulation corridor 阻挡与验证范围。
-- [COLLISION_WORKSPACE.md](docs/design/COLLISION_WORKSPACE.md)：C3.5 实际 collider、净空与工作空间；C3.6 人工驾驶的首次接触、命令过滤与退离。
+- [COLLISION_WORKSPACE.md](docs/design/COLLISION_WORKSPACE.md)：C3.5 collider/工作空间；C3.6 首次接触、过滤与退离；C3.7 safety profiles、wide table 与 RL-ready 碰撞信号。
 - [ISAAC_SIM_DEVELOPMENT_ROADMAP.md](docs/ISAAC_SIM_DEVELOPMENT_ROADMAP.md)：未来开发规划；其中早期 `scripts/` 目录建议属于旧规划，当前布局以本 README 为准。
 - [DEVELOPMENT_HISTORY.md](docs/version_log/DEVELOPMENT_HISTORY.md)：模型、控制、失败诊断和结构演进历史。
 - [STM32_BASE_CONTROL_AUDIT.md](docs/version_log/STM32_BASE_CONTROL_AUDIT.md)：真实底盘软件/控制链审计，供后续 Sim2Real 参考。

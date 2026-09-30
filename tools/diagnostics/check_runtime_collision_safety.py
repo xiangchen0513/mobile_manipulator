@@ -15,7 +15,8 @@ def run_check(demo,app,root,mode):
 
     out=root/'generated/evidence/runtime_collision_safety'/datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     out.mkdir(parents=True)
-    report=dict(pass_test=False,mode=mode,scene='occlusion40' if demo.scene.cfg.occluder else 'tabletop40',
+    report=dict(pass_test=False,mode=mode,safety_profile=demo.runtime_base_safety.profile,
+                scene='occlusion40' if demo.scene.cfg.occluder else 'tabletop40',
                 legacy_manual_guard_enabled=demo.legacy_guard_enabled,physics_parameters_changed=False,
                 crash=False,nan=False,physx_explosion=False,cases=[])
     safety=demo.runtime_base_safety
@@ -68,6 +69,9 @@ def run_check(demo,app,root,mode):
             demo.keyboard.linear_speed=.2
             emit('I',E.KEY_PRESS)
         for i in range(5000):
+            if keyboard and i%8==0:
+                # 诊断显式重新发 KEY_PRESS，兼容桌面焦点切换；正常 GUI 不自动重启命令。
+                emit('I',E.KEY_PRESS)
             if not keyboard and i%8==0:remote(approach)
             snap=step()
             events=[e for e in safety.events[first_index:] if e['event']=='CONTACT START']
@@ -81,6 +85,7 @@ def run_check(demo,app,root,mode):
         first_pose=demo.snapshot()
         max_displacement=0.;blocked=0
         for i in range(120):
+            if keyboard and i%8==0:emit('I',E.KEY_PRESS)
             if not keyboard and i%8==0:remote(approach)
             snap=step()
             max_displacement=max(max_displacement,float(np.linalg.norm(np.asarray(snap['position'])[:2]-np.asarray(first_pose['position'])[:2])))
@@ -95,6 +100,7 @@ def run_check(demo,app,root,mode):
         if keyboard:
             emit('I',E.KEY_RELEASE);emit('COMMA',E.KEY_PRESS)
         for i in range(2400):
+            if keyboard and i%8==0:emit('COMMA',E.KEY_PRESS)
             if not keyboard and i%8==0:remote(retreat)
             step()
             if not safety.latches and not any(demo.collision_observer.snapshot()['active_flags'].values()):break
@@ -117,21 +123,28 @@ def run_check(demo,app,root,mode):
         settle()
         if mode=='contacts':
             assert not demo.legacy_guard_enabled
+            # task profile 不替 action 减速；诊断本身明确请求低速，避免危险撞击。
+            contact_scale = .1 if safety.profile == 'task' else 1.
             # 实际 launch/control 子进程；不启动 Isaac，只向当前实例发 stop。
             result=subprocess.run([sys.executable,str(root/'launch/control/send_runtime_command.py'),'stop'],
                                   capture_output=True,text=True,timeout=15)
             assert result.returncode==0,(result.stdout,result.stderr)
             step()
-            contact_case('table_top_edge_forward',[.2,0,0],[-.2,0,0],'/Top/',keyboard=True)
+            if safety.profile == 'task':
+                drive_to(0,.55)  # 已知首次桌面 contact 前；随后显式低速接近。
+            contact_case('table_top_edge_forward',[.2*contact_scale,0,0],[-.2*contact_scale,0,0],'/Top/',
+                         keyboard=safety.profile == 'manual_safe')
             demo.reset();settle();observe_at_spawn()
             drive_to(1,.34)
-            contact_case('front_leg_forward',[.1,0,0],[-.1,0,0],'/Leg_')
+            if safety.profile == 'task':drive_to(0,.50)
+            contact_case('front_leg_forward',[.1*contact_scale,0,0],[-.1*contact_scale,0,0],'/Leg_')
             demo.reset();settle();observe_at_spawn()
             drive_to(1,.66);drive_to(0,.96)
-            contact_case('front_leg_lateral',[0,-.1,0],[0,.1,0],'/Leg_')
+            contact_case('front_leg_lateral',[0,-.1*contact_scale,0],[0,.1*contact_scale,0],'/Leg_')
             # 仍在桌外，真实驾驶到独立 yaw 接近测试起点。
             drive_to(1,.66);drive_to(0,1.28)
-            contact_case('rear_leg_yaw',[0,0,-.05],[0,0,.05],'/Leg_')
+            yaw_speed = .01 if safety.profile == 'task' else .05
+            contact_case('rear_leg_yaw',[0,0,-yaw_speed],[0,0,yaw_speed],'/Leg_')
             report['table_contact_count']=sum(sum(v for k,v in c['observer']['contact_starts'].items() if k.endswith('_table')) for c in report['cases'][:1])
             report['table_leg_contact_count']=sum(sum(v for k,v in c['observer']['contact_starts'].items() if k.endswith('_table')) for c in report['cases'][1:3])
             # yaw case 未 reset；以本 case 实际 START event 数避免累计计数重复。
@@ -175,6 +188,7 @@ def run_check(demo,app,root,mode):
         report['max_roll_pitch_deg']=demo.max_rp_deg.tolist()
         (out/'summary.json').write_text(json.dumps(_jsonable(report),indent=2,allow_nan=False)+'\n')
         print('RUNTIME_COLLISION_RESULT',report['pass_test'],str(out),flush=True)
+    return report, out
 
 
 if __name__=='__main__':

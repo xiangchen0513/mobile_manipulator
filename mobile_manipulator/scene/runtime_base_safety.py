@@ -8,6 +8,7 @@ from mobile_manipulator.scene.collision_geometry import (
 NEAR_DISTANCE_M = .04
 NEAR_SURFACE_SPEED_M_S = .02
 REARM_CLEARANCE_M = .005
+SAFETY_PROFILES = ('manual_safe', 'task', 'legacy')
 
 
 def filter_contact_command(command_world, constraints, com_xy):
@@ -38,7 +39,10 @@ def filter_contact_command(command_world, constraints, com_xy):
 
 class RuntimeBaseSafety:
     """少量 collider/contact 状态；正常接近不设固定位置禁区。"""
-    def __init__(self, stage, observer):
+    def __init__(self, stage, observer, *, profile='manual_safe'):
+        if profile not in SAFETY_PROFILES:
+            raise ValueError(f'Unknown safety profile: {profile!r}')
+        self.profile = profile
         self.observer = observer
         self.shapes = collect_collision_geometry(stage)
         self.by_path = {s['path']: s for s in self.shapes}
@@ -108,7 +112,7 @@ class RuntimeBaseSafety:
         obstacles = ('Table','Occluder')
         distance = clearance(self.shapes,bodies,obstacles=obstacles)['clearance_lower_bound_m']
         limited = False
-        if distance is not None and distance < NEAR_DISTANCE_M:
+        if self.profile != 'task' and distance is not None and distance < NEAR_DISTANCE_M:
             radius = max(np.linalg.norm(world_box(shape,bodies)[0][:2]-com_xy)
                          +np.linalg.norm(world_box(shape,bodies)[2])
                          for shape in self.shapes if shape['group'] and 'local_min' in shape)
@@ -117,7 +121,7 @@ class RuntimeBaseSafety:
                 filtered *= NEAR_SURFACE_SPEED_M_S/surface_speed
                 limited = True
         safe = np.r_[rotation.T @ filtered[:2],filtered[2]]
-        self.last = dict(triggered=blocked,reason='contact_inward_velocity' if blocked else None,
+        self.last = dict(profile=self.profile,triggered=blocked,reason='contact_inward_velocity' if blocked else None,
             requested_body_command=requested.tolist(),applied_body_command=safe.tolist(),
             near_geometry_speed_limited=limited,clearance_lower_bound_m=distance,
             latched_pairs=[list(p) for p in self.latches])

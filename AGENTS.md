@@ -65,6 +65,8 @@ COMMAND.md 只记录用户直接操作项目所需的命令，命令入口应位
 
 优先完成当前任务要求。
 
+当前阶段以 RL-ready infrastructure 和 state/action interface 为终点；未经用户明确要求，不接入具体 RL 算法、训练框架或最终 reward。
+
 不要因为当前功能可以继续扩展，就自动加入：
 
 - ROS2
