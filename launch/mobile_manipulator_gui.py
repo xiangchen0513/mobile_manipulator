@@ -59,6 +59,13 @@ parser.add_argument('--status-hz', type=float, default=2.)
 parser.add_argument('--arm-cartesian-speed', type=float,
                     default=ARM_CONTROL_CFG.arm_cartesian_teleop_speed_m_s,
                     help='Numpad Cartesian translation speed in m/s; default from arm_control_cfg')
+parser.add_argument('--arm-cartesian-angular-speed-deg-s', type=float,
+                    default=math.degrees(ARM_CONTROL_CFG.arm_cartesian_teleop_angular_speed_rad_s),
+                    help='Numpad base-frame angular jog speed in deg/s (converted to rad/s)')
+parser.add_argument('--arm-orientation-check', action='store_true',
+                    help='C3.9 developer GUI orientation/gripper checks, then retain for manual input')
+parser.add_argument('--arm-orientation-recovery-check', type=Path, default=None,
+                    help='C3.9 developer followup using a prior orientation diagnostic directory')
 parser.add_argument('--debug-input', action='store_true', help='Print raw Kit input and resolved demo actions')
 parser.add_argument('--arm-cartesian-check', action='store_true', help='C3.8 automated control diagnostic, then retain GUI for physical input')
 parser.add_argument('--arm-cartesian-contact-check', action='store_true', help='C3.8 safe contact-test setup; retain GUI for manual Numpad contact')
@@ -110,7 +117,7 @@ if (args.ground_truth_grasp_mission or args.ground_truth_grasp_check) and (
         or args.base_safety_check or args.arm_safety_mission or
         args.ground_truth_grasp_mission and args.ground_truth_grasp_check):
     parser.error('ground-truth grasp requires tabletop40 and runs by itself')
-if (args.arm_cartesian_check or args.arm_cartesian_contact_check or args.arm_cartesian_stability_check) and (args.scene != 'occlusion40_wide' or not CAMERA_PREVIEW_ENABLED
+if (args.arm_cartesian_check or args.arm_cartesian_contact_check or args.arm_cartesian_stability_check or args.arm_orientation_check or args.arm_orientation_recovery_check) and (args.scene != 'occlusion40_wide' or not CAMERA_PREVIEW_ENABLED
         or args.camera_profile != 'real_intrinsics'):
     parser.error('--arm-cartesian-check requires occlusion40_wide and real_intrinsics camera preview')
 if args.headless or args.device != 'cpu':
@@ -143,6 +150,9 @@ if not 2 <= args.status_hz <= 5:
     parser.error('--status-hz must be between 2 and 5')
 if not math.isfinite(args.arm_cartesian_speed) or args.arm_cartesian_speed <= 0:
     parser.error('--arm-cartesian-speed must be finite and positive (m/s)')
+if not math.isfinite(args.arm_cartesian_angular_speed_deg_s) or args.arm_cartesian_angular_speed_deg_s <= 0:
+    parser.error('--arm-cartesian-angular-speed-deg-s must be finite and positive')
+args.arm_cartesian_angular_speed_rad_s = math.radians(args.arm_cartesian_angular_speed_deg_s)
 if not (0 < args.linear_speed_min <= .2 <= BASE_COMMAND_LIMITS.linear_speed_setting_max < float('inf')
         and 0 < args.yaw_speed_min <= .4 <= BASE_COMMAND_LIMITS.yaw_speed_setting_max < float('inf')):
     parser.error('Finite positive demo speed bounds must contain initial .2/.4 speeds')
@@ -246,9 +256,12 @@ class Demo:
         self.ids = applied.joint_ids
         self.arm_home = applied.position
         self.arm_command = ArmTargetState(array(self.arm_home)[0].tolist())
+        self.keyboard_gripper_target = None
         self.arm_teleop = ArmCartesianTeleop(self.robot, self.ids, self.arm_command,
             MOBILE_MANIPULATOR_ROOT / "generated/mobile_manipulator_v02_isaac.urdf",
-            speed_m_s=args.arm_cartesian_speed)
+            speed_m_s=args.arm_cartesian_speed,
+            angular_speed_rad_s=args.arm_cartesian_angular_speed_rad_s,
+            on_gripper_target=self.queue_keyboard_gripper_target)
         self.gripper = GripperTarget(self.robot)
         self.gripper.reset()
         self.scene.reset()
@@ -310,6 +323,8 @@ class Demo:
         print(HELP, flush=True)
         print(ARM_HELP, flush=True)
         print(f'[ARM] Cartesian teleop speed: {self.arm_teleop.speed:g} m/s', flush=True)
+        print(f'[ARM] Angular teleop speed: {self.arm_teleop.angular_speed:g} rad/s '
+              f'({math.degrees(self.arm_teleop.angular_speed):g} deg/s)', flush=True)
         limits = self.controller.cfg
         print(f'Nominal base command limits:\nvx : ±{limits.vx_max:.2f} m/s\n'
               f'vy : ±{limits.vy_max:.2f} m/s\nwz : ±{limits.wz_max:.2f} rad/s\n'
@@ -394,6 +409,9 @@ class Demo:
             self.wrist_camera.reset()
         self.arm_teleop.recover_requested = False
         self.arm_teleop.recover_down = False
+        self.arm_teleop.mode_switch_requests = 0
+        self.arm_teleop.action_keys_down.clear()
+        self.keyboard_gripper_target = None
         self.arm_teleop.sync(clear_error=True)
         self.arm_reset_verifications.append(applied.verification)
         self.robot.update(DT)
@@ -407,6 +425,9 @@ class Demo:
         self.reset_count += 1
         print('DEMO_RESET: command/state cleared; settling under gravity', flush=True)
         print('[RUNTIME] reset complete; arm HOLD(home); gripper HOLD(open)',flush=True)
+
+    def queue_keyboard_gripper_target(self, value):
+        self.keyboard_gripper_target = value  # PRESS-edge only; latest keyboard target wins.
 
     def process_runtime_commands(self):
         # Called ONLY by the GUI simulation thread. Reset discards the entire batch.
@@ -425,9 +446,14 @@ class Demo:
             self.arm_command.move(target,DT,speed)
             label = 'home command accepted' if home else 'accepted'
             module_log('ARM',f'{label}; mode=linear target_deg={np.rad2deg(target).tolist()}')
-        if gripper_batch:
-            self.gripper.set_target(gripper_batch[-1]['value'])
+        if gripper_batch or self.keyboard_gripper_target is not None:
+            keyboard_target = self.keyboard_gripper_target
+            self.keyboard_gripper_target = None
+            self.gripper.set_target(keyboard_target if keyboard_target is not None else gripper_batch[-1]['value'])
             module_log('GRIPPER',f'target g={self.gripper.opening:.3f}; accepted target, not a reach result')
+            self.arm_teleop.events.append(dict(reason='gripper target', value=self.gripper.opening,
+                source='keyboard' if keyboard_target is not None else 'runtime', mode=self.arm_teleop.mode))
+            self.arm_teleop.save()
         base_batch=[c for c in batch if c['type'] in ('base_velocity','base_stop')]
         if base_batch:
             self.keyboard.clear()
@@ -571,7 +597,7 @@ class Demo:
                   f'VEL world : {np.array([v[0],v[1],v[5]]).round(3)}\n'
                   f'POSE      : x={p[0]:.3f} y={p[1]:.3f} yaw={np.rad2deg(snap["rpy"][2]):.1f} deg')
         # Wall-clock pacing only; physics dt/substeps/solver remain beta2 values.
-        if not (args.smoke or args.scene_check or args.camera_check or args.arm_cartesian_check):
+        if not (args.smoke or args.scene_check or args.camera_check or args.arm_cartesian_check or args.arm_orientation_check or args.arm_orientation_recovery_check):
             time.sleep(max(0., DT-(time.monotonic()-start)))
         return snap
 
@@ -597,13 +623,21 @@ def main():
     try:
         demo = Demo()
         print('[RUN] entering GUI loop', flush=True)
-        if args.arm_cartesian_check or args.arm_cartesian_contact_check or args.arm_cartesian_stability_check:
+        if args.arm_cartesian_check or args.arm_cartesian_contact_check or args.arm_cartesian_stability_check or args.arm_orientation_check or args.arm_orientation_recovery_check:
             from tools.diagnostics.check_arm_cartesian_teleop import run_check, prepare_contact, run_stability
             if args.arm_cartesian_stability_check:
                 run_stability(demo, app)
             if args.arm_cartesian_check:
                 run_check(demo, app, MOBILE_MANIPULATOR_ROOT)
                 args.arm_cartesian_check = False  # Retained manual GUI uses normal pacing.
+            if args.arm_orientation_check:
+                from tools.diagnostics.check_arm_orientation_teleop import run_check
+                run_check(demo, app, MOBILE_MANIPULATOR_ROOT)
+                args.arm_orientation_check = False
+            if args.arm_orientation_recovery_check:
+                from tools.diagnostics.check_arm_orientation_teleop import run_recovery_check
+                run_recovery_check(demo, app, MOBILE_MANIPULATOR_ROOT, args.arm_orientation_recovery_check)
+                args.arm_orientation_recovery_check = None
             if args.arm_cartesian_contact_check:
                 prepare_contact(demo, app, MOBILE_MANIPULATOR_ROOT)
             while app.is_running() and demo.sim.is_playing():

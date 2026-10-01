@@ -81,7 +81,8 @@ python launch/missions/03_occlusion_scene.py
 | `--camera-preview` | 关闭 | 不带值；启用 wrist Camera，并打开实时预览窗口，保留主 Perspective viewport。 |
 | `--enable_cameras` | 关闭 | 不带值；启用 RGB/Depth sensor，不主动打开预览窗口。已有 `--camera-preview` 时可省略。 |
 | `--status-hz HZ` | `2` | 终端状态打印频率，允许 `2`～`5` Hz；例如 `--status-hz 3`。 |
-| `--arm-cartesian-speed VALUE` | `0.03` m/s（配置默认值） | Numpad 末端平移合速度，有限正数；例如 `--arm-cartesian-speed 0.10`。 |
+| `--arm-cartesian-speed VALUE` | `0.10` m/s（当前配置默认值） | Numpad 末端平移合速度，有限正数；桌边低速探索可显式设为 `0.03`。 |
+| `--arm-cartesian-angular-speed-deg-s VALUE` | `10` deg/s | Numpad 旋转合角速度，有限正数；内部转换为 rad/s，与线速度独立。 |
 | `--debug-input` | 关闭 | 不带值；打印键盘原始事件与解析结果。 |
 | `--linear-speed-min VALUE` | `0.02` m/s | 键盘线速度调节的下限，需满足 `0 < VALUE <= 0.20`；不改变初始线速度 0.20 m/s。 |
 | `--yaw-speed-min VALUE` | `0.05` rad/s | 键盘角速度调节的下限，需满足 `0 < VALUE <= 0.40`；不改变初始角速度 0.40 rad/s。 |
@@ -204,21 +205,25 @@ python launch/control/send_runtime_command.py stop
 
 ## GUI 键盘：Base + Numpad Arm
 
-点击主 viewport 获得焦点，**Num Lock 必须 ON**。底盘原键位保持：`i/,` 前后、`j/l` 转向、`Shift+j/l` 横移、`u/o/m/.` 组合运动、`q/z/w/x/e/c` 调速、`k/Space` 停止。左手底盘与右手 Numpad 独立 held state，可组合使用。
+点击主 viewport 获得焦点，**推荐 Num Lock ON**。底盘原键位保持：`i/,` 前后、`j/l` 转向、`Shift+j/l` 横移、`u/o/m/.` 组合运动、`q/z/w/x/e/c` 调速、`k/Space` 停止。`M` 保留原底盘功能。左手底盘与右手 Numpad 独立 held state，可组合使用。
 
-| Numpad | Arm Cartesian 操作 |
-| --- | --- |
-| Num8 / Num2 | EE +X / -X（前 / 后） |
-| Num4 / Num6 | EE +Y / -Y（左 / 右） |
-| Num9 / Num3 | EE +Z / -Z（上 / 下） |
-| Num5 | Arm recover / hold，读取当前 q，停止并保持；不回 home |
+初始 Arm 模式为 XYZ。`S` 切换 XYZ / RPY，清除 Arm 方向 held 状态并同步当前 EE pose；切换后重新按方向键。S 不影响 Base held command 或 Gripper。
 
-按住连续 jog、松开停止，默认合速度 0.03 m/s；可用 `--arm-cartesian-speed` 在启动时覆盖。使用当前 `xarm_link_base` frame，末端 orientation 保持。主键区数字不控制 Arm；Num7/1/0/./+/-/Enter 保留。碰撞或 IK 拒绝后先松开方向键，再按 Num5。Num5 只恢复 Arm，不 reset base、scene、target、occluder、camera 或 gripper；`R` 仍为 **whole scene reset**。详情见 [ARM_TELEOP.md](docs/design/ARM_TELEOP.md)。
+| Numpad | XYZ 模式 | RPY 模式 |
+| --- | --- | --- |
+| Num8 / Num2 | EE +X / -X（前 / 后） | +Pitch / -Pitch（绕 arm-base Y） |
+| Num4 / Num6 | EE +Y / -Y（左 / 右） | +Yaw / -Yaw（绕 arm-base Z） |
+| Num9 / Num3 | EE +Z / -Z（上 / 下） | +Roll / -Roll（绕 arm-base X） |
+| Num5 | Arm recover / hold；不回 home | 同左；不切换模式 |
+| Num0 | Gripper close，g_cmd=0.0 | 同左 |
+| Num. | Gripper open，g_cmd=1.0 | 同左 |
 
-例如以 0.10 m/s 探索（默认速度的约 3.3 倍）：
+按住连续 jog、松开停止，多轴输入限制合速度。XYZ 保持 orientation，RPY 保持 position；两者均使用当前 `xarm_link_base` frame。主键区数字不控制 Arm/Gripper，普通 `.` 保留底盘功能；Num7/1/+/-/Enter 保留。Gripper 键只在按下边沿设置一次 target，不清除 Arm/Base held。碰撞或 IK 拒绝后先松开方向键，再按 Num5。Num5 只恢复 Arm，不 reset base、scene、target、occluder、camera 或 gripper；接触仍存在时新 jog 会再次停止。`R` 仍为 **whole scene reset**。详情见 [ARM_TELEOP.md](docs/design/ARM_TELEOP.md)。
+
+例如以 0.03 m/s、10 deg/s 进行低速桌边探索：
 
 ```bash
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --arm-cartesian-speed 0.10
+python launch/mobile_manipulator_gui.py --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --arm-cartesian-speed 0.03 --arm-cartesian-angular-speed-deg-s 10
 ```
 
-永久默认值可修改 `mobile_manipulator/config/arm_control_cfg.py` 的 `arm_cartesian_teleop_speed_m_s`，重启 GUI 生效。该值是请求速度；实际运动仍受关节命令速度、IK 跟踪和碰撞停止约束，较高速度可能触发 IK reject。
+永久默认值可修改 `mobile_manipulator/config/arm_control_cfg.py` 的 `arm_cartesian_teleop_speed_m_s`（m/s）和 `arm_cartesian_teleop_angular_speed_rad_s`（rad/s），重启 GUI 生效。配置是请求速度；实际运动仍受关节命令速度、IK 跟踪和碰撞停止约束，较高速度可能触发 IK reject。

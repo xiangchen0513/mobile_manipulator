@@ -23,6 +23,7 @@ class ArmControlCfg:
 
     # Manual Cartesian jog only; not an RL/Common Action limit.
     arm_cartesian_teleop_speed_m_s: float = .10
+    arm_cartesian_teleop_angular_speed_rad_s: float = math.radians(30.)
 
     def __post_init__(self):
         if (len(self.joint_names) != 6 or len(set(self.joint_names)) != 6
@@ -35,6 +36,9 @@ class ArmControlCfg:
 
         if not math.isfinite(self.arm_cartesian_teleop_speed_m_s) or self.arm_cartesian_teleop_speed_m_s <= 0:
             raise ValueError("Cartesian teleop speed must be finite and positive")
+        if (not math.isfinite(self.arm_cartesian_teleop_angular_speed_rad_s)
+                or self.arm_cartesian_teleop_angular_speed_rad_s <= 0):
+            raise ValueError('Cartesian angular teleop speed must be finite and positive')
 
     @property
     def initial_joint_pos_dict(self):

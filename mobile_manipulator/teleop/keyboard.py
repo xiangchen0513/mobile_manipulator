@@ -118,6 +118,7 @@ class DemoKeyboard:
         if self.arm_teleop is not None:
             self.arm_teleop.held.clear()
             self.arm_teleop.recover_down = False
+            self.arm_teleop.action_keys_down.clear()
 
     def command(self):
         if not self.enabled:
