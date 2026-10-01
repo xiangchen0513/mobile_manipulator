@@ -58,5 +58,5 @@ if __name__ == '__main__':
                 if (p/'mobile_manipulator/project_paths.py').is_file())
     import sys
     sys.path.insert(0, str(root))
-    sys.argv = [str(root/'launch/mobile_manipulator_gui.py'), '--arm-safety-mission']
+    sys.argv = [str(root/'launch/mobile_manipulator_gui.py'), '--arm-safety-mission', *sys.argv[1:]]
     runpy.run_path(sys.argv[0], run_name='__main__')

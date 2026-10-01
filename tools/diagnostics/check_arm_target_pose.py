@@ -21,8 +21,9 @@ if __package__ in (None, ''):
 from mobile_manipulator.project_paths import MOBILE_MANIPULATOR_ROOT
 from mobile_manipulator.control.arm_target import (
     ArmTargetState, angles_to_rad, validate_arm_target, validate_speed, DEFAULT_ARM_TARGET_SPEED_RAD_S)
+from mobile_manipulator.config.simulation_cfg import SIMULATION_CFG, validate_device
 
-DT = 1/120  # Unchanged formal physics timestep.
+DT = SIMULATION_CFG.physics_dt_s
 HOLD_STEPS = 600  # Same 5s measurement duration as beta1.
 
 
@@ -39,6 +40,8 @@ class Parser(argparse.ArgumentParser):
 
 def parse_args():
     p = Parser(description=__doc__)
+    p.add_argument('--device', type=validate_device, default=SIMULATION_CFG.device,
+                   help='Isaac Lab physics/tensor device: cpu, cuda, cuda:N')
     units = p.add_mutually_exclusive_group(required=True)
     units.add_argument('--deg', type=float, nargs=6, metavar='Q', help='absolute joint1..6 angles in degrees')
     units.add_argument('--rad', type=float, nargs=6, metavar='Q', help='absolute joint1..6 angles in radians')
@@ -76,7 +79,7 @@ def dump(path, data):
 def worker(a):
     # All simulator imports remain AFTER AppLauncher. Worker never writes acceptance.
     from isaaclab.app import AppLauncher
-    app = AppLauncher(headless=a.headless, device='cpu', rendering_mode='performance', multi_gpu=False).app
+    app = AppLauncher(headless=a.headless, device=a.device, rendering_mode=SIMULATION_CFG.rendering_mode, multi_gpu=False).app
     import carb.settings
     import numpy as np
     import omni.physx
@@ -110,7 +113,7 @@ def worker(a):
                   acceptance_source='tests/support/beta1_acceptance.py:evaluate_position_response(home=False)',
                   speed_source='ARM_CONTROL_CFG.development_motion_speed_rad_s or CLI override; runtime limits checked; not beta1 trajectory')
     try:
-        sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT,device='cpu'))
+        sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT,device=a.device))
         if sim._app_control_on_stop_handle is not None:
             sim._app_control_on_stop_handle.unsubscribe()
             sim._app_control_on_stop_handle = None
@@ -134,6 +137,9 @@ def worker(a):
         configure_planar_support(sim.stage,wheels)
         carb.settings.get_settings().set_bool('/physics/disableContactProcessing',False)
         PhysxSchema.PhysxContactReportAPI.Apply(root).CreateThresholdAttr(0.)
+        if 'cuda' in a.device:
+            from mobile_manipulator.scene.contact_observation import enable_contact_reporting
+            enable_contact_reporting(sim.stage)
 
         def contact(headers, data):
             for h in headers:
@@ -151,6 +157,11 @@ def worker(a):
         subscription = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(contact)
         sim.reset()
         robot.update(DT)
+        gpu_observer = None
+        if 'cuda' in robot.device:
+            from mobile_manipulator.scene.contact_observation import ContactObservation
+            gpu_observer = ContactObservation(sim.stage, wheels.values(), robot=robot)
+            subscription = gpu_observer.subscribe(contact)
         ids,names = robot.find_joints(list(ARM_CONTROL_CFG.joint_names),preserve_order=True)
         assert names == list(ARM_CONTROL_CFG.joint_names)
         view = robot.root_physx_view
@@ -201,6 +212,11 @@ def worker(a):
             robot.write_data_to_sim()
             sim.step(render=not a.headless)
             robot.update(DT)
+            if gpu_observer is not None:
+                from mobile_manipulator.scene.collision_geometry import pose_matrix
+                bodies = {name:pose_matrix(state[:3],state[3:7]) for name,state in
+                          zip(robot.body_names, arr(robot.data.body_state_w)[0])}
+                gpu_observer.update(DT, bodies)
             sample(command)
 
         def evaluate(start, goal):
@@ -278,6 +294,8 @@ def worker(a):
         dump(a.run_dir/'analysis.json',report)
         print('ARM_TARGET_WORKER_COMPLETE',report['classification'],flush=True)
         subscription = None
+        if 'gpu_observer' in locals() and gpu_observer is not None:
+            gpu_observer.close()
         if sim is not None:
             sim.clear_all_callbacks()
             sim_utils.SimulationContext.clear_instance()

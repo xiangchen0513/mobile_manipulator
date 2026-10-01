@@ -19,6 +19,7 @@ import time
 import traceback
 
 from mobile_manipulator.config import BASE_COMMAND_LIMITS, ARM_CONTROL_CFG
+from mobile_manipulator.config.simulation_cfg import SIMULATION_CFG, validate_device
 from mobile_manipulator.config.camera_demo_cfg import OBSERVATION_POSE_NAMES
 from mobile_manipulator.config.camera_cfg import CAMERA_PROFILE_NAMES, SIM_DEFAULT, get_wrist_camera_config
 from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, get_scene_cfg
@@ -71,9 +72,15 @@ parser.add_argument('--arm-cartesian-check', action='store_true', help='C3.8 aut
 parser.add_argument('--arm-cartesian-contact-check', action='store_true', help='C3.8 safe contact-test setup; retain GUI for manual Numpad contact')
 parser.add_argument('--arm-cartesian-stability-check', action='store_true', help='C3.8 hold/jog stability trace in free space')
 parser.add_argument('--smoke', action='store_true', help='GUI event-injection smoke, writes separate report and exits')
+parser.add_argument('--config-device-check', type=Path, default=None,
+                    help='C3.10 developer smoke evidence directory; run and exit')
 AppLauncher.add_app_launcher_args(parser)
-parser.set_defaults(device='cpu', rendering_mode='performance', headless=False)
+parser.set_defaults(device=SIMULATION_CFG.device, rendering_mode=SIMULATION_CFG.rendering_mode, headless=False)
 args = parser.parse_args()
+try:
+    validate_device(args.device)
+except ValueError as exc:
+    parser.error(str(exc))
 _selected_camera_cfg = get_wrist_camera_config(args.camera_profile)
 CAMERA_PREVIEW_ENABLED = args.camera_preview or _selected_camera_cfg.enable_camera_preview
 CAMERA_CFG = get_wrist_camera_config(args.camera_profile, enable_camera_preview=CAMERA_PREVIEW_ENABLED)
@@ -120,8 +127,8 @@ if (args.ground_truth_grasp_mission or args.ground_truth_grasp_check) and (
 if (args.arm_cartesian_check or args.arm_cartesian_contact_check or args.arm_cartesian_stability_check or args.arm_orientation_check or args.arm_orientation_recovery_check) and (args.scene != 'occlusion40_wide' or not CAMERA_PREVIEW_ENABLED
         or args.camera_profile != 'real_intrinsics'):
     parser.error('--arm-cartesian-check requires occlusion40_wide and real_intrinsics camera preview')
-if args.headless or args.device != 'cpu':
-    parser.error('This demo requires GUI (no --headless) and beta2 CPU physics')
+if args.headless:
+    parser.error('This demo requires GUI (no --headless)')
 if args.reuse_manual_contact_evidence is not None and (
         args.training_scene_check != 'profiles' or not args.reuse_manual_contact_evidence.is_file()):
     parser.error('--reuse-manual-contact-evidence requires profiles check and an existing report')
@@ -183,7 +190,7 @@ from mobile_manipulator.control.gripper_target import GripperTarget
 from mobile_manipulator.teleop.runtime_command_server import RuntimeCommandServer, ADDRESS
 from mobile_manipulator.teleop.module_log import module_log
 
-DT = 1/120
+DT = SIMULATION_CFG.physics_dt_s
 WHEELS = ('front_left_link', 'front_right_link', 'back_left_link', 'back_right_link')
 
 
@@ -193,7 +200,9 @@ def array(tensor):
 
 class Demo:
     def __init__(self):
-        self.sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT, device='cpu'))
+        self.sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT, device=args.device))
+        print(f'[DEVICE] requested={args.device}; simulation={self.sim.device}; '
+              'RTX rendering follows Isaac Sim/AppLauncher', flush=True)
         # Same verified local Lab 2.1.1 shutdown workaround as existing viewers/tests.
         if self.sim._app_control_on_stop_handle is not None:
             self.sim._app_control_on_stop_handle.unsubscribe()
@@ -234,7 +243,7 @@ class Demo:
         print('[INIT] planar support configured', flush=True)
         self.old_contact_setting = carb.settings.get_settings().get('/physics/disableContactProcessing')
         carb.settings.get_settings().set_bool('/physics/disableContactProcessing', False)
-        if self.scene.cfg is not None or args.collision_workspace_check:
+        if self.scene.cfg is not None or args.collision_workspace_check or 'cuda' in self.sim.device:
             from mobile_manipulator.scene.contact_observation import enable_contact_reporting
             enable_contact_reporting(self.sim.stage)
         PhysxSchema.PhysxContactReportAPI.Apply(root).CreateThresholdAttr(0.)
@@ -292,10 +301,13 @@ class Demo:
         self.legacy_base_staging = False
         self.collision_observer = None
         self.runtime_base_safety = None
-        if self.scene.cfg is not None:
+        if self.scene.cfg is not None or 'cuda' in self.robot.device:
             from mobile_manipulator.scene.contact_observation import ContactObservation
+            self.collision_observer = ContactObservation(self.sim.stage,self.wheels.values(),robot=self.robot)
+            if self.collision_observer.gpu_reports is not None:
+                self.contact_sub = self.collision_observer.subscribe(self.on_contact)
+        if self.scene.cfg is not None:
             from mobile_manipulator.scene.runtime_base_safety import RuntimeBaseSafety
-            self.collision_observer = ContactObservation(self.sim.stage,self.wheels.values())
             self.runtime_base_safety = RuntimeBaseSafety(self.sim.stage,self.collision_observer,
                                                         profile=args.base_safety_mode)
             print(f'[COLLISION] profile={args.base_safety_mode}; first contact allowed; retreat allowed',flush=True)
@@ -419,7 +431,8 @@ class Demo:
         self.pairs.clear()
         if self.collision_observer is not None:
             self.collision_observer.clear()
-            self.runtime_base_safety.clear()
+            if self.runtime_base_safety is not None:
+                self.runtime_base_safety.clear()
         self.collision_state = self.collision_observer.snapshot() if self.collision_observer is not None else {}
         self.settle_steps = 240
         self.reset_count += 1
@@ -564,6 +577,8 @@ class Demo:
         self.scene.update(DT)
         if self.wrist_camera is not None:
             self.wrist_camera.update(DT)
+        if self.collision_observer is not None:
+            self.collision_observer.update(DT, self.collision_body_poses())
         snap = self.snapshot()
         if self.runtime_base_safety is not None:
             first=self.runtime_base_safety.observe(self.collision_body_poses(),self.last_base_command,
@@ -597,7 +612,7 @@ class Demo:
                   f'VEL world : {np.array([v[0],v[1],v[5]]).round(3)}\n'
                   f'POSE      : x={p[0]:.3f} y={p[1]:.3f} yaw={np.rad2deg(snap["rpy"][2]):.1f} deg')
         # Wall-clock pacing only; physics dt/substeps/solver remain beta2 values.
-        if not (args.smoke or args.scene_check or args.camera_check or args.arm_cartesian_check or args.arm_orientation_check or args.arm_orientation_recovery_check):
+        if not (args.config_device_check or args.smoke or args.scene_check or args.camera_check or args.arm_cartesian_check or args.arm_orientation_check or args.arm_orientation_recovery_check):
             time.sleep(max(0., DT-(time.monotonic()-start)))
         return snap
 
@@ -642,6 +657,9 @@ def main():
                 prepare_contact(demo, app, MOBILE_MANIPULATOR_ROOT)
             while app.is_running() and demo.sim.is_playing():
                 demo.step()
+        elif args.config_device_check:
+            from tools.diagnostics.check_config_device import run_check
+            run_check(demo, app, args.config_device_check, requested_device=args.device)
         elif args.training_scene_check:
             from tools.diagnostics.check_training_scene import run_check
             run_check(demo,app,MOBILE_MANIPULATOR_ROOT,args.training_scene_check,
@@ -705,6 +723,8 @@ def main():
                     # Timeline STOP invalidates physics views; rebuild before normal reset.
                     demo.sim.reset()
                     demo.robot.update(DT)
+                    if demo.collision_observer is not None:
+                        demo.collision_observer.rebind_physics(demo.sim.stage, demo.robot)
                     demo.reset()
                     stopped = False
                 demo.step()

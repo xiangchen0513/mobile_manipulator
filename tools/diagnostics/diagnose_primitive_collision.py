@@ -26,7 +26,7 @@ try:
     report=audit(MOBILE_MANIPULATOR_ROOT,Usd.Stage.Open(str(MOBILE_MANIPULATOR_ROOT/'assets/mobile_manipulator_v02_merged.usd')))
     (MOBILE_MANIPULATOR_ROOT/'generated/collision_schema_audit_v02_merged.json').write_text(json.dumps(report,indent=2)+'\n')
     print('SCHEMA_AUDIT_SAVED',flush=True)
-    sim=sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=1/120,device='cpu'))
+    sim=sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=1/120,device=args.device))
     if sim._app_control_on_stop_handle is not None:
         sim._app_control_on_stop_handle.unsubscribe();sim._app_control_on_stop_handle=None
     GroundPlane('/World/Ground',size=10,z_position=0)

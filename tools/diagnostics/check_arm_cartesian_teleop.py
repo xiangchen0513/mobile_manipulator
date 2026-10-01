@@ -308,7 +308,7 @@ def run_check(demo, app, root):
                     ('wrong_shape', np.zeros(5)),
                     ('joint_limit', arm.limits[:, 1] + .01)):
                 q_before = arm.actual_q()
-                arm.ik.compute = lambda *a, result=output, **kw: torch.tensor(result[None], dtype=torch.float32)
+                arm.ik.compute = lambda *a, result=output, **kw: torch.tensor(result[None], dtype=torch.float32, device=demo.robot.device)
                 emit('NUMPAD_8')
                 arm.step(1/120, True)
                 assert arm.latch == 'ik' and not arm.held

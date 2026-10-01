@@ -181,13 +181,14 @@ conda activate env_isaaclab
 python launch/mobile_manipulator_gui.py
 ```
 
-当前 GUI 使用 CPU physics，dt=1/120 s；渲染仍使用 GPU。点击 viewport 后按住 movement key 运动，松开停止；`k / Space` 停止，`r` 恢复机器人初始 state。调速每次 key press 执行一次。
+GUI 支持 `--device cpu / cuda / cuda:N`；默认保留 CPU physics，dt=1/120 s。CPU physics 模式下 RTX 渲染仍使用 GPU。本机常规开发推荐显式 `--device cuda:0`，CPU physics 保留用于调试；后续 Isaac Lab 训练推荐 simulation 与 policy 共用同一 CUDA device，本轮没有实现 RL。点击 viewport 后按住 movement key 运动，松开停止；`k / Space` 停止，`r` 恢复 robot/scene 初始 state。调速每次 key press 执行一次。
 
 完整键位和其他操作命令见 [COMMAND.md](COMMAND.md)。GUI FPS 与物理/控制正确性应分别判断；GUI smoke 不替代正式 acceptance。
 
 ## 8. 项目文档
 
 - [COMMAND.md](COMMAND.md)：当前操作命令。
+- [CONFIGURATION.md](docs/design/CONFIGURATION.md)：CPU/CUDA device、配置来源与 CLI 优先级、框架默认和服务器迁移原则。
 - [SCENE_INFRASTRUCTURE.md](docs/design/SCENE_INFRASTRUCTURE.md)：Robot / Scene / Task 分层、empty/tabletop40 与暂定几何。
 - [VISUAL_ENVIRONMENT.md](docs/design/VISUAL_ENVIRONMENT.md)：C2.5 固定灯光、材质、渲染和 clean RGB/Depth 基线。
 - [CAMERA_INFRASTRUCTURE.md](docs/design/CAMERA_INFRASTRUCTURE.md)：腕部 RGB-D 配置、坐标系、depth 语义和验证。

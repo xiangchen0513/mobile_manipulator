@@ -20,9 +20,10 @@ from mobile_manipulator.control.arm_target import (
 )
 from mobile_manipulator.config.arm_control_cfg import ARM_CONTROL_CFG
 from mobile_manipulator.config.gripper_control_cfg import GRIPPER_CONTROL_CFG
+from mobile_manipulator.config.simulation_cfg import SIMULATION_CFG
 
 
-DT = 1 / 120
+DT = SIMULATION_CFG.physics_dt_s
 APPROACH_SPEED_RAD_S = math.radians(25.)  # C2 provisional final-approach speed
 # Tool-base-to-target-center offset. Derived from the URDF pivots and 6.7 cm
 # G1 finger collision mesh: put the fingertip about 2 cm above table height,
@@ -48,12 +49,12 @@ def _pose_error(position, rotation, goal_p, goal_r):
 
 
 def _solve_ik(chain, goal_p, goal_r, seed, limits, torch, DifferentialIKController,
-              DifferentialIKControllerCfg, *, max_iterations=500):
+              DifferentialIKControllerCfg, *, device, max_iterations=500):
     controller = DifferentialIKController(
         DifferentialIKControllerCfg(command_type='pose', use_relative_mode=False, ik_method='dls'),
-        num_envs=1, device='cpu')
+        num_envs=1, device=device)
     quat_xyzw = goal_r.as_quat()
-    command = torch.tensor([[*goal_p.tolist(), quat_xyzw[3], *quat_xyzw[:3]],], dtype=torch.float32)
+    command = torch.tensor([[*goal_p.tolist(), quat_xyzw[3], *quat_xyzw[:3]],], dtype=torch.float32, device=device)
     controller.set_command(command)
     q = np.asarray(seed, dtype=np.float64).copy()
     for iteration in range(max_iterations):
@@ -64,11 +65,11 @@ def _solve_ik(chain, goal_p, goal_r, seed, limits, torch, DifferentialIKControll
                             iterations=iteration, converged=True)
         current_quat = rot.as_quat()
         out = controller.compute(
-            torch.tensor(p[None, :], dtype=torch.float32),
-            torch.tensor([[current_quat[3], *current_quat[:3]]], dtype=torch.float32),
-            torch.tensor(jac[None, :, :], dtype=torch.float32),
-            torch.tensor(q[None, :], dtype=torch.float32),
-        )[0].numpy()
+            torch.tensor(p[None, :], dtype=torch.float32, device=device),
+            torch.tensor([[current_quat[3], *current_quat[:3]]], dtype=torch.float32, device=device),
+            torch.tensor(jac[None, :, :], dtype=torch.float32, device=device),
+            torch.tensor(q[None, :], dtype=torch.float32, device=device),
+        )[0].detach().cpu().numpy()
         delta = out - q
         # Bounded DLS updates keep the deterministic branch search near its seed.
         step_scale = min(1., .20 / max(float(np.max(np.abs(delta))), 1e-12))
@@ -215,7 +216,7 @@ def _plan(demo, target_position, chain, torch, DifferentialIKController, Differe
         candidates = []
         for seed in seeds:
             q, metrics = _solve_ik(chain, p_goal, r_goal, seed, limits, torch,
-                                   DifferentialIKController, DifferentialIKControllerCfg)
+                                   DifferentialIKController, DifferentialIKControllerCfg, device=demo.robot.device)
             try:
                 q = np.asarray(validate_arm_target(q.tolist(), limits.tolist()))
             except ValueError:
@@ -372,7 +373,7 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
                 if 'LOST' in event_type: contacts_active.discard(pair)
                 elif header.num_contact_data: contacts_active.add(pair)
                 contact_events.append(dict(type=event_type, paths=paths, count=int(header.num_contact_data)))
-        subscription = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(contact_callback)
+        subscription = demo.collision_observer.subscribe(contact_callback)
         print('[GRASP] close: ' + ('waiting for 0.5 s continuous bilateral contact' if stable_contact_close
                                   else 'waiting for closed joint target or timeout'), flush=True)
         demo.gripper.set_target(0.)
@@ -469,7 +470,9 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
             pass
         print(f"[GRASP] trial {trial_index} FAIL {row['failure_reason']}: {message}", flush=True)
     finally:
-        if 'subscription' in locals(): subscription = None
+        if 'subscription' in locals():
+            demo.collision_observer.unsubscribe(subscription)
+            subscription = None
         path = Path(out_dir) / f'trial_{trial_index}.json'
         path.write_text(json.dumps(_jsonable(row), indent=2))
     print(f"[GRASP] trial {trial_index} {row['status']}", flush=True)

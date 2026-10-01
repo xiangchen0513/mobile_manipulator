@@ -1,0 +1,89 @@
+# 配置与 Device（C3.10）
+
+本项目保持按领域分配置，不使用 Giant Config、Hydra 或 DeviceManager。配置文件是普通 Python；内部控制单位为 m、s、rad，用户角速度 CLI 使用 deg/s 后立即转换为 rad/s。
+
+## Device 语义与来源
+
+`--device` 复用 Isaac Lab 2.1.1 `AppLauncher.add_app_launcher_args()` 的标准参数，表示 **PhysX simulation / simulation tensor / DLS compute device**。项目只校验 `cpu`、`cuda` 或 `cuda:N`（非负整数）语法，不强制 GPU index、不自动 fallback。不存在的 GPU 由框架/运行环境报错。
+
+`cpu`：CPU physics 和相关张量；`cuda`：由 AppLauncher 选择的 CUDA GPU，本机为 GPU 0；`cuda:0`：显式 GPU 0；`cuda:N`：显式第 N 个 CUDA GPU。真实 device 由启动 `[DEVICE]` 日志和 articulation tensor 读回记录。**CPU physics ≠ CPU-only Isaac Sim**：GUI、RTX renderer、RGB-D Camera 仍使用 GPU。本轮不增加 renderer-device、physics-gpu、policy-device 等独立入口，renderer 沿用 AppLauncher/Isaac Sim 行为。
+
+权威链路：CLI/AppLauncher args → `SimulationCfg(device=args.device)` → `SimulationContext` → Articulation/RigidObject/Sensor → control 和 DLS tensor。Articulation 从 Physics SimulationManager 取得 device；Camera 的 SensorBase 从 SimulationContext 取得 device。DLS controller 和所有输入 tensor 使用 `robot.device`，输出经过显式 host readback 后交给现有 q_cmd backend；Gripper 和 Base 写入使用 robot tensor device。
+
+FK/Jacobian 的 URDF 几何、SciPy Rotation、OBB、安全几何、PhysX contact callback 分类、配置、JSON 和日志继续在 host/NumPy 运行。向 DLS 的小型 tensor 明确转换到 simulation device，向日志/几何的 `.detach().cpu()` 是有意 readback，不是隐藏 CPU simulation。当前单机器人人工控制/例程会发生这些小型 host 往返；未来并行 RL 不能直接将此诊断/teleop 流程当作 GPU rollout 实现。
+
+## GPU contact 数据入口
+
+首次 cuda / cuda:0 测试发现：默认 GPU tensor pipeline 下 Python `subscribe_contact_report_events` 无事件，导致四轮支撑检查失败。关闭 `/physics/suppressReadback` 虽恢复 callback，但 SimulationManager 的 tensor device 变为 CPU；该探针明确不用于 CUDA 验收。用户随后明确授权补齐最小 GPU contact 后端。
+
+`scene/gpu_contact_reports.py` 使用官方 PhysX `RigidContactView.get_contact_data(dt)`，在 GPU 保持 simulation/tensors、按步显式读取真实 contact count/point/normal/separation，转换成已有 ContactObservation 和任务 callback 的输入；分类、Base normal filter/retreat、Arm stop/hold 不另建一套。只设置 adapter 的 512 contact points readback 容量，耗尽时停止；不调 PhysX scene buffer 或 physics。
+
+Isaac Sim 4.5 GPU API **只提供 sensor body 与 filter 身份**；直接按 wheel collider 创建 GPU sensor 有“不支持 GPU collider contact info”警告并返回零。单 collider body 可以解析到唯一既有 collider；动态 Target 使用 rigid-body filter，静态障碍物使用既有 collider filter。合并 root 的四轮 ground 接触点及由 normal/separation 得到的接触面端点，在现有 wheel OBB（2 mm 数值容差）中唯一匹配才标为 support，否则使用非 wheel representative 并保守标为 robot_ground。其他合并 root 接触采用同一 body 的非 wheel representative，分类仍是 base_*；不把这个路径宣称为 GPU 返回的精确 collider handle。事件带 `GPU_CONTACT_TENSOR`、sensor_body、identity_resolution。GPU 支撑身份是几何关联，CPU callback 的原始 collider 身份路径保持不变。
+
+本轮发现的数值差异：GPU manual_safe 桌沿测试首次接触后立即零速，随后原 normal filter 保留横向切向分量，1 s 内 planar displacement=3.91 mm，超过历史诊断 3 mm 阈值。该失败证据保留；不修改安全过滤、physics 或既有验收阈值，也不把它报告为 PASS。task profile 的低速实接触回归另行记录。
+
+GPU FOUND/PERSIST/LOST 根据每 physics step 的真实 patch 集合变化形成；不会凭几何预测生成 contact。该入口面向当前单机器人 infrastructure，未来并行训练应直接保留 GPU contact tensor，而不是每步用 Python report/log。
+
+## 配置分层与实际优先级
+
+有 CLI 的参数：**显式 CLI override → 项目默认 → 未覆盖的 Isaac Lab framework default**。没有 CLI 的领域参数直接由相应 config/资产定义。不从文档、JSON evidence 或运行时测量反向生成配置；Camera calibration source 字符串仅为来源记录，运行时使用已录入常量，不读取用户 home 路径。
+
+| 领域 | 权威来源 | 当前设置 / 处理 |
+| --- | --- | --- |
+| Simulation | `config/simulation_cfg.py`、GUI 的 SimulationCfg | standalone 默认 cpu；dt=1/120 s；performance preset；CLI --device / --rendering_mode 覆盖 |
+| Robot asset | `assets/mobile_manipulator_cfg.py`、正式 URDF/USD | 初始 root pose、驱动继承、几何、质量、机械 joint limits；不复制测量值到 config |
+| Arm | `config/arm_control_cfg.py` | joint order、home、开发速度 π/4 rad/s、Cartesian 两种速度和既有 reject 阈值 |
+| Base | `config/base_control_cfg.py` | body vx/vy/wz bounds=1.5/2.0/1.5（m/s、m/s、rad/s） |
+| Gripper | `config/gripper_control_cfg.py` | g∈[0,1]；q_driver=0.85×(1−g) rad；open reset；mimic 工程基线不变 |
+| Camera | `config/camera_cfg.py` | named profile、640×480、1/30 s、clip .02–10 m、Z-depth、intrinsics、光学 frame、candidate mount |
+| Camera tutorial | `config/camera_demo_cfg.py` | profile 对应 observation pose 的 joint5；不是 robot home |
+| Scene | `scene/scene_cfg.py`、`scene/tabletop_scene.py` | named preset 和共用 builder；几何、质量、friction/restitution、initial poses、central region metadata |
+| Safety | `scene/runtime_base_safety.py`、`scene/base_table_safety.py`、`scene/contact_observation.py` | manual_safe/task/legacy；距离、近接触速度、rearm 和 contact categories 已集中，保持原位置 |
+| Teleop | Arm config、`teleop/keyboard.py` | Arm speed 仅人工请求速度；Base 初速 .20 m/s / .40 rad/s，最低 .02/.05 可 CLI 覆盖；键位是 UI contract，保留代码定义 |
+| Runtime | `config/runtime_cfg.py` | localhost:49321、2 s I/O、4096 bytes、128 pending、.5 s 默认 lease / 5 s 上限、.05 s polling；server 与 client 共用 |
+| Task | `tasks/ground_truth_grasp.py` 等 | 抓取 offset、clearance、lift、tolerance、等待步骤保留 task-specific；共用 simulation dt、runtime device |
+| Diagnostic | `tools/diagnostics/` | probe 速度、fixture、采样窗、验收阈值是 diagnostic-only；不提升为 global RL 配置 |
+
+场景配置保持在现有 scene 领域；Safety 常量已集中，无需搬文件。灯光 intensity=3000、桌面/target visual color、GUI 窗口/视角只在各自 builder 定义一次，保持现有视觉基线；不新增无实际需要的 lighting config。
+
+## Simulation 与 framework defaults
+
+项目显式设置 dt=1/120 s，并在 GUI 每次 `sim.step(render=True)` 渲染；Camera 按 simulation time 的 1/30 s 更新，preview 不更改传感器分辨率/周期。`render_interval=1`、gravity=(0,0,−9.81) m/s²、PhysX TGS/scene basics、Fabric 和 solver/buffers/CCD/stabilization 等沿用当前 Isaac Lab 默认及资产 authored 设置，没有额外调优或暴露成 CLI。GUI 继续要求非 headless、HEADLESS=0/LIVESTREAM=0；已有 standalone diagnostics 的 headless 行为保持。
+
+DLS 继续使用 pose command、absolute mode（外层 teleop 才累计增量），`lambda_val=0.01` 保持 Isaac Lab 的方法默认，没有另建一份项目 damping 参数。
+
+AppLauncher 的 framework device 默认为 cuda:0、SimulationCfg 的 dt 默认为 1/60 s、renderer preset 默认为 balanced；本项目 standalone 明确覆盖为 cpu、1/120 s、performance，保留历史兼容。更改 device 不改变 Common Action 或项目 dt。
+
+## Teleop 默认值与历史验收
+
+当前真实默认 **linear=0.10 m/s、angular=30 deg/s（0.5235987756 rad/s）**。linear 已在用户作者 xiangchen0513 的 C3.8 commit `f3f689e` 中提交；angular=30 在 C3.9 commit `e082f11` 中提交。Git 只能证明提交作者和版本，不能确定每行是谁在编辑器中修改。
+
+C3.8/C3.9 完整人工验收使用 0.03 m/s / 10 deg/s；不能把那些验收当作当前较快默认的验收。本轮默认 smoke 独立记录请求与实际位移，仅覆盖短时安全空旷姿态，不宣称全部桌边构型都稳定。仍受现有 joint command speed、tracking reject、joint limits 和 contact stop 限制；不建立多档速度系统，不静默降速。
+
+`--arm-cartesian-speed` 输入 m/s，`--arm-cartesian-angular-speed-deg-s` 输入 deg/s；永久默认在 Arm config，CLI 单次覆盖。不改变 RL/Common Action：Arm 仍 q_cmd[6] absolute rad，Gripper 仍 g∈[0,1]，Base 仍 body [vx,vy,wz]。
+
+## Camera / Scene / Safety
+
+Camera 全局默认仍 `sim_default`（历史兼容）；task 推荐显式 `real_intrinsics`；`real_extrinsics_candidate` 仍是未经验证的 diagnostic 候选。offset/mount、intrinsics、零 distortion 假设、depth 定义和推荐 observation pose 未变。Preview 自动开启 AppLauncher camera rendering。
+
+tabletop40/occlusion40/wide 仍是 named configs：顶面 .40 m，X 深 .60 m，Y 宽 .80/1.60 m，target .05 m cube/.10 kg，原 occluder 和材料/初始 pose 不变；不把所有 scene 参数做成 CLI。
+
+manual_safe：.04 m 内 surface speed 限 .02 m/s；task：无 pre-contact slowdown；legacy：保留旧桌前沿 guard（.12 m clearance / .15 s prediction）。接触分类和 first-contact → stop worsening → retreat 保持；Arm first unsafe contact → actual-q hold。C2 task staging 局部调用旧 guard 复现已验收停点，正常人工 runtime 不因此启用 legacy guard。lease/focus/reset priority/latest-wins queue 语义不变。
+
+## Diagnostics 与服务器迁移
+
+当前 GUI 驱动的 diagnostics 自动继承同一 device。`check_arm_target_pose` 支持 device；已有 AppLauncher 参数的 primitive diagnostic 修复了 CLI 与 SimulationCfg 不一致。历史 `diagnose_beta2_contact` 的 full-contact-report 实验仅支持 CPU，显式拒绝 CUDA，避免把空 callback 误当无接触；当前 GPU 接触回归走 GUI 的最小 tensor 后端。历史 Beta/nonzero/hold/mimic/joint-velocity investigation 固定 CPU 的脚本保留为历史 CPU 实验，不声称它们是 CUDA 回归入口，不为本轮复活旧实验。
+
+正式 runtime 通过 project_paths 相对项目根找资产，不依赖 /home/xiangchen 或 RTX2060 名称。离线模型生成脚本 `tools/model/generate_urdf.sh` 仍依赖本机 ROS workspace setup；USD 运行不执行它。URDF 中 mesh provenance 和 assets 关联层须随组件迁移，不重新导出模型。本轮不连接服务器。
+
+本机只有一个 NVIDIA CUDA GPU；`cuda:1` 不运行，语法/传播支持 cuda:N，真实 cuda:0/cuda:1 运行留到服务器 B，分别以相同 GUI launch 命令更改 --device 核对 tensor readback、DLS、contact 与 Camera。
+
+未来单 GPU training baseline：同一个 cuda:N 承载 Isaac Lab/PhysX、simulation tensors、policy/network，避免每 rollout step 跨 CPU/GPU 或 GPU0/GPU1 搬运 action/observation。双 GPU 优先 process 0→cuda:0、process 1→cuda:1，每 process 有自己的 simulation+policy；当前不实现 distributed training，也不拆 physics GPU0/policy GPU1。
+
+Renderer GPU selection、multi-GPU rendering、大规模 RGB-D physics/renderer/policy benchmark、RL/action redesign、reward、observation freeze、C4、cleanup 和 v1.0 tag 均 DEFERRED。
+
+## C3.10 证据
+
+`generated/evidence/config_device_audit/` 中保存 config_audit.json、CPU/cuda/cuda:0 smoke 的 summary/log、Mission 回归及最终 summary。generated 本轮只统计、不清理；最终状态以该轮 summary 为准。
+
+本轮汇总：[20261001_143923_000912/summary.json](../../generated/evidence/config_device_audit/20261001_143923_000912/summary.json)。CPU/CUDA 基础 smoke、GPU Stop/Play contact view 重建、CUDA Mission 01/02/03、task profile 四项实接触/退离均 PASS。额外 manual_safe 历史 3 mm 位移阈值检查仍为 FAIL；不将 C3.10 device 验收宣称为完整 C3.6 CUDA 验收，也没有放宽原条件。

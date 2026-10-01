@@ -20,7 +20,7 @@ KEY_PRESS 加入 held 集合，KEY_RELEASE 删除，忽略 KEY_REPEAT。XYZ 每�
 
 RPY 名称对应 arm-base 固定轴：Roll 绕 +X、Pitch 绕 +Y、Yaw 绕 +Z；XYZ 保持 orientation，RPY 保持 position。内部目标为 SciPy Rotation（quaternion/matrix），不累计 Euler angle。按键形成 omega=[roll_rate,pitch_rate,yaw_rate]，归一化使其 norm 不超过独立 angular speed。每步 `R_new = Rotation.from_rotvec(omega*dt) * R_target`，即 Delta_R_base 左乘；不是 tool/camera/world frame。SciPy quaternion 为 xyzw，传给 Isaac Lab 时明确转换为 wxyz。
 
-独立角速度配置 `arm_cartesian_teleop_angular_speed_rad_s` 默认 radians(10)，约 0.174533 rad/s；CLI `--arm-cartesian-angular-speed-deg-s 10` 输入 deg/s，在启动仿真前转换成 rad/s。与 m/s 线速度无关。
+独立角速度配置 `arm_cartesian_teleop_angular_speed_rad_s` 当前默认 radians(30)，约 0.523599 rad/s（C3.9 验收时 10 deg/s）；CLI `--arm-cartesian-angular-speed-deg-s 10` 可显式设置低速，输入 deg/s，在启动仿真前转换成 rad/s。与 m/s 线速度无关。默认值历史与当前 device/配置来源见 [CONFIGURATION.md](CONFIGURATION.md)。
 
 速度参数只调整请求 Cartesian velocity，不提高关节命令速度或改变 tracking/contact safety。较高请求速度可能触发 IK reject；C3.8 的实机键盘仿真验收速度为 0.03 m/s，其他速度未做相同完整验收。
 

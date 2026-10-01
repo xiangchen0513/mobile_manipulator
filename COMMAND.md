@@ -82,14 +82,27 @@ python launch/missions/03_occlusion_scene.py
 | `--enable_cameras` | 关闭 | 不带值；启用 RGB/Depth sensor，不主动打开预览窗口。已有 `--camera-preview` 时可省略。 |
 | `--status-hz HZ` | `2` | 终端状态打印频率，允许 `2`～`5` Hz；例如 `--status-hz 3`。 |
 | `--arm-cartesian-speed VALUE` | `0.10` m/s（当前配置默认值） | Numpad 末端平移合速度，有限正数；桌边低速探索可显式设为 `0.03`。 |
-| `--arm-cartesian-angular-speed-deg-s VALUE` | `10` deg/s | Numpad 旋转合角速度，有限正数；内部转换为 rad/s，与线速度独立。 |
+| `--arm-cartesian-angular-speed-deg-s VALUE` | `30` deg/s（当前配置默认值） | Numpad 旋转合角速度，有限正数；内部转换为 rad/s，与线速度独立。低速探索可显式设为 `10`。 |
 | `--debug-input` | 关闭 | 不带值；打印键盘原始事件与解析结果。 |
 | `--linear-speed-min VALUE` | `0.02` m/s | 键盘线速度调节的下限，需满足 `0 < VALUE <= 0.20`；不改变初始线速度 0.20 m/s。 |
 | `--yaw-speed-min VALUE` | `0.05` rad/s | 键盘角速度调节的下限，需满足 `0 < VALUE <= 0.40`；不改变初始角速度 0.40 rad/s。 |
 | `--rendering_mode MODE` | `performance` | Isaac Lab 渲染 preset：`performance`、`balanced`、`quality`、`xr`；当前已验证视觉基线使用 `performance`。 |
 | `-h` / `--help` | — | 查看完整参数帮助。 |
 
-当前 GUI 使用 CPU physics，`--device` 保持 `cpu`；此入口不支持 headless 或 livestream。
+`--device` 支持 `cpu`、`cuda`、`cuda:N`，默认 `cpu`，配置 physics / simulation tensors / DLS compute device。**CPU physics 不代表整个 Isaac Sim 不使用 GPU rendering**；GUI/RTX/Camera 仍使用 GPU。此入口不支持 headless 或 livestream。配置来源见 [CONFIGURATION.md](docs/design/CONFIGURATION.md)。
+
+```bash
+# CUDA physics / tensors
+python launch/mobile_manipulator_gui.py --scene occlusion40_wide --device cuda:0
+
+# CPU physics；RTX renderer 仍使用 GPU
+python launch/mobile_manipulator_gui.py --scene occlusion40_wide --device cpu
+
+# CUDA + 推荐相机 + preview
+python launch/mobile_manipulator_gui.py --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --device cuda:0
+```
+
+Mission 01/02/03 也可追加 `--device cuda:0`，沿用同一 GUI device 入口。
 
 #### `--scene`：场景选项
 

@@ -20,7 +20,8 @@ REAL_T_GRIPPER_CAMERA = (
     0.01165502, -0.05385101, 0.99848096, -0.15833409,
     0., 0., 0., 1.,
 )
-REAL_CALIBRATION_SOURCE = '/home/xiangchen/ws_ros2/CarNav/src/mission/config/camera_config.yaml'
+# Provenance only: profiles use the constants above, never read this host path.
+REAL_CALIBRATION_SOURCE = 'CarNav/src/mission/config/camera_config.yaml'
 
 
 @dataclass(frozen=True)

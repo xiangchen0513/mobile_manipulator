@@ -14,12 +14,13 @@ import time
 from mobile_manipulator.control.arm_target import angles_to_rad, validate_arm_target, validate_speed, DEFAULT_ARM_TARGET_SPEED_RAD_S
 from mobile_manipulator.control.gripper_target import validate_gripper_target
 from mobile_manipulator.config import BASE_COMMAND_LIMITS
+from mobile_manipulator.config.runtime_cfg import RUNTIME_CFG
 import math
 
-ADDRESS = ('127.0.0.1', 49321)
-MAX_MESSAGE_BYTES = 4096
-IO_TIMEOUT_S = 2.
-MAX_PENDING = 128
+ADDRESS = (RUNTIME_CFG.host, RUNTIME_CFG.port)
+MAX_MESSAGE_BYTES = RUNTIME_CFG.max_message_bytes
+IO_TIMEOUT_S = RUNTIME_CFG.io_timeout_s
+MAX_PENDING = RUNTIME_CFG.max_pending_commands
 
 
 def parse_command(raw):
@@ -40,8 +41,8 @@ def parse_command(raw):
                 isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v)
                 or abs(v)>limit for v,limit in zip(command,BASE_COMMAND_LIMITS.axis_maxima)):
             raise ValueError('base command must be three finite values within Common Action limits')
-        if isinstance(duration,bool) or not isinstance(duration,(int,float)) or not math.isfinite(duration) or not 0<duration<=5:
-            raise ValueError('duration_s must be in (0,5]; wall-clock lease, renew to continue')
+        if isinstance(duration,bool) or not isinstance(duration,(int,float)) or not math.isfinite(duration) or not 0<duration<=RUNTIME_CFG.max_base_command_lease_s:
+            raise ValueError(f'duration_s must be in (0,{RUNTIME_CFG.max_base_command_lease_s:g}]; wall-clock lease, renew to continue')
         return dict(type=kind,command=list(map(float,command)),duration_s=float(duration))
     if kind == 'gripper_target':
         if set(data) != {'type','value'}:
@@ -136,7 +137,7 @@ class RuntimeCommandServer:
             self.server = Server(ADDRESS,Handler)
         except OSError as exc:
             raise OSError(f'Cannot bind localhost runtime server {ADDRESS[0]}:{ADDRESS[1]}: {exc}') from exc
-        self.thread = threading.Thread(target=lambda:self.server.serve_forever(poll_interval=.05),
+        self.thread = threading.Thread(target=lambda:self.server.serve_forever(poll_interval=RUNTIME_CFG.server_poll_interval_s),
                                        name='local-runtime-command',daemon=True)
         self.thread.start()
 

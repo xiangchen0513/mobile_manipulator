@@ -56,7 +56,7 @@ class ArmCartesianTeleop:
         self.mode_switch_requests = 0
         self.action_keys_down = set()
         self.ik = DifferentialIKController(DifferentialIKControllerCfg(
-            command_type='pose', use_relative_mode=False, ik_method='dls'), num_envs=1, device='cpu')
+            command_type='pose', use_relative_mode=False, ik_method='dls'), num_envs=1, device=robot.device)
         self.held = set()
         self.recover_requested = False
         self.recover_down = False
@@ -209,7 +209,9 @@ class ArmCartesianTeleop:
                          if self.mode == 'RPY' else self.orientation)
         try:
             # Reject accumulated unreachable/tracking requests before they grow.
-            if np.linalg.norm(goal-p) > .01 or np.linalg.norm((goal_rotation*rotation.inv()).as_rotvec()) > .05:
+            if (np.linalg.norm(goal-p) > ARM_CONTROL_CFG.teleop_position_tracking_limit_m
+                    or np.linalg.norm((goal_rotation*rotation.inv()).as_rotvec())
+                    > ARM_CONTROL_CFG.teleop_orientation_tracking_limit_rad):
                 raise ValueError('pose tracking error / unreachable request')
             command_goal = goal + self.command_position_offset
             # Rotate the captured sag offset along with the base-frame increment;
@@ -217,18 +219,19 @@ class ArmCartesianTeleop:
             command_rotation = (goal_rotation * self.orientation.inv()
                                 * self.command_orientation_offset * self.orientation)
             quat = command_rotation.as_quat()
-            self.ik.set_command(torch.tensor([[*command_goal, quat[3], *quat[:3]]], dtype=torch.float32))
+            self.ik.set_command(torch.tensor([[*command_goal, quat[3], *quat[:3]]], dtype=torch.float32,
+                                             device=self.robot.device))
             # Advance the accepted joint trajectory, as in the existing grasp
             # planner; actual pose remains the independent tracking guard.
             quat = model_r.as_quat()
-            out = self.ik.compute(torch.tensor(model_p[None], dtype=torch.float32),
-                torch.tensor([[quat[3], *quat[:3]]], dtype=torch.float32),
-                torch.tensor(jac[None], dtype=torch.float32),
-                torch.tensor(seed[None], dtype=torch.float32))[0].detach().cpu().numpy()
+            out = self.ik.compute(torch.tensor(model_p[None], dtype=torch.float32, device=self.robot.device),
+                torch.tensor([[quat[3], *quat[:3]]], dtype=torch.float32, device=self.robot.device),
+                torch.tensor(jac[None], dtype=torch.float32, device=self.robot.device),
+                torch.tensor(seed[None], dtype=torch.float32, device=self.robot.device))[0].detach().cpu().numpy()
             validate_arm_target(out.tolist(), self.limits)
-            if out.shape != (6,) or np.max(np.abs(out-q)) > .04:
+            if out.shape != (6,) or np.max(np.abs(out-q)) > ARM_CONTROL_CFG.teleop_ik_joint_step_limit_rad:
                 raise ValueError('abnormal IK joint step')
-            if np.max(np.abs(out-np.asarray(self.command.command))) > .04:
+            if np.max(np.abs(out-np.asarray(self.command.command))) > ARM_CONTROL_CFG.teleop_ik_joint_step_limit_rad:
                 raise ValueError('abnormal command step')
         except (ValueError, RuntimeError) as exc:
             self.hold('ARM TELEOP IK REJECT: '+str(exc), error='ik')

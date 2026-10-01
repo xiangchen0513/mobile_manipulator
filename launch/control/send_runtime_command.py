@@ -8,6 +8,7 @@ if __package__ in (None,''):
     sys.path.insert(0,str(next(p for p in Path(__file__).resolve().parents
         if (p/'mobile_manipulator/project_paths.py').is_file())))
 from mobile_manipulator.teleop.runtime_command_server import send_command
+from mobile_manipulator.config.runtime_cfg import RUNTIME_CFG
 
 
 def main():
@@ -16,7 +17,8 @@ def main():
     parser.add_argument('--vx',type=float,default=0.,help='body forward m/s')
     parser.add_argument('--vy',type=float,default=0.,help='body left m/s')
     parser.add_argument('--wz',type=float,default=0.,help='body CCW rad/s')
-    parser.add_argument('--duration',type=float,default=.5,help='base wall-clock lease seconds, maximum 5')
+    parser.add_argument('--duration',type=float,default=RUNTIME_CFG.base_command_lease_s,
+                        help=f'base wall-clock lease seconds, maximum {RUNTIME_CFG.max_base_command_lease_s:g}')
     args = parser.parse_args()
     try:
         command = {'type':args.command if args.command=='reset' else 'base_stop'}

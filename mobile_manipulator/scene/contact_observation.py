@@ -76,7 +76,7 @@ def enable_contact_reporting(stage):
 
 class ContactObservation:
     """直接订阅已有 PhysX report；snapshot 提供 active 与 latched 危险标志。"""
-    def __init__(self, stage, support_colliders):
+    def __init__(self, stage, support_colliders, *, robot=None):
         from pxr import Usd, UsdPhysics, PhysxSchema
         import omni.physx
         self.support_colliders = tuple(support_colliders)
@@ -90,13 +90,46 @@ class ContactObservation:
         self.latched = set()
         self.latched_signals = set()
         self.reporting_bodies = []
+        self.gpu_reports = None
+        self.listeners = []
         for prim in Usd.PrimRange.Stage(stage):
             if prim.HasAPI(UsdPhysics.RigidBodyAPI):
                 api = PhysxSchema.PhysxContactReportAPI(prim)
                 if not api:
                     raise RuntimeError('Contact reporting must be enabled before PhysX initialization: '+str(prim.GetPath()))
                 self.reporting_bodies.append(str(prim.GetPath()))
-        self.subscription = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(self._contact)
+        if robot is not None and 'cuda' in robot.device:
+            from mobile_manipulator.scene.gpu_contact_reports import GpuContactReports
+            self.gpu_reports = GpuContactReports(stage, robot, support_colliders)
+            self.subscription = None
+        else:
+            self.subscription = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(self._contact)
+
+    def update(self, dt, body_poses):
+        if self.gpu_reports is not None:
+            headers, data = self.gpu_reports.poll(dt, body_poses)
+            self._contact(headers, data)
+            for callback in self.listeners:
+                callback(headers, data)
+
+    def subscribe(self, callback):
+        """Same report consumers, with device-appropriate data acquisition."""
+        if self.gpu_reports is None:
+            import omni.physx
+            return omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(callback)
+        self.listeners.append(callback)
+        return callback
+
+    def rebind_physics(self, stage, robot):
+        """A timeline Stop/Play rebuild invalidates PhysX tensor views."""
+        if self.gpu_reports is not None:
+            from mobile_manipulator.scene.gpu_contact_reports import GpuContactReports
+            self.clear()
+            self.gpu_reports = GpuContactReports(stage, robot, self.support_colliders)
+
+    def unsubscribe(self, callback):
+        if self.gpu_reports is not None:
+            self.listeners.remove(callback)
 
     def _contact(self, headers, data):
         from pxr import PhysicsSchemaTools
@@ -118,6 +151,9 @@ class ContactObservation:
             self.counts[category] += 1
             row = dict(pair=list(pair), category=category, table_part=table_part(pair),
                        event_type=kind, points=int(header.num_contact_data))
+            if hasattr(header, 'source'):
+                row.update(source=header.source, sensor_body=header.sensor_body,
+                           identity_resolution=header.identity_resolution)
             if category in UNSAFE:
                 # Isaac Sim 4.5 ContactReportDemo 的公开数据字段；不依赖力阈值。
                 def vector(v):
@@ -153,9 +189,13 @@ class ContactObservation:
         return result
 
     def clear(self):
+        if self.gpu_reports is not None:
+            self.gpu_reports.clear()
         self.active.clear(); self.counts.clear(); self.events.clear(); self.unsafe_events.clear(); self.latched.clear()
         self.active_details.clear(); self.starts.clear(); self.ends.clear()
         self.latched_signals.clear()
 
     def close(self):
         self.subscription = None
+        self.listeners.clear()
+        self.gpu_reports = None

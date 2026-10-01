@@ -21,7 +21,7 @@ def run_check(demo, app, root, mode):
     out.mkdir(parents=True)
     report = dict(pass_test=False, mode=mode, scene='occlusion40' if demo.scene.cfg.occluder else 'tabletop40',
                   physics_parameters_changed=False, common_action_changed=False, general_self_collision='DEFERRED')
-    observer = ContactObservation(demo.sim.stage, demo.wheels.values())
+    observer = demo.collision_observer or ContactObservation(demo.sim.stage, demo.wheels.values())
     original_step = demo.step
     shapes = collect_collision_geometry(demo.sim.stage)
     report['colliders'] = shapes
@@ -164,11 +164,13 @@ if __name__ == '__main__':
     import argparse,runpy
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode',choices=('audit','mission01','mission02','occlusion','contact'),default='audit')
-    selected=parser.parse_args().mode
+    options,framework_args=parser.parse_known_args()
+    selected=options.mode
     sys.path.insert(0,str(ROOT))
     sys.argv=[str(ROOT/'launch/mobile_manipulator_gui.py'),'--scene',
               'occlusion40' if selected=='occlusion' else 'tabletop40',
               '--collision-workspace-check','--collision-workspace-mode',selected]
     if selected in ('mission02','occlusion'):
         sys.argv.extend(['--enable_cameras','--camera-profile','real_intrinsics','--camera-preview'])
+    sys.argv.extend(framework_args)
     runpy.run_path(sys.argv[0],run_name='__main__')

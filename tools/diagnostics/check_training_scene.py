@@ -224,7 +224,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode',choices=('profiles','workspace'),default='profiles')
     parser.add_argument('--reuse-manual-contact-evidence',type=Path,default=None)
-    options = parser.parse_args()
+    options, framework_args = parser.parse_known_args()
     selected = options.mode
     sys.path.insert(0,str(ROOT))
     sys.argv = [str(ROOT/'launch/mobile_manipulator_gui.py'),'--scene',
@@ -233,4 +233,5 @@ if __name__ == '__main__':
         sys.argv.extend(['--camera-profile','real_intrinsics','--camera-preview'])
     if options.reuse_manual_contact_evidence is not None:
         sys.argv.extend(['--reuse-manual-contact-evidence',str(options.reuse_manual_contact_evidence)])
+    sys.argv.extend(framework_args)
     runpy.run_path(sys.argv[0],run_name='__main__')

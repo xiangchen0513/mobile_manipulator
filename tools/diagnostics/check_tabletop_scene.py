@@ -40,7 +40,7 @@ def run_check(demo, app, root):
                 if any(p.startswith(cfg.table_path) for p in paths):
                     pairs.add(paths)
 
-    subscription = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(contact)
+    subscription = demo.collision_observer.subscribe(contact)
 
     def bbox(path):
         cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.render, UsdGeom.Tokens.proxy])
@@ -184,6 +184,7 @@ def run_check(demo, app, root):
         report['contact_pairs'] = sorted(contacts)
         report['pass_test'] = True
     finally:
+        demo.collision_observer.unsubscribe(subscription)
         subscription = None
         np.savez_compressed(out / 'trajectory.npz', target=np.array(samples))
         (out / 'analysis.json').write_text(json.dumps(report, indent=2))

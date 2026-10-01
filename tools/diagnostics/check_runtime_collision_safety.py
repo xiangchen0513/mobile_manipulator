@@ -97,6 +97,24 @@ def run_check(demo,app,root,mode):
         assert blocked>0,(label,safety.last)
         assert max_displacement<.003,(label,max_displacement)
         blocked_command=demo.last_runtime_safety.copy()
+        if demo.collision_observer.gpu_reports is not None and label == 'table_top_edge_forward':
+            arm = demo.arm_teleop
+            if arm.mode != 'XYZ':
+                emit('S',E.KEY_PRESS);emit('S',E.KEY_RELEASE)
+                arm.step(demo.sim.cfg.dt,True)
+            emit('NUMPAD_4',E.KEY_PRESS)
+            step()
+            emit('NUMPAD_4',E.KEY_RELEASE)
+            assert arm.latch == 'collision', arm.events[-1]
+            q = arm.actual_q()
+            assert np.array_equal(q,np.asarray(demo.arm_command.command,dtype=np.float32))
+            preserved=demo.arm_recover_context()
+            emit('NUMPAD_5',E.KEY_PRESS);emit('NUMPAD_5',E.KEY_RELEASE)
+            arm.step(demo.sim.cfg.dt,True)
+            assert arm.latch is None and preserved == demo.arm_recover_context()
+            report['gpu_arm_contact_stop'] = dict(pass_test=True,stop_hold_actual_q=True,
+                recover_preserved_non_arm=True,source='real GPU tensor contact patches',
+                contact=first,arm_events=arm.events[-2:])
         if keyboard:
             emit('I',E.KEY_RELEASE);emit('COMMA',E.KEY_PRESS)
         for i in range(2400):
@@ -195,9 +213,11 @@ if __name__=='__main__':
     import argparse,runpy
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode',choices=('contacts','mission01','mission02','occlusion'),default='contacts')
-    selected=parser.parse_args().mode
+    options,framework_args=parser.parse_known_args()
+    selected=options.mode
     sys.path.insert(0,str(ROOT))
     sys.argv=[str(ROOT/'launch/mobile_manipulator_gui.py'),'--scene','occlusion40' if selected=='occlusion' else 'tabletop40',
               '--runtime-collision-check',selected]
     if selected in ('mission02','occlusion'):sys.argv.extend(['--enable_cameras','--camera-profile','real_intrinsics','--camera-preview'])
+    sys.argv.extend(framework_args)
     runpy.run_path(sys.argv[0],run_name='__main__')

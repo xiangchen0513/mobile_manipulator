@@ -26,6 +26,9 @@ parser.add_argument('--audit-only', action='store_true')
 AppLauncher.add_app_launcher_args(parser)
 parser.set_defaults(device='cpu', rendering_mode='performance')
 args = parser.parse_args()
+if args.device != 'cpu':
+    parser.error('Historical get_full_contact_report experiment requires --device cpu; '
+                 'current CUDA contact regression uses the GUI runtime collision check')
 label = f'{args.ground}_{args.friction}'
 OUT = MOBILE_MANIPULATOR_ROOT/'generated/beta2_contact'
 OUT.mkdir(exist_ok=True)
@@ -99,7 +102,7 @@ def schema(prim):
 
 
 try:
-    sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT, device='cpu', enable_scene_query_support=True))
+    sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT, device=args.device, enable_scene_query_support=True))
     if sim._app_control_on_stop_handle is not None:
         sim._app_control_on_stop_handle.unsubscribe(); sim._app_control_on_stop_handle = None
     GroundPlane('/World/Ground', size=10., z_position=0.)
