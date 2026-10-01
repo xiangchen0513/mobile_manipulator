@@ -56,7 +56,13 @@ parser.add_argument('--arm-speed-deg', type=float, default=None,
 for name, value in [('linear-speed-min', .02), ('yaw-speed-min', .05)]:
     parser.add_argument('--'+name, type=float, default=value)
 parser.add_argument('--status-hz', type=float, default=2.)
+parser.add_argument('--arm-cartesian-speed', type=float,
+                    default=ARM_CONTROL_CFG.arm_cartesian_teleop_speed_m_s,
+                    help='Numpad Cartesian translation speed in m/s; default from arm_control_cfg')
 parser.add_argument('--debug-input', action='store_true', help='Print raw Kit input and resolved demo actions')
+parser.add_argument('--arm-cartesian-check', action='store_true', help='C3.8 automated control diagnostic, then retain GUI for physical input')
+parser.add_argument('--arm-cartesian-contact-check', action='store_true', help='C3.8 safe contact-test setup; retain GUI for manual Numpad contact')
+parser.add_argument('--arm-cartesian-stability-check', action='store_true', help='C3.8 hold/jog stability trace in free space')
 parser.add_argument('--smoke', action='store_true', help='GUI event-injection smoke, writes separate report and exits')
 AppLauncher.add_app_launcher_args(parser)
 parser.set_defaults(device='cpu', rendering_mode='performance', headless=False)
@@ -104,6 +110,9 @@ if (args.ground_truth_grasp_mission or args.ground_truth_grasp_check) and (
         or args.base_safety_check or args.arm_safety_mission or
         args.ground_truth_grasp_mission and args.ground_truth_grasp_check):
     parser.error('ground-truth grasp requires tabletop40 and runs by itself')
+if (args.arm_cartesian_check or args.arm_cartesian_contact_check or args.arm_cartesian_stability_check) and (args.scene != 'occlusion40_wide' or not CAMERA_PREVIEW_ENABLED
+        or args.camera_profile != 'real_intrinsics'):
+    parser.error('--arm-cartesian-check requires occlusion40_wide and real_intrinsics camera preview')
 if args.headless or args.device != 'cpu':
     parser.error('This demo requires GUI (no --headless) and beta2 CPU physics')
 if args.reuse_manual_contact_evidence is not None and (
@@ -132,6 +141,8 @@ if args.collision_workspace_check:
         parser.error('collision workspace diagnostic requires its matching scene and runs by itself')
 if not 2 <= args.status_hz <= 5:
     parser.error('--status-hz must be between 2 and 5')
+if not math.isfinite(args.arm_cartesian_speed) or args.arm_cartesian_speed <= 0:
+    parser.error('--arm-cartesian-speed must be finite and positive (m/s)')
 if not (0 < args.linear_speed_min <= .2 <= BASE_COMMAND_LIMITS.linear_speed_setting_max < float('inf')
         and 0 < args.yaw_speed_min <= .4 <= BASE_COMMAND_LIMITS.yaw_speed_setting_max < float('inf')):
     parser.error('Finite positive demo speed bounds must contain initial .2/.4 speeds')
@@ -156,6 +167,7 @@ from mobile_manipulator.scene import configure_planar_support, audit_planar_supp
 from mobile_manipulator.scene.base_table_safety import BaseTableSafetyCfg, BaseTableSafetyGuard
 from mobile_manipulator.scene.tabletop_scene import TabletopScene
 from mobile_manipulator.teleop.keyboard import DemoKeyboard, HELP
+from mobile_manipulator.teleop.arm_cartesian import ArmCartesianTeleop, ARM_HELP
 from mobile_manipulator.control.arm_target import ArmTargetState, DEFAULT_ARM_TARGET_SPEED_RAD_S
 from mobile_manipulator.control.gripper_target import GripperTarget
 from mobile_manipulator.teleop.runtime_command_server import RuntimeCommandServer, ADDRESS
@@ -234,6 +246,9 @@ class Demo:
         self.ids = applied.joint_ids
         self.arm_home = applied.position
         self.arm_command = ArmTargetState(array(self.arm_home)[0].tolist())
+        self.arm_teleop = ArmCartesianTeleop(self.robot, self.ids, self.arm_command,
+            MOBILE_MANIPULATOR_ROOT / "generated/mobile_manipulator_v02_isaac.urdf",
+            speed_m_s=args.arm_cartesian_speed)
         self.gripper = GripperTarget(self.robot)
         self.gripper.reset()
         self.scene.reset()
@@ -280,7 +295,7 @@ class Demo:
         self.body_local_bounds = self._collect_body_bounds()
         self.audit = audit_planar_support(self.sim.stage, self.wheels)
         self.keyboard = DemoKeyboard(args.linear_speed_min, args.yaw_speed_min, limits=BASE_COMMAND_LIMITS,
-                                     debug_input=args.debug_input,on_clear=self.clear_external_base_command)
+                                     debug_input=args.debug_input,on_clear=self.clear_external_base_command, arm_teleop=self.arm_teleop)
         print('[INIT] keyboard subscribed', flush=True)
         self.settle_steps = 240
         self.reset_count = 0
@@ -293,6 +308,8 @@ class Demo:
         self.last_status = time.monotonic()
         self.last_clamp_notice = None
         print(HELP, flush=True)
+        print(ARM_HELP, flush=True)
+        print(f'[ARM] Cartesian teleop speed: {self.arm_teleop.speed:g} m/s', flush=True)
         limits = self.controller.cfg
         print(f'Nominal base command limits:\nvx : ±{limits.vx_max:.2f} m/s\n'
               f'vy : ±{limits.vy_max:.2f} m/s\nwz : ±{limits.wz_max:.2f} rad/s\n'
@@ -375,6 +392,9 @@ class Demo:
         self.scene.reset()
         if self.wrist_camera is not None:
             self.wrist_camera.reset()
+        self.arm_teleop.recover_requested = False
+        self.arm_teleop.recover_down = False
+        self.arm_teleop.sync(clear_error=True)
         self.arm_reset_verifications.append(applied.verification)
         self.robot.update(DT)
         assert torch.equal(self.robot.data.root_vel_w, torch.zeros_like(self.robot.data.root_vel_w))
@@ -401,6 +421,7 @@ class Demo:
             home = command['type']=='arm_home'
             target = ARM_CONTROL_CFG.initial_joint_pos if home else command['q']
             speed = DEFAULT_ARM_TARGET_SPEED_RAD_S if home else command['max_speed_rad_s']
+            self.arm_teleop.sync(clear_error=True)
             self.arm_command.move(target,DT,speed)
             label = 'home command accepted' if home else 'accepted'
             module_log('ARM',f'{label}; mode=linear target_deg={np.rad2deg(target).tolist()}')
@@ -430,9 +451,27 @@ class Demo:
         return dict(position=pose[:3].tolist(), rpy=rpy.tolist(), velocity=pose[7:].tolist(),
                     wheels=[any(w == name for w,_ in self.pairs) for name in WHEELS])
 
+    def arm_recover_context(self):
+        """Read-only evidence of states that Num5 must preserve before physics advances."""
+        return dict(base=array(self.robot.data.root_state_w).tolist(),
+            target=array(self.scene.target.data.root_state_w).tolist() if self.scene.target is not None else None,
+            gripper_target=self.gripper.opening,
+            other_joint_q=array(self.robot.data.joint_pos[:, self.other_ids]).tolist(),
+            base_keyboard=self.keyboard.command(), reset_count=self.reset_count, steps=self.steps,
+            camera_epoch=self.wrist_camera.epoch if self.wrist_camera is not None else None,
+            camera_time_s=self.wrist_camera.time_s if self.wrist_camera is not None else None,
+            camera_frame=self.wrist_camera.last_frame if self.wrist_camera is not None else None)
+
     def step(self):
         start = time.monotonic()
         self.process_runtime_commands()
+        recover_before = self.arm_recover_context() if self.arm_teleop.recover_requested else None
+        self.arm_teleop.step(DT, self.keyboard.enabled)
+        if recover_before is not None:
+            recover_after = self.arm_recover_context()
+            self.arm_teleop.events[-1]['preserved_states'] = dict(
+                before=recover_before, after=recover_after, unchanged=recover_before == recover_after)
+            self.arm_teleop.save()
         was_moving = self.arm_command.state == 'MOVING'
         current_arm_command = torch.tensor(self.arm_command.advance(),device=self.robot.device,
                                           dtype=self.arm_home.dtype)[None,:]
@@ -507,6 +546,7 @@ class Demo:
             if first:
                 self.controller.apply([0.,0.,0.])  # 报告发生后、下一 physics step 前立即停。
                 self.last_runtime_safety['immediate_stop_after_contact'] = True
+        self.arm_teleop.observe_contact(self.collision_observer)
         assert np.isfinite(array(self.robot.data.root_state_w)).all() and np.isfinite(array(self.robot.data.joint_pos)).all()
         self.max_rp_deg = np.maximum(self.max_rp_deg, np.abs(np.rad2deg(snap['rpy'][:2])))
         arm_deg = float(torch.abs(self.robot.data.joint_pos[:,self.ids]-current_arm_command).max())*180/np.pi
@@ -531,11 +571,12 @@ class Demo:
                   f'VEL world : {np.array([v[0],v[1],v[5]]).round(3)}\n'
                   f'POSE      : x={p[0]:.3f} y={p[1]:.3f} yaw={np.rad2deg(snap["rpy"][2]):.1f} deg')
         # Wall-clock pacing only; physics dt/substeps/solver remain beta2 values.
-        if not (args.smoke or args.scene_check or args.camera_check):
+        if not (args.smoke or args.scene_check or args.camera_check or args.arm_cartesian_check):
             time.sleep(max(0., DT-(time.monotonic()-start)))
         return snap
 
     def close(self):
+        self.arm_teleop.save()
         self.runtime_server.close()
         if self.camera_preview_window is not None:
             self.camera_preview_window.destroy()
@@ -556,7 +597,18 @@ def main():
     try:
         demo = Demo()
         print('[RUN] entering GUI loop', flush=True)
-        if args.training_scene_check:
+        if args.arm_cartesian_check or args.arm_cartesian_contact_check or args.arm_cartesian_stability_check:
+            from tools.diagnostics.check_arm_cartesian_teleop import run_check, prepare_contact, run_stability
+            if args.arm_cartesian_stability_check:
+                run_stability(demo, app)
+            if args.arm_cartesian_check:
+                run_check(demo, app, MOBILE_MANIPULATOR_ROOT)
+                args.arm_cartesian_check = False  # Retained manual GUI uses normal pacing.
+            if args.arm_cartesian_contact_check:
+                prepare_contact(demo, app, MOBILE_MANIPULATOR_ROOT)
+            while app.is_running() and demo.sim.is_playing():
+                demo.step()
+        elif args.training_scene_check:
             from tools.diagnostics.check_training_scene import run_check
             run_check(demo,app,MOBILE_MANIPULATOR_ROOT,args.training_scene_check,
                       manual_contact_evidence=args.reuse_manual_contact_evidence)
@@ -611,7 +663,7 @@ def main():
             stopped = False
             while app.is_running():
                 if not demo.sim.is_playing():
-                    demo.keyboard.clear()
+                    demo.keyboard.clear_all()
                     stopped |= demo.sim.is_stopped()
                     app.update()
                     continue

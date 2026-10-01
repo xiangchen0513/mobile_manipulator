@@ -199,3 +199,5 @@ python launch/mobile_manipulator_gui.py
 - [DEVELOPMENT_HISTORY.md](docs/version_log/DEVELOPMENT_HISTORY.md)：模型、控制、失败诊断和结构演进历史。
 - [STM32_BASE_CONTROL_AUDIT.md](docs/version_log/STM32_BASE_CONTROL_AUDIT.md)：真实底盘软件/控制链审计，供后续 Sim2Real 参考。
 - [stm32_base_control_audit.json](docs/version_log/stm32_base_control_audit.json)：对应的机器可读审计证据。
+
+机械臂 Numpad Cartesian 人工遥控见 [ARM_TELEOP.md](docs/design/ARM_TELEOP.md)。

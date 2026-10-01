@@ -36,7 +36,7 @@ q / z     : increase / decrease linear + yaw speed
 w / x     : increase / decrease linear speed
 e / c     : increase / decrease yaw speed
 SPACE     : emergency/demo stop
-R (or r)  : reset robot; speed settings retained
+R (or r)  : WHOLE SCENE RESET; speed settings retained
 ESC       : left to Kit
 Initial linear speed : 0.20 m/s
 Initial yaw speed    : 0.40 rad/s
@@ -62,7 +62,8 @@ def _key_name(key_input):
 
 
 class DemoKeyboard:
-    def __init__(self, linear_min=.02, yaw_min=.05, *, limits: BaseCommandLimits = BASE_COMMAND_LIMITS, debug_input=False,on_clear=None):
+    def __init__(self, linear_min=.02, yaw_min=.05, *, limits: BaseCommandLimits = BASE_COMMAND_LIMITS, debug_input=False,on_clear=None, arm_teleop=None):
+        self.arm_teleop = arm_teleop
         self.on_clear = on_clear
         self.limits = limits
         linear_max = limits.linear_speed_setting_max
@@ -90,9 +91,9 @@ class DemoKeyboard:
                 self.observe_input, device=self.keyboard, order=-100000)
         # Clear on either focus transition; do not rely on platform payload naming.
         self.focus_subscription = self.window.get_window_focus_event_stream().create_subscription_to_pop(
-            lambda event: self.clear())
+            lambda event: self.clear_all())
         self.close_subscription = self.window.get_window_close_event_stream().create_subscription_to_pop(
-            lambda event: self.clear())
+            lambda event: self.clear_all())
 
     def observe_input(self, event, *args):
         if event.deviceType == carb.input.DeviceType.KEYBOARD:
@@ -112,6 +113,12 @@ class DemoKeyboard:
         if self.on_clear is not None:
             self.on_clear()
 
+    def clear_all(self):
+        self.clear()
+        if self.arm_teleop is not None:
+            self.arm_teleop.held.clear()
+            self.arm_teleop.recover_down = False
+
     def command(self):
         if not self.enabled:
             return [0.,0.,0.]
@@ -123,6 +130,8 @@ class DemoKeyboard:
             self.print_input(event, "keyboard-subscriber")
         key = _key_name(event.input)
         kind = event.type
+        if self.arm_teleop is not None and self.arm_teleop.key_event(key, kind.name, event.modifiers):
+            return False
         if key == 'ESCAPE':
             return True  # Never consume Kit's escape handling.
         handled = key in NORMAL or key in SPEED_KEYS or key in ('K','SPACE','R','T','B')
@@ -134,9 +143,9 @@ class DemoKeyboard:
                 self.clear()
         elif kind == carb.input.KeyboardEventType.KEY_PRESS:
             if key in ('K','SPACE'):
-                self.clear()
+                self.clear_all()
             elif key == 'R':
-                self.clear()
+                self.clear_all()
                 self.reset_requested = True
             elif key in SPEED_KEYS:
                 a,b = SPEED_KEYS[key]
@@ -161,7 +170,7 @@ class DemoKeyboard:
         return False  # Consume demo keys (especially SPACE); leave other Kit controls alone.
 
     def close(self):
-        self.clear()
+        self.clear_all()
         self.enabled = False
         self.input.unsubscribe_to_keyboard_events(self.keyboard, self.subscription)
         if self.debug_subscription is not None:
