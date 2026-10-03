@@ -69,7 +69,7 @@ C2.5 当时执行旧入口 `02_wrist_camera_rgbd.py --camera-profile real_intrin
 
 ## Depth baseline
 
-输出继续为 **`distance_to_image_plane`**：ROS optical frame 的 Z-depth，float32，单位 m；不是 Euclidean range 或 D435 硬件 depth encoding。Clipping range=`0.02–10 m`，`depth_clipping_behavior='none'`；原始 depth 不做无效值替换或人为裁切。
+输出继续为 **`distance_to_image_plane`**：ROS optical frame 的 Z-depth，float32，单位 m；不是 Euclidean range 或 D435/D435i 硬件 depth encoding。Clipping range=`0.02–10 m`，`depth_clipping_behavior='none'`；原始 depth 不做无效值替换或人为裁切。
 
 观察帧有效像素 `307200/307200`，范围≈`0.131176–6.356067 m`，NaN、±Inf、0 均为 0。该姿态所有视线均命中场景几何，没有本帧无命中样本或 near/far clipping 异常；不声称本轮专门验证了超出 clipping 的场景。接口继续保留 no-hit/far 的 Inf 语义，depth PNG 仅是显示映射，NPY 保留原始米制值。
 
@@ -93,7 +93,7 @@ optional perturbation / preprocessing
 task observation
 ```
 
-可选扰动应在 task observation 侧明确启用、配置并记录 seed，保留原始 clean RGB/Depth 以便复核。不要污染 `WristCamera` 或原始 RGB/Depth 接口。本轮没有实现 noise pipeline、lighting randomization、RGB noise、Depth noise、D435 high-fidelity noise 或 domain randomization。
+可选扰动应在 task observation 侧明确启用、配置并记录 seed，保留原始 clean RGB/Depth 以便复核。不要污染 `WristCamera` 或原始 RGB/Depth 接口。本轮没有实现 noise pipeline、lighting randomization、RGB noise、Depth noise、D435/D435i high-fidelity noise 或 domain randomization。
 
 ## 运行安全与证据范围
 
@@ -102,3 +102,5 @@ task observation
 本轮早期错误地重叠启动了两个 Isaac Sim，已停止并确认退出；该次被中断的补采没有有效 runtime 审计结果，不用于验收。随后单实例补采脚本曾因 PhysX 查询接口写错而退出（`20260930_135146_900892` 的完整 mission 标记为 INCOMPLETE，只有已保存观察帧用于重启对照）；修正并确认宿主无残留后，最终单实例补采完成。审计 helper 及成功日志保存在 `generated/evidence/visual_environment/c25/`，只用于本轮取证，未接入 launch、sensor 或配置。其 table/target PhysX 查询使用父 Xform 得到空列表，不能代表材质缺失；实际 collider 绑定与材质属性由 USD `geometry/mesh` 和 scene spawner 审计确认，ground 使用实际 Plane 查询。
 
 最终没有 Isaac Sim 残留。不进入 Occlusion Scene，不执行 commit/tag。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。

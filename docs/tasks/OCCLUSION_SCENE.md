@@ -26,7 +26,7 @@ Occluder 使用简单蓝色 `UsdPreviewSurface`，diffuse=`(0.08,0.25,0.65)`，r
 - 射线命中 target，且 occluder 未先命中：该 target 射线应仍可见。
 - 再与实际 RGB 和 `distance_to_image_plane` raw Depth 交叉核对。已知区域内部仍有红色 target、被挡区域为蓝色 obstacle，Depth 对应各自先命中的表面。
 
-颜色检查只核对已知真值区域的输出，不负责从图像检测或定位物体。为减少 raster sampling 与轮廓像素约定差异，RGB/Depth 比较使用内部一像素 erosion，Depth tolerance 为8 mm。这是 C3 场景 sanity gate，不代表真实 D435 精度。
+颜色检查只核对已知真值区域的输出，不负责从图像检测或定位物体。为减少 raster sampling 与轮廓像素约定差异，RGB/Depth 比较使用内部一像素 erosion，Depth tolerance 为8 mm。这是 C3 场景 sanity gate，不代表真实 D435/D435i 精度。
 
 本例的 provisional gate：被挡射线占目标投影的20–80%，仍可见至少200像素；内部至少100个红色 target 像素和100个蓝色 obstacle 像素；两类内部区域各至少80% Depth 与真值一致。这只用于排除几像素轻遮挡和 full occlusion，不定义通用 visibility score、论文 metric、RL reward 或 graspability metric。
 
@@ -76,3 +76,5 @@ python launch/missions/03_occlusion_scene.py
 ## 尚未实现
 
 Base reposition、viewpoint search、grasp recovery、RL、reward、metrics framework、detector、point cloud、dynamic occluder、pushing、randomization/noise、cuRobo、MoveIt 均未实现。C3 完成后停止，不进入 C4。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。

@@ -71,3 +71,5 @@ Num0/Num. 在两模式均正常 close/open，未 RELEASE 的重复 PRESS 与 KEY
 空旷持续 Pitch 请求实际触发 joint4 下限拒绝；补测拒绝瞬间实际 q→hold，30 步后最大关节漂移约 0.00518 rad，Num5 可恢复，S 不绕过 latch。NaN/shape/joint-limit 输出保护复用 XYZ 回归中的故障注入检查。低速接触 right finger↔Table/Top，分类 gripper_table/slab；用户确认首次接触停止与 Num5 稳定 hold，非 Arm 状态保持。Gripper CLI 0/1、Arm CLI home/observation、R reset、Mission 01/02 与 occlusion40_wide 均通过；回归保留人工焦点/底盘到位辅助。最终运行无 crash/NaN/PhysX explosion，唯一 GUI 已关闭。
 
 三次初版诊断中断已保留：起始 Camera 帧重复审计、连续 Num5 后未等待重力跟踪稳定就做 live jog、拒绝时将 physics 前后 q 要求完全相等。分别修正诊断采样/测试准备/比较时点，未放宽控制安全条件或修改 Foundation。切换模式时不产生命令跳变；Num5 后的实际-q hold 仍可能有正常重力跟踪过渡，稳定后再进行精细 jog。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。

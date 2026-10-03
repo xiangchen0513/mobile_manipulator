@@ -209,3 +209,5 @@ python -B tools/diagnostics/diagnose_joint_velocity_semantics.py --analyze
 ```
 
 离线分析对照上轮已有 `generated/arm_hold_diagnostic/nonzero_planar.npz`，不写回旧数据。完整current-source路径和hash保存在 `source_audit.json`。无commit/tag。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](V1_0_RELEASE.md)。

@@ -3,7 +3,7 @@ set -eo pipefail
 MOBILE_MANIPULATOR_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 # ROS setup scripts may reference unset variables: enable nounset after sourcing.
 source /opt/ros/humble/setup.bash
-source /home/xiangchen/ws_ros2/CarNavSim/install/setup.bash
+source "${MOBILE_MANIPULATOR_ROS_SETUP:-$HOME/ws_ros2/CarNavSim/install/setup.bash}"
 set -u
 mkdir -p "$MOBILE_MANIPULATOR_ROOT/generated"
 ENTRY="$MOBILE_MANIPULATOR_ROOT/description/car_with_xarm.urdf.xacro"

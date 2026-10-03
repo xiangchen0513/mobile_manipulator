@@ -154,3 +154,5 @@ GUI仍有Kit/RTX目录和渲染相关非物理日志，完整分类见 `generate
 - raw TGS joint_vel的数值语义不变；本轮没有filter、qd clamp或物理修补。
 - 新envelope是有限的同构型回归基线。future home/asset/任务要求变化须重新审核，不能自动校准到新的测试结果。
 - 本轮没有actuator retuning、碰撞/physics修改、G2、camera、RL或adapter实现。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](V1_0_RELEASE.md)。

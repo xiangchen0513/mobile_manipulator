@@ -13,8 +13,7 @@ from mobile_manipulator.config.arm_control_cfg import ARM_CONTROL_CFG
 from mobile_manipulator.config.camera_demo_cfg import resolve_camera_observation_pose
 from mobile_manipulator.control.arm_target import validate_arm_target
 from mobile_manipulator.tasks.ground_truth_grasp import PREGRASP_CLEARANCE_M
-
-C2_REFERENCE = 'generated/evidence/ground_truth_grasp/20260930_012306_757699/trial_1.json'
+from mobile_manipulator.project_paths import GRASP_CORRIDOR_REFERENCE_PATH
 
 
 def box_entry(origin, rays, position, quaternion_wxyz, size):
@@ -101,7 +100,7 @@ def _mesh_surface_samples(stage, name):
 
 def direct_grasp_obstruction(demo, root):
     """离线放置 C2 已验证 finger mesh pose；绝不向 PhysX 写入这些 pose。"""
-    reference_path = root / C2_REFERENCE
+    reference_path = GRASP_CORRIDOR_REFERENCE_PATH
     reference = json.loads(reference_path.read_text())
     if not reference['pass_test']:
         raise RuntimeError('C3 requires a passed C2 geometry reference')

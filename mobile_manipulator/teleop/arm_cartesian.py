@@ -9,6 +9,7 @@ from mobile_manipulator.config import ARM_CONTROL_CFG
 from mobile_manipulator.control.arm_kinematics import UrdfArmChain
 from mobile_manipulator.control.arm_target import validate_arm_target, DEFAULT_ARM_TARGET_SPEED_RAD_S
 from mobile_manipulator.teleop.module_log import module_log
+from mobile_manipulator.project_paths import GENERATED_DIR
 
 ARM_KEYS = {'NUMPAD_8': (1, 0, 0), 'NUMPAD_2': (-1, 0, 0),
             'NUMPAD_4': (0, 1, 0), 'NUMPAD_6': (0, -1, 0),
@@ -66,7 +67,7 @@ class ArmCartesianTeleop:
         self.key_events = []
         self.jog_start = None
         self.contact_starts = {}
-        self.out = urdf.parent / 'evidence/arm_orientation_teleop' / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+        self.out = GENERATED_DIR / 'evidence/arm_orientation_teleop' / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
         self.out.mkdir(parents=True)
         self.sync()
         self.initial = dict(q=self.actual_q().tolist(), position=self.position.tolist(),

@@ -1,4 +1,4 @@
-# Generated model/run outputs: tools/, tests/, and launch/ (retain runtime mapping inputs).
+# Rebuildable model/run outputs; runtime references live in description/runtime/.
 /generated/
 /assets/
 
@@ -7,6 +7,16 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+
+# Local logs, editor state and OS metadata (formal evidence belongs in generated/).
+*.log
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
 
 # Local credentials and crash dumps.
 .env

@@ -1,0 +1,1131 @@
+{
+  "tolerances": {
+    "translation_m": 1e-05,
+    "rotation_deg": 0.001,
+    "world_geometry_m": 1e-05
+  },
+  "frames": [
+    {
+      "frame": "base_link",
+      "paths": [
+        [
+          "/car_with_xarm/base_link"
+        ],
+        [
+          "/car_with_xarm/base_footprint/base_link"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.07556399703025818
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.0,
+          0.0,
+          0.07556399703025818
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "translation_error_m": 0.0,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "front_left_link",
+      "paths": [
+        [
+          "/car_with_xarm/front_left_link"
+        ],
+        [
+          "/car_with_xarm/base_footprint/base_link/front_left_link"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.1860000044107437,
+          0.23899999260902405,
+          0.07556399703025818
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.1860000044107437,
+          0.23899999260902405,
+          0.07556399703025818
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "translation_error_m": 0.0,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "front_right_link",
+      "paths": [
+        [
+          "/car_with_xarm/front_right_link"
+        ],
+        [
+          "/car_with_xarm/base_footprint/base_link/front_right_link"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.1860000044107437,
+          -0.23899999260902405,
+          0.07556399703025818
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.1860000044107437,
+          -0.23899999260902405,
+          0.07556399703025818
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "translation_error_m": 0.0,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "back_left_link",
+      "paths": [
+        [
+          "/car_with_xarm/back_left_link"
+        ],
+        [
+          "/car_with_xarm/base_footprint/base_link/back_left_link"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          -0.1860000044107437,
+          0.23899999260902405,
+          0.07556399703025818
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          -0.1860000044107437,
+          0.23899999260902405,
+          0.07556399703025818
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "translation_error_m": 0.0,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "back_right_link",
+      "paths": [
+        [
+          "/car_with_xarm/back_right_link"
+        ],
+        [
+          "/car_with_xarm/base_footprint/base_link/back_right_link"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          -0.1860000044107437,
+          -0.23899999260902405,
+          0.07556399703025818
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          -0.1860000044107437,
+          -0.23899999260902405,
+          0.07556399703025818
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "translation_error_m": 0.0,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_link_base",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_link_base"
+        ],
+        [
+          "/car_with_xarm/base_footprint/base_link/xarm_link_base"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.050999999046325684,
+          0.0,
+          0.12199999392032623
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.050999999046325684,
+          0.0,
+          0.12199999764561653
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "translation_error_m": 3.725290298461914e-09,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_link_eef",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_link_eef"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.2580000162124634,
+          -5.543231509363977e-07,
+          0.23399996757507324
+        ],
+        "quaternion_wxyz": [
+          3.635883331229585e-06,
+          0.9999999999933902,
+          0.0,
+          0.0
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.2580000162124634,
+          -5.543231509363977e-07,
+          0.23399996757507324
+        ],
+        "quaternion_wxyz": [
+          3.635883331229585e-06,
+          0.9999999999933902,
+          0.0,
+          0.0
+        ]
+      },
+      "translation_error_m": 0.0,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_link_tcp",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_link_tcp"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef/xarm_xarm_gripper_base_link/xarm_link_tcp"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.2580000162124634,
+          -1.805067086024792e-06,
+          0.061999961733818054
+        ],
+        "quaternion_wxyz": [
+          3.635883331229585e-06,
+          0.9999999999933902,
+          0.0,
+          0.0
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.2580000162124634,
+          -1.8050670593473525e-06,
+          0.06199996173836561
+        ],
+        "quaternion_wxyz": [
+          3.635883331229585e-06,
+          0.9999999999933902,
+          0.0,
+          0.0
+        ]
+      },
+      "translation_error_m": 4.547635024164176e-12,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_camera_link",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_camera_link"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef/xarm_camera_link"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.017499271780252457,
+          0.21029983460903168
+        ],
+        "quaternion_wxyz": [
+          0.7071067690849305,
+          -2.540049168198502e-06,
+          0.7071067932788154,
+          -2.60186661569841e-06
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.017499273410017058,
+          0.21029983960154675
+        ],
+        "quaternion_wxyz": [
+          0.7071067811819854,
+          -2.5400491395133035e-06,
+          0.7071067811817606,
+          -2.601866379308051e-06
+        ]
+      },
+      "translation_error_m": 5.251793918205621e-09,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_camera_depth_frame",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_camera_depth_frame"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef/xarm_camera_link/xarm_camera_depth_frame"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.017499271780252457,
+          0.21029983460903168
+        ],
+        "quaternion_wxyz": [
+          0.7071067690849305,
+          -2.540049168198502e-06,
+          0.7071067932788154,
+          -2.60186661569841e-06
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.017499273410017058,
+          0.21029983960154675
+        ],
+        "quaternion_wxyz": [
+          0.7071067811819854,
+          -2.5400491395133035e-06,
+          0.7071067811817606,
+          -2.601866379308051e-06
+        ]
+      },
+      "translation_error_m": 5.251793918205621e-09,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_camera_depth_optical_frame",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_camera_depth_optical_frame"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef/xarm_camera_link/xarm_camera_depth_frame/xarm_camera_depth_optical_frame"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.017499271780252457,
+          0.21029983460903168
+        ],
+        "quaternion_wxyz": [
+          -2.5824328985704764e-06,
+          -0.7071067513794882,
+          0.7071068109841365,
+          -2.5928022013644904e-06
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.017499273410017058,
+          0.21029983960154675
+        ],
+        "quaternion_wxyz": [
+          -2.59905559702201e-06,
+          -0.7071067643221006,
+          0.7071067980415437,
+          -2.570957819560779e-06
+        ]
+      },
+      "translation_error_m": 5.251793918205621e-09,
+      "rotation_error_deg": 2.9575586669421963e-06,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_camera_color_frame",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_camera_color_frame"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef/xarm_camera_link/xarm_camera_color_frame"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.032499268651008606,
+          0.21029973030090332
+        ],
+        "quaternion_wxyz": [
+          0.7071067690849305,
+          -2.540049168198502e-06,
+          0.7071067932788154,
+          -2.60186661569841e-06
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.32546001803878916,
+          0.03249927307434429,
+          0.21029973052504924
+        ],
+        "quaternion_wxyz": [
+          0.7071067811819854,
+          -2.5400491395133035e-06,
+          0.7071067811817606,
+          -2.601866379308051e-06
+        ]
+      },
+      "translation_error_m": 4.619064502773156e-09,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_camera_color_optical_frame",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_camera_color_optical_frame"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef/xarm_camera_link/xarm_camera_color_frame/xarm_camera_color_optical_frame"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.032499268651008606,
+          0.21029973030090332
+        ],
+        "quaternion_wxyz": [
+          -2.5824328985704764e-06,
+          -0.7071067513794882,
+          0.7071068109841365,
+          -2.5928022013644904e-06
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.32546001803878916,
+          0.03249927307434429,
+          0.21029973052504924
+        ],
+        "quaternion_wxyz": [
+          -2.59905559702201e-06,
+          -0.7071067643221006,
+          0.7071067980415437,
+          -2.570957819560779e-06
+        ]
+      },
+      "translation_error_m": 4.619064502773156e-09,
+      "rotation_error_deg": 2.9575586669421963e-06,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_camera_left_ir_frame",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_camera_left_ir_frame"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef/xarm_camera_link/xarm_camera_left_ir_frame"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.017499271780252457,
+          0.21029983460903168
+        ],
+        "quaternion_wxyz": [
+          0.7071067690849305,
+          -2.540049168198502e-06,
+          0.7071067932788154,
+          -2.60186661569841e-06
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.017499273410017058,
+          0.21029983960154675
+        ],
+        "quaternion_wxyz": [
+          0.7071067811819854,
+          -2.5400491395133035e-06,
+          0.7071067811817606,
+          -2.601866379308051e-06
+        ]
+      },
+      "translation_error_m": 5.251793918205621e-09,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_camera_left_ir_optical_frame",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_camera_left_ir_optical_frame"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef/xarm_camera_link/xarm_camera_left_ir_frame/xarm_camera_left_ir_optical_frame"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.017499271780252457,
+          0.21029983460903168
+        ],
+        "quaternion_wxyz": [
+          -2.5824328985704764e-06,
+          -0.7071067513794882,
+          0.7071068109841365,
+          -2.5928022013644904e-06
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.3254600167274475,
+          0.017499273410017058,
+          0.21029983960154675
+        ],
+        "quaternion_wxyz": [
+          -2.59905559702201e-06,
+          -0.7071067643221006,
+          0.7071067980415437,
+          -2.570957819560779e-06
+        ]
+      },
+      "translation_error_m": 5.251793918205621e-09,
+      "rotation_error_deg": 2.9575586669421963e-06,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_camera_right_ir_frame",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_camera_right_ir_frame"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef/xarm_camera_link/xarm_camera_right_ir_frame"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.3254600167274475,
+          -0.032500725239515305,
+          0.21030019223690033
+        ],
+        "quaternion_wxyz": [
+          0.7071067690849305,
+          -2.540049168198502e-06,
+          0.7071067932788154,
+          -2.60186661569841e-06
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.3254600123563085,
+          -0.03250072733371886,
+          0.21030020318988532
+        ],
+        "quaternion_wxyz": [
+          0.7071067811819854,
+          -2.5400491395133035e-06,
+          0.7071067811817606,
+          -2.601866379308051e-06
+        ]
+      },
+      "translation_error_m": 1.1977496606308618e-08,
+      "rotation_error_deg": 0.0,
+      "merged_rigid_body": false
+    },
+    {
+      "frame": "xarm_camera_right_ir_optical_frame",
+      "paths": [
+        [
+          "/car_with_xarm/xarm_camera_right_ir_optical_frame"
+        ],
+        [
+          "/car_with_xarm/xarm_link6/xarm_link_eef/xarm_camera_link/xarm_camera_right_ir_frame/xarm_camera_right_ir_optical_frame"
+        ]
+      ],
+      "pass": true,
+      "unmerged_transform": {
+        "translation": [
+          0.3254600167274475,
+          -0.032500725239515305,
+          0.21030019223690033
+        ],
+        "quaternion_wxyz": [
+          -2.5824328985704764e-06,
+          -0.7071067513794882,
+          0.7071068109841365,
+          -2.5928022013644904e-06
+        ]
+      },
+      "merged_transform": {
+        "translation": [
+          0.3254600123563085,
+          -0.03250072733371886,
+          0.21030020318988532
+        ],
+        "quaternion_wxyz": [
+          -2.59905559702201e-06,
+          -0.7071067643221006,
+          0.7071067980415437,
+          -2.570957819560779e-06
+        ]
+      },
+      "translation_error_m": 1.1977496606308618e-08,
+      "rotation_error_deg": 2.9575586669421963e-06,
+      "merged_rigid_body": false
+    }
+  ],
+  "movable_joints": {
+    "urdf": [
+      "xarm_drive_joint",
+      "xarm_joint1",
+      "xarm_joint2",
+      "xarm_joint3",
+      "xarm_joint4",
+      "xarm_joint5",
+      "xarm_joint6",
+      "xarm_left_finger_joint",
+      "xarm_left_inner_knuckle_joint",
+      "xarm_right_finger_joint",
+      "xarm_right_inner_knuckle_joint",
+      "xarm_right_outer_knuckle_joint"
+    ],
+    "unmerged": [
+      "xarm_drive_joint",
+      "xarm_joint1",
+      "xarm_joint2",
+      "xarm_joint3",
+      "xarm_joint4",
+      "xarm_joint5",
+      "xarm_joint6",
+      "xarm_left_finger_joint",
+      "xarm_left_inner_knuckle_joint",
+      "xarm_right_finger_joint",
+      "xarm_right_inner_knuckle_joint",
+      "xarm_right_outer_knuckle_joint"
+    ],
+    "merged": [
+      "xarm_drive_joint",
+      "xarm_joint1",
+      "xarm_joint2",
+      "xarm_joint3",
+      "xarm_joint4",
+      "xarm_joint5",
+      "xarm_joint6",
+      "xarm_left_finger_joint",
+      "xarm_left_inner_knuckle_joint",
+      "xarm_right_finger_joint",
+      "xarm_right_inner_knuckle_joint",
+      "xarm_right_outer_knuckle_joint"
+    ],
+    "pass": true
+  },
+  "rigid_body_counts": [
+    35,
+    13
+  ],
+  "geometry_counts": [
+    46,
+    46
+  ],
+  "geometry": [
+    {
+      "unmerged": "/car_with_xarm/base_link/visuals/base_link/mesh",
+      "merged": "/car_with_xarm/base_footprint/visuals/base_link/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/base_link/collisions/mesh_0/box",
+      "merged": "/car_with_xarm/base_footprint/collisions/mesh_0/box",
+      "type": "Cube",
+      "collision": true,
+      "max_world_vertex_error_m": 1.862645149230957e-09,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/back_left_link/visuals/back_left_link/mesh",
+      "merged": "/car_with_xarm/base_footprint/visuals/back_left_link/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/back_left_link/collisions/mesh_0/cylinder",
+      "merged": "/car_with_xarm/base_footprint/collisions/mesh_1/cylinder",
+      "type": "Cylinder",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/back_right_link/visuals/back_right_link/mesh",
+      "merged": "/car_with_xarm/base_footprint/visuals/back_right_link/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/back_right_link/collisions/mesh_0/cylinder",
+      "merged": "/car_with_xarm/base_footprint/collisions/mesh_2/cylinder",
+      "type": "Cylinder",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/board/visuals/board/mesh",
+      "merged": "/car_with_xarm/base_footprint/visuals/board/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/front_left_link/visuals/front_left_link/mesh",
+      "merged": "/car_with_xarm/base_footprint/visuals/front_left_link/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/front_left_link/collisions/mesh_0/cylinder",
+      "merged": "/car_with_xarm/base_footprint/collisions/mesh_3/cylinder",
+      "type": "Cylinder",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/front_right_link/visuals/front_right_link/mesh",
+      "merged": "/car_with_xarm/base_footprint/visuals/front_right_link/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/front_right_link/collisions/mesh_0/cylinder",
+      "merged": "/car_with_xarm/base_footprint/collisions/mesh_4/cylinder",
+      "type": "Cylinder",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/imu_link/visuals/mesh_0/box",
+      "merged": "/car_with_xarm/base_footprint/visuals/mesh_6/box",
+      "type": "Cube",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/imu_link/collisions/mesh_0/box",
+      "merged": "/car_with_xarm/base_footprint/collisions/mesh_5/box",
+      "type": "Cube",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/livox_frame/visuals/mid360/mesh",
+      "merged": "/car_with_xarm/base_footprint/visuals/mid360/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 1.1598094917477216e-08,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/livox_frame/collisions/mid360/mesh",
+      "merged": "/car_with_xarm/base_footprint/collisions/mid360/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 1.1598094917477216e-08,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/support/visuals/support/mesh",
+      "merged": "/car_with_xarm/base_footprint/visuals/support/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link_base/visuals/link_base/mesh",
+      "merged": "/car_with_xarm/base_footprint/visuals/link_base/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link_base/collisions/link_base/mesh",
+      "merged": "/car_with_xarm/base_footprint/collisions/link_base/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link1/visuals/link1/mesh",
+      "merged": "/car_with_xarm/xarm_link1/visuals/link1/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link1/collisions/link1/mesh",
+      "merged": "/car_with_xarm/xarm_link1/collisions/link1/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link2/visuals/link2/mesh",
+      "merged": "/car_with_xarm/xarm_link2/visuals/link2/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link2/collisions/link2/mesh",
+      "merged": "/car_with_xarm/xarm_link2/collisions/link2/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link3/visuals/link3/mesh",
+      "merged": "/car_with_xarm/xarm_link3/visuals/link3/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link3/collisions/link3/mesh",
+      "merged": "/car_with_xarm/xarm_link3/collisions/link3/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link4/visuals/link4/mesh",
+      "merged": "/car_with_xarm/xarm_link4/visuals/link4/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link4/collisions/link4/mesh",
+      "merged": "/car_with_xarm/xarm_link4/collisions/link4/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link5/visuals/link5/mesh",
+      "merged": "/car_with_xarm/xarm_link5/visuals/link5/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link5/collisions/link5/mesh",
+      "merged": "/car_with_xarm/xarm_link5/collisions/link5/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link6/visuals/link6/mesh",
+      "merged": "/car_with_xarm/xarm_link6/visuals/link6/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link6/collisions/end_tool/mesh",
+      "merged": "/car_with_xarm/xarm_link6/collisions/end_tool/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link_eef/visuals/d435_with_cam_stand/mesh",
+      "merged": "/car_with_xarm/xarm_link6/visuals/d435_with_cam_stand/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_link_eef/collisions/d435_with_cam_stand/mesh",
+      "merged": "/car_with_xarm/xarm_link6/collisions/d435_with_cam_stand/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_xarm_gripper_base_link/visuals/base_link/mesh",
+      "merged": "/car_with_xarm/xarm_link6/visuals/base_link/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_xarm_gripper_base_link/collisions/base_link/mesh",
+      "merged": "/car_with_xarm/xarm_link6/collisions/base_link/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_left_outer_knuckle/visuals/left_outer_knuckle/mesh",
+      "merged": "/car_with_xarm/xarm_left_outer_knuckle/visuals/left_outer_knuckle/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_left_outer_knuckle/collisions/left_outer_knuckle/mesh",
+      "merged": "/car_with_xarm/xarm_left_outer_knuckle/collisions/left_outer_knuckle/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_left_finger/visuals/left_finger/mesh",
+      "merged": "/car_with_xarm/xarm_left_finger/visuals/left_finger/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_left_finger/collisions/left_finger/mesh",
+      "merged": "/car_with_xarm/xarm_left_finger/collisions/left_finger/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_left_inner_knuckle/visuals/left_inner_knuckle/mesh",
+      "merged": "/car_with_xarm/xarm_left_inner_knuckle/visuals/left_inner_knuckle/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_left_inner_knuckle/collisions/left_inner_knuckle/mesh",
+      "merged": "/car_with_xarm/xarm_left_inner_knuckle/collisions/left_inner_knuckle/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_right_inner_knuckle/visuals/right_inner_knuckle/mesh",
+      "merged": "/car_with_xarm/xarm_right_inner_knuckle/visuals/right_inner_knuckle/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_right_inner_knuckle/collisions/right_inner_knuckle/mesh",
+      "merged": "/car_with_xarm/xarm_right_inner_knuckle/collisions/right_inner_knuckle/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_right_outer_knuckle/visuals/right_outer_knuckle/mesh",
+      "merged": "/car_with_xarm/xarm_right_outer_knuckle/visuals/right_outer_knuckle/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_right_outer_knuckle/collisions/right_outer_knuckle/mesh",
+      "merged": "/car_with_xarm/xarm_right_outer_knuckle/collisions/right_outer_knuckle/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_right_finger/visuals/right_finger/mesh",
+      "merged": "/car_with_xarm/xarm_right_finger/visuals/right_finger/mesh",
+      "type": "Mesh",
+      "collision": false,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    },
+    {
+      "unmerged": "/car_with_xarm/xarm_right_finger/collisions/right_finger/mesh",
+      "merged": "/car_with_xarm/xarm_right_finger/collisions/right_finger/mesh",
+      "type": "Mesh",
+      "collision": true,
+      "max_world_vertex_error_m": 0.0,
+      "pass": true
+    }
+  ],
+  "extra_merged_geometry": [],
+  "pass": true
+}

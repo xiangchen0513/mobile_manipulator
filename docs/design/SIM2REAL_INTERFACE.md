@@ -1,5 +1,7 @@
 # 最小 Sim2Real 接口契约
 
+真实腕部相机暂称 **Intel RealSense D435/D435i（实物型号待确认，当前仅使用 RGB-D 功能）**。资产中的 D435i frame/mesh 名称不证明实物型号；若实物为 D435i，其 IMU 当前 UNUSED / DEFERRED。Sim Camera、K/profile 和外参不因此修改。
+
 冻结日期：2026-09-29。本文是当前接口语义的 source of truth；操作命令见 [COMMAND.md](../../COMMAND.md)，历史证据见 [DEVELOPMENT_HISTORY](../version_log/DEVELOPMENT_HISTORY.md)。Foundation Control 已完成：Beta1、Beta2、Beta3、GUI smoke PASS。这里冻结最小 action/state 语义，不代表实机动态、接触抓取或完整端到端接口已验证。
 
 ## 1. 层次与冻结范围
@@ -102,9 +104,9 @@ CarNav wrapper 将 distance 直接传给 `set_gripper_position()`，mission 层�
 
 CameraData 必须能够表达 **RGB、Depth、camera intrinsics、camera extrinsics、timestamp**。这是数据含义清单，不是已实现的结构体或序列化 schema。
 
-Extrinsic 必须说明 camera 相对于 robot/base reference frame 的变换及方向。实际 D435 安装外参为 **TO_BE_CALIBRATED**；模型挂载 transform 不能替代实机标定。C1 Sim Camera Backend 已实现：optical x right/y down/z forward、共点RGB/Z-depth（m）、K与runtime pose，详见 [CAMERA_INFRASTRUCTURE.md](CAMERA_INFRASTRUCTURE.md)。实机帧对应、alignment及跨设备时钟同步仍未冻结。
+Extrinsic 必须说明 camera 相对于 robot/base reference frame 的变换及方向。实际 D435/D435i 安装外参为 **TO_BE_CALIBRATED**；模型挂载 transform 不能替代实机标定。C1 Sim Camera Backend 已实现：optical x right/y down/z forward、共点RGB/Z-depth（m）、K与runtime pose，详见 [CAMERA_INFRASTRUCTURE.md](CAMERA_INFRASTRUCTURE.md)。实机帧对应、alignment及跨设备时钟同步仍未冻结。
 
-Real D435 backend 仍 **NOT IMPLEMENTED**。未来可选 pyrealsense2 direct capture 或 ROS2 realsense2_camera；Common task interface 不应依赖该选择。SimCameraBackend 使用 Isaac camera；其暂定640×480/30 Hz不冻结common分辨率、FPS、encoding、alignment实现或topic/API。
+Real D435/D435i backend 仍 **NOT IMPLEMENTED**。未来可选 pyrealsense2 direct capture 或 ROS2 realsense2_camera；Common task interface 不应依赖该选择。SimCameraBackend 使用 Isaac camera；其暂定640×480/30 Hz不冻结common分辨率、FPS、encoding、alignment实现或topic/API。
 
 ## 6. Reset 语义
 
@@ -124,10 +126,10 @@ Status 区分 **common semantic** 与 **backend 落地状态**；FROZEN 不表�
 | Arm action | absolute q[6] rad | Articulation 六轴 subset | future RealArmAdapter→joint API | semantic FROZEN；adapter NOT_IMPLEMENTED | 模式、发送周期、部署 joint mapping |
 | Gripper action | continuous g，0 closed/1 open | driver mapping→mimic | future RealGripperAdapter | semantic FROZEN；adapter NOT_IMPLEMENTED | 型号、单位、归一化端点标定 |
 | Arm joint state | q[6] absolute rad | Isaac joint position | SDK/ROS2 joint readback | q semantic FROZEN；real TO_VERIFY | 现场顺序/单位；qd NOT FROZEN |
-| Camera | RGB/metric Z-depth/K/extrinsics/time | C1 Isaac wrist camera 已实现 | future D435 backend | PARTIAL；Sim implemented，Real NOT_IMPLEMENTED | 实机标定、alignment、跨设备时间语义 |
+| Camera | RGB/metric Z-depth/K/extrinsics/time | C1 Isaac wrist camera 已实现 | future D435/D435i backend | PARTIAL；Sim implemented，Real NOT_IMPLEMENTED | 实机标定、alignment、跨设备时间语义 |
 | Reset | task-defined initial state | 当前 GUI robot reset | future physical restore procedure | PARTIAL | 完整 task reset 与实机完成判据 |
 
-职责名：SimBaseAdapter→PlanarBaseController；RealBaseAdapter→host/STM32；SimArmAdapter→Isaac；RealArmAdapter→xArm joint API；SimGripperAdapter→driver q；RealGripperAdapter→real gripper unit；SimCameraBackend→Isaac camera；RealCameraBackend→D435。当前 Sim 功能已有对应模块，但没有因此新增/要求同名抽象类。
+职责名：SimBaseAdapter→PlanarBaseController；RealBaseAdapter→host/STM32；SimArmAdapter→Isaac；RealArmAdapter→xArm joint API；SimGripperAdapter→driver q；RealGripperAdapter→real gripper unit；SimCameraBackend→Isaac camera；RealCameraBackend→D435/D435i。当前 Sim 功能已有对应模块，但没有因此新增/要求同名抽象类。
 
 localhost `runtime_command_server` 继续是 **debug/operator channel only**。其 accepted 表示接收进入命令路径，不代表到达目标。它不是 RL communication bus、Sim2Real middleware 或 Real transport standard。
 
@@ -138,7 +140,7 @@ ROS2 可继续用于 real system integration；**Common Interface 不等于 ROS2
 - RL observation vector；policy frequency；action frequency。
 - Policy action normalization；base task-specific limits。gripper 的 [0,1] 已是冻结语义，不在此重新开放。
 - Arm/common joint velocity semantic。
-- Camera resolution、FPS、encoding、depth preprocessing、D435 alignment strategy。
+- Camera resolution、FPS、encoding、depth preprocessing、D435/D435i alignment strategy。
 - Camera frame细节、外参标定、timestamp clock/synchronization。
 - Real ROS2 topic/service names、transport/execution timing、timeout/error schema。
 - Real latency/noise/slip model、physical acceleration limits。
@@ -152,7 +154,7 @@ ROS2 可继续用于 real system integration；**Common Interface 不等于 ROS2
 3. 低速 +wz：实车是否绕 +z CCW。
 4. 读取 xArm 六轴：确认 joint order、绝对角与 rad 一致。
 5. 确认真实 gripper 型号、单位及 g 的 closed/open/中间位置映射。
-6. D435 确认 camera frame、robot/base reference 与实际 extrinsic。
+6. D435/D435i 确认 camera frame、robot/base reference 与实际 extrinsic。
 7. 审计实际部署 host bridge，确认没有未记录的额外 scaling。
 
 ## 10. 证据与范围
@@ -168,3 +170,5 @@ Foundation 结果取自当前 [Beta1](../../generated/beta1_acceptance.json)、[
 - `/home/xiangchen/ws_ros2/CarNav/src/mission/mission/apps/arm_manager.py`：450/650/850 legacy gripper 调用。
 
 本轮没有 adapter implementation、控制/资产修改或新仿真实验。下一阶段：**Isaac Camera + tabletop task scene**。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。

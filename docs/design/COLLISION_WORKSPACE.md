@@ -330,3 +330,5 @@ Wide occlusion 实测：`generated/evidence/occlusion_scene/20260930_232427_2991
 CPU/CUDA各15个实测用例通过，30个实际trace的command/separation/fresh-contact/retreat检查通过。两份diagnostic语法检查和diff check通过。旧GUI keyboard/yaw四例入口本轮未重新执行；runtime/backend未变，因此没有重跑task profile或Mission01/02/03，不冒充新回归。
 
 资源与设备结论见[CONFIGURATION.md](CONFIGURATION.md)。证据：[contact_semantics_audit/20261003_134033_198657/summary.json](../../generated/evidence/contact_semantics_audit/20261003_134033_198657/summary.json)，同目录含runtime.log、resource_snapshot.json、cpu_cases.json、cuda_cases.json及zero_reference。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。

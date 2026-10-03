@@ -11,22 +11,22 @@ conda activate env_isaaclab
 
 ### 默认空场景
 ```bash
-python launch/mobile_manipulator_gui.py
+python launch/mobile_manipulator_gui.py --device cpu
 ```
 
 ### 高40长80的桌面场景：
 ```bash
-python launch/mobile_manipulator_gui.py --scene tabletop40
+python launch/mobile_manipulator_gui.py --device cpu --scene tabletop40
 ```
 
 ### 高40长160的桌面场景：
 ```bash
-python launch/mobile_manipulator_gui.py --scene tabletop40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cpu --scene tabletop40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
 ```
 
 ### 高40长160的带遮挡物桌面场景：
 ```bash
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --device cpu
+python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --device cpu
 ```
 
 ## Terminal 2：人工发送控制指令
@@ -55,9 +55,9 @@ python launch/control/send_runtime_command.py stop
 ```bash
 cd ~/isaac/projects/mobile_manipulator
 conda activate env_isaaclab
-python launch/missions/01_ground_truth_grasp.py
-python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview
-python launch/missions/03_occlusion_scene.py
+python launch/missions/01_ground_truth_grasp.py --device cpu
+python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device cpu
+python launch/missions/03_occlusion_scene.py --device cpu
 ```
 
 `01_ground_truth_grasp.py` 是基础真值抓取；`02_ground_truth_grasp_rgbd.py` 默认使用 `real_intrinsics` wrist Camera 和推荐观察姿态，保持抬高的相机以 0.4 m/s 巡航前进、桌边减速，到位后直接从 observation 进入同一套真值抓取，不回 home。保存 before/after RGB、metric Depth、Camera 信息和共享抓取结果。推荐带 `--camera-preview` 运行；完成后保持窗口供观察。关闭窗口或 Ctrl+C 并确认进程完全退出，再启动下一个例程。Camera 全局默认仍为 `sim_default`。
@@ -93,13 +93,13 @@ python launch/missions/03_occlusion_scene.py
 
 ```bash
 # 服务器或轻量 CUDA 验证：CUDA physics / tensors
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --device cuda:0
+python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --device cuda:0
 
 # 当前笔记本日常开发推荐：CPU physics；RTX renderer 仍使用 GPU
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --device cpu
+python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --device cpu
 
 # 当前笔记本 Camera / manual teleop 推荐：CPU physics + GPU RTX rendering
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --device cpu
+python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --device cpu
 ```
 
 Mission 01/02/03 也可追加 `--device cuda:0`，沿用同一 GUI device 入口。
@@ -140,10 +140,10 @@ Mission 01/02/03 也可追加 `--device cuda:0`，沿用同一 GUI device 入口
 
 ```bash
 # 标准桌面 + 推荐相机 + 实时预览；安全策略默认 manual_safe
-python launch/mobile_manipulator_gui.py --scene tabletop40 --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cpu --scene tabletop40 --camera-profile real_intrinsics --camera-preview
 
 # 宽遮挡场景 + task 策略 + 推荐相机 + 实时预览
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
 ```
 
 ## 注：Terminal 2的启动参数说明
@@ -238,7 +238,7 @@ python launch/control/send_runtime_command.py stop
 例如以 0.03 m/s、10 deg/s 进行低速桌边探索：
 
 ```bash
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --arm-cartesian-speed 0.03 --arm-cartesian-angular-speed-deg-s 10
+python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --arm-cartesian-speed 0.03 --arm-cartesian-angular-speed-deg-s 10
 ```
 
 永久默认值可修改 `mobile_manipulator/config/arm_control_cfg.py` 的 `arm_cartesian_teleop_speed_m_s`（m/s）和 `arm_cartesian_teleop_angular_speed_rad_s`（rad/s），重启 GUI 生效。配置是请求速度；实际运动仍受关节命令速度、IK 跟踪和碰撞停止约束，较高速度可能触发 IK reject。

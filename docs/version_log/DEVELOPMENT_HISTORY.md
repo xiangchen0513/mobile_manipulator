@@ -538,8 +538,14 @@ G2 driver-only 审计发现：五个 PhysX mimic 均存在，但实际 linkage �
 
 ## 19. Wrist RGB-D camera simulation established（2026-09-29）
 
-C1复用既有D435 color optical frame，在runtime创建单个RGB/metric Z-depth Camera；明确K、optical convention、固定mount与动态world/base pose。Tabletop40多帧、arm/base随动、Keyboard/socket reset、empty输出及开相机后的C0控制回归全部通过；独立PhysX安装校验按同一camera采样时刻比较。正式机器人资产、physics和Foundation控制未变，未注入实机标定。详见 [CAMERA_INFRASTRUCTURE.md](../design/CAMERA_INFRASTRUCTURE.md)；下一阶段C2 Ground-Truth Grasp，本轮到此停止。
+C1复用既有RealSense color optical frame（模型名称不代表实物型号确认），在runtime创建单个RGB/metric Z-depth Camera；明确K、optical convention、固定mount与动态world/base pose。Tabletop40多帧、arm/base随动、Keyboard/socket reset、empty输出及开相机后的C0控制回归全部通过；独立PhysX安装校验按同一camera采样时刻比较。正式机器人资产、physics和Foundation控制未变，未注入实机标定。详见 [CAMERA_INFRASTRUCTURE.md](../design/CAMERA_INFRASTRUCTURE.md)；下一阶段C2 Ground-Truth Grasp，本轮到此停止。
 
 ## 20. C2 Ground-Truth Grasp（2026-09-30）
 
 建立编号 tutorial mission 与共享抓取逻辑，使用运行时已稳定的 dynamic 5 cm cube pose、Isaac Lab DLS IK、现有 arm trajectory/gripper action 和真实双侧 PhysX contact。按指尖 mesh bounds 将抓取高度调整为名义 3 cm 侧面 engagement / 2 cm 桌面净空；闭合后实测约 3.5 cm finger/cube 竖向重叠，指尖最低点仍高于桌面约 1.5 cm。不改 robot geometry、collision shape 或 physics。单次 GUI mission 及自动 reset/repeat 3/3 PASS；cube 底面稳定在约 0.5093 m（桌面 0.40 m），0.5 s hold 相对夹爪漂移约 1.66 mm。自动程序正常关闭 Isaac。报告位于 `generated/evidence/ground_truth_grasp/20260930_012306_757699/`；本阶段仅证明 deterministic ground-truth free-space-to-contact lift，不代表视觉抓取或实机性能。下一阶段 C3 Occlusion Scene。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](V1_0_RELEASE.md)。
+
+## 21. v1.0 Release Audit（2026-10-03）
+
+整理为 Mobile Manipulator Simulation Infrastructure v1.0：保守保留正式 Mission、diagnostics 与全部资产；历史 generated 逐项分类、仓库外归档及 SHA-256 验证后再 prune。正式 GUI/FK/遮挡几何参考转为 description/runtime 的只读 source，FK/Jacobian 等价验证通过。CPU 四场景、实体键盘、Arm contact、Camera、Mission01/02/03，以及 headless/no-Camera CUDA 控制/contact 回归通过。C3.10 的 3.91mm>3mm 历史 FAIL 原样保留；C3.10.1 解释为 total/tangent metric mismatch，normal-motion numeric threshold 未冻结。Laptop 日常推荐 CPU physics，CUDA 轻量诊断可用，GUI+Camera 高负载问题仍未解决。归档 hash、正式结果和限制见 [V1_0_RELEASE.md](V1_0_RELEASE.md)。尚未执行 release commit 或 v1.0.0 tag。

@@ -18,7 +18,7 @@ if __package__ in (None, ''):
     root = next(p for p in Path(__file__).resolve().parents
                 if (p/'mobile_manipulator/project_paths.py').is_file())
     sys.path.insert(0, str(root))
-from mobile_manipulator.project_paths import MOBILE_MANIPULATOR_ROOT
+from mobile_manipulator.project_paths import MOBILE_MANIPULATOR_ROOT, MERGED_FRAMES_PATH
 from mobile_manipulator.control.arm_target import (
     ArmTargetState, angles_to_rad, validate_arm_target, validate_speed, DEFAULT_ARM_TARGET_SPEED_RAD_S)
 from mobile_manipulator.config.simulation_cfg import SIMULATION_CFG, validate_device
@@ -125,7 +125,7 @@ def worker(a):
         robot = Articulation(MOBILE_MANIPULATOR_CFG.copy())
         prims = list(Usd.PrimRange(sim.stage.GetPrimAtPath('/World/Robot'),Usd.TraverseInstanceProxies()))
         root = next(p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI))
-        frames = {f['frame']:f for f in json.loads((MOBILE_MANIPULATOR_ROOT/'generated/merge_fixed_frame_validation_v02.json').read_text())['frames']}
+        frames = {f['frame']:f for f in json.loads(MERGED_FRAMES_PATH.read_text())['frames']}
         cache = UsdGeom.XformCache()
         inverse = np.linalg.inv(np.asarray(cache.GetLocalToWorldTransform(root)))
         wheels = {}

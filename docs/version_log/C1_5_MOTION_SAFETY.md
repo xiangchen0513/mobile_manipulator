@@ -31,3 +31,5 @@
 - `generated/evidence/<mission>/<run_id>/`：新运行的报告、截图、日志和关键状态；早期 C0/C1 文件保持原位。
 
 `arm_motion_safety.py` 演示已验证的小幅安全关节姿态往返，并检查超限 target 被 runtime 明确拒绝。此次没有修改 joint limits、common action、actuator、physics、USD 或碰撞资产。Camera 人工观察 mission、IK、grasp、通用碰撞检测和 impact dynamics 继续留待后续阶段。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](V1_0_RELEASE.md)。

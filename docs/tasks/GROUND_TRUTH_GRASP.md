@@ -52,3 +52,5 @@ Mission 02 默认 `real_intrinsics` 与推荐 `[-4,-94,-2.6,-0.5,34,-2.3]°` 观
 同一 observation 起始流程的优化前后对照：close/hold 从 540 步（4.50 s）降为 82 步（0.683 s），其中稳定双侧接触为 60 步（0.5 s）；lift 从 488 步（4.067 s，25°/s）降为 272 步（2.267 s，45°/s）。上述为仿真时间，Camera 渲染的墙钟耗时另受运行吞吐影响。436 次新帧 RGB/Depth 与 mount following 检查通过；before、桌前、after 均有 307200 个有效 depth 像素。正常关闭窗口后记录 `DEMO_CLEANUP_COMPLETE`，无 traceback，宿主进程完全退出。
 
 最终 Mission 01 regression [report.json](../../generated/evidence/ground_truth_grasp/20260930_171602_745375/report.json) PASS：默认 staging 0.08 m/s 到 root x≈0.44785 m；close 仍为 540 步、lift 仍为 25°/s，双侧接触、lift/hold/verify 通过；正常关闭无 traceback。Camera `sim_default` regression 为 [camera_metadata.json](../../generated/c1_camera/20260930_164012_862298/camera_metadata.json)，36 次 fresh-frame 与原 arm/base/reset 检查 PASS。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。

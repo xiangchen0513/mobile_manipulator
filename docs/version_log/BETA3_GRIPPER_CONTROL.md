@@ -488,3 +488,5 @@ GUI第一次运行在90°转向检查处失败：请求yaw由0.4中途变为0，
 新实现为 gripper config、driver-only target helper、原postprocess中的mimic设置、Beta3 standalone/metrics/summarizer及单一runtime transport的gripper命令/CLI。GUI smoke仅增加必要coverage，beta1 helper仅登记已审计asset revision。arm/base控制器、home、actuator、dt/solver/gravity、URDF/Xacro、geometry/mass/collision均不变；正式USD只改变十个已授权mimic属性。
 
 最终核验：从修改前root layer在匿名USD中重建，首次恰好改变10个属性，再次应用改变0个属性，语义快照与正式资产一致；正式文件未被核验过程修改。Beta1除asset版本核对函数外，所有原有函数AST及原始常量均一致。git diff --check通过，未stage/commit/tag。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](V1_0_RELEASE.md)。

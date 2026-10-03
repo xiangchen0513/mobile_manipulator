@@ -135,3 +135,5 @@ Runtime safety 共用统一执行路径：`manual_safe` 为人工 GUI 默认，`
 **C3.7 = PASS。** Wide tabletop 的实际 geometry、stable target、两次 reset 与 real_intrinsics 观察通过，证据在 `generated/evidence/wide_table_workspace/20260930_232044_135000/`。同网格 SAFE 从 250 增至 296，中央 subset 从 154 增至 190；中央 base–leg OBB overlap 为零，最小净空下界约 51.13 mm。该结果是离线静态构型筛查，不是 motion planner 或 RL metric。
 
 Wide occlusion 的 `generated/evidence/occlusion_scene/20260930_232427_299101/report.json` 检查 initial + 两次 reset：目标遮挡约 53.1–53.4%，仍有清楚的 RGB target 部分与一致 Depth，原 C2 mesh corridor BLOCKED。旧 `occlusion40` 当前回归为 `.../20260930_232819_895950/report.json`，结果保持。原 tabletop40 config 数值与 HEAD 逐字段一致；所有运行保持单 Isaac Sim 实例。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。

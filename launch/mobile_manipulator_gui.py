@@ -1,4 +1,4 @@
-"""Manual GUI viewer/teleop for accepted beta2; NOT a formal acceptance test."""
+"""Mobile Manipulator Simulation Infrastructure v1.0 GUI / manual teleoperation."""
 # Standalone execution: locate this component, independent of cwd/directory depth.
 import sys
 from pathlib import Path
@@ -9,7 +9,7 @@ if __package__ in (None, ""):
         if (parent / "mobile_manipulator/project_paths.py").is_file()
     )
     sys.path.insert(0, str(MOBILE_MANIPULATOR_ROOT))
-from mobile_manipulator.project_paths import MOBILE_MANIPULATOR_ROOT
+from mobile_manipulator.project_paths import MOBILE_MANIPULATOR_ROOT, KINEMATICS_URDF, MERGED_FRAMES_PATH
 
 import argparse
 import json
@@ -227,7 +227,7 @@ class Demo:
         print('[INIT] robot spawned', flush=True)
         prims = list(Usd.PrimRange(self.sim.stage.GetPrimAtPath('/World/Robot'), Usd.TraverseInstanceProxies()))
         root = next(p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI))
-        frames = {f['frame']: f for f in json.loads((MOBILE_MANIPULATOR_ROOT/'generated/merge_fixed_frame_validation_v02.json').read_text())['frames']}
+        frames = {f['frame']: f for f in json.loads(MERGED_FRAMES_PATH.read_text())['frames']}
         cache = UsdGeom.XformCache()
         root_matrix = np.asarray(cache.GetLocalToWorldTransform(root))
         self.wheels = {}
@@ -267,7 +267,7 @@ class Demo:
         self.arm_command = ArmTargetState(array(self.arm_home)[0].tolist())
         self.keyboard_gripper_target = None
         self.arm_teleop = ArmCartesianTeleop(self.robot, self.ids, self.arm_command,
-            MOBILE_MANIPULATOR_ROOT / "generated/mobile_manipulator_v02_isaac.urdf",
+            KINEMATICS_URDF,
             speed_m_s=args.arm_cartesian_speed,
             angular_speed_rad_s=args.arm_cartesian_angular_speed_rad_s,
             on_gripper_target=self.queue_keyboard_gripper_target)

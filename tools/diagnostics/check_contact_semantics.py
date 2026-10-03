@@ -14,6 +14,7 @@ ROOT = next(p for p in Path(__file__).resolve().parents
             if (p / 'mobile_manipulator/project_paths.py').is_file())
 sys.path.insert(0, str(ROOT))
 from mobile_manipulator.config.simulation_cfg import SIMULATION_CFG, validate_device
+from mobile_manipulator.project_paths import MERGED_FRAMES_PATH
 
 
 def dump(path, value):
@@ -54,6 +55,8 @@ def supervised_run(args):
     command = [sys.executable, str(Path(__file__).resolve()), '--worker', '--run-dir', str(args.run_dir),
                '--device', args.device, '--repetitions', str(args.repetitions), '--profile', args.profile]
     command.extend(['--cases', *args.cases])
+    if args.control_smoke:
+        command.append('--control-smoke')
     if args.gui:
         command.append('--gui')
     failure = None
@@ -155,7 +158,7 @@ def worker(args):
         scene = TabletopScene(sim.stage, get_scene_cfg('tabletop40'))
         prims = list(Usd.PrimRange(sim.stage.GetPrimAtPath('/World/Robot'), Usd.TraverseInstanceProxies()))
         root = next(p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI))
-        frames = {f['frame']: f for f in json.loads((ROOT/'generated/merge_fixed_frame_validation_v02.json').read_text())['frames']}
+        frames = {f['frame']: f for f in json.loads(MERGED_FRAMES_PATH.read_text())['frames']}
         cache = UsdGeom.XformCache()
         inverse = np.linalg.inv(np.asarray(cache.GetLocalToWorldTransform(root)))
         wheels = {}
@@ -201,6 +204,7 @@ def worker(args):
             return raw, rpy
 
         initial_bodies = poses()
+        teleop = None
         top_path = '/World/Scene/Table/Top/geometry/mesh'
         center, _, half = world_box(safety.by_path[top_path], initial_bodies)
         assert np.allclose(center, scene.cfg.table_center)
@@ -219,6 +223,8 @@ def worker(args):
             safe, detail = safety.apply(arr(nominal)[0], rpy[2], poses(), arr(robot.data.root_com_pos_w)[0, :2])
             prior_constraints = [(point, normal) for rows in safety.latches.values() for point, normal in rows]
             controller.apply(safe)
+            if teleop is not None:
+                teleop.step(dt, True)
             robot.set_joint_position_target(torch.as_tensor(command.advance(), device=robot.device,
                 dtype=applied.position.dtype)[None, :], joint_ids=applied.joint_ids)
             gripper.apply()
@@ -228,6 +234,8 @@ def worker(args):
             scene.update(dt)
             bodies = poses()
             observer.update(dt, bodies)
+            if teleop is not None:
+                teleop.observe_contact(observer)
             raw, rpy_after = state()
             first = safety.observe(bodies, safe.tolist(), dict(position=raw[:3].tolist(), rpy=rpy_after.tolist()))
             pre_stop_velocity = arr(view.get_root_velocities())[0]
@@ -265,11 +273,75 @@ def worker(args):
             scene.reset()
             observer.clear()
             safety.clear()
+            if teleop is not None:
+                teleop.sync(clear_error=True)
             for _ in range(300):
                 advance([0., 0., 0.])
             support = [pair for pair, category in observer.active.items() if category == 'TASK_SUPPORT_GROUND']
             assert len(support) == 4, support
             assert not safety.latches
+
+        if args.control_smoke:
+            # Release smoke in the same minimal scene. No Camera, input window,
+            # renderer changes or alternative control/backend implementation.
+            from mobile_manipulator.project_paths import KINEMATICS_URDF
+            from mobile_manipulator.teleop.arm_cartesian import ArmCartesianTeleop
+            reset()
+            teleop = ArmCartesianTeleop(robot, applied.joint_ids, command, KINEMATICS_URDF,
+                                        on_gripper_target=gripper.set_target)
+            checks = dict(scene_articulation='PASS', device=robot.device,
+                          ik_device=str(teleop.ik.ee_pos_des.device), jogs=[])
+            assert teleop.ik.ee_pos_des.device == robot.data.joint_pos.device
+            p0 = state()[0][:3].copy()
+            for _ in range(24): advance([.1, 0., 0.])
+            advance([0., 0., 0.])
+            assert state()[0][0]-p0[0] > .01
+            checks['base'] = 'PASS'
+            fixture = [-.326505918, .128034161, -1.684972844, -.011332458, 1.566980365, -.300401601]
+            command.move(fixture, dt)
+            for _ in range(2000):
+                advance([0., 0., 0.])
+                if command.state == 'HOLD': break
+            for _ in range(180): advance([0., 0., 0.])
+            assert np.max(np.abs(teleop.actual_q()-fixture)) < .08
+            checks['arm_q'] = 'PASS'
+            for mode in ('XYZ', 'RPY'):
+                if mode != teleop.mode:
+                    old = list(command.command)
+                    teleop.key_event('S', 'KEY_PRESS'); teleop.key_event('S', 'KEY_RELEASE')
+                    teleop.step(dt, True)
+                    assert old == list(command.command)
+                p, r, _ = teleop.chain.fk_jacobian(teleop.actual_q())
+                teleop.key_event('NUMPAD_4', 'KEY_PRESS')
+                for _ in range(24):
+                    advance([0., 0., 0.]); assert teleop.latch is None
+                teleop.key_event('NUMPAD_4', 'KEY_RELEASE')
+                for _ in range(30): advance([0., 0., 0.])
+                p1, r1, _ = teleop.chain.fk_jacobian(teleop.actual_q())
+                delta = float(np.linalg.norm(p1-p) if mode == 'XYZ' else (r1*r.inv()).magnitude())
+                assert delta > .002
+                checks['jogs'].append(dict(mode=mode, actual_delta=delta))
+            checks['xyz_rpy_dls'] = 'PASS'
+            for key_name, value in (('NUMPAD_0', 0.), ('NUMPAD_DEL', 1.)):
+                teleop.key_event(key_name, 'KEY_PRESS'); teleop.key_event(key_name, 'KEY_RELEASE')
+                for _ in range(180): advance([0., 0., 0.])
+                assert gripper.opening == value
+                assert abs(float(robot.data.joint_pos[0, gripper.joint_ids[0]])-gripper.joint_target) < .025
+            checks['gripper'] = 'PASS'
+            preserved = (arr(robot.data.root_state_w), arr(scene.target.data.root_state_w), gripper.opening)
+            teleop.key_event('NUMPAD_5', 'KEY_PRESS'); teleop.key_event('NUMPAD_5', 'KEY_RELEASE')
+            teleop.step(dt, True)
+            assert np.array_equal(preserved[0], arr(robot.data.root_state_w))
+            assert np.array_equal(preserved[1], arr(scene.target.data.root_state_w)) and preserved[2] == gripper.opening
+            assert not teleop.held and teleop.latch is None
+            checks['recover'] = 'PASS'
+            reset()
+            assert np.linalg.norm(state()[0][:2]) < .02 and gripper.opening == 1.
+            assert len([v for v in observer.active.values() if v == 'TASK_SUPPORT_GROUND']) == 4
+            checks.update(reset='PASS', contact='PASS', finite='PASS')
+            report['control_smoke'] = checks
+            print('RELEASE_CONTROL_SMOKE_PASS', json.dumps(checks), flush=True)
+            teleop = None  # Base-contact cases preserve the original audit loop.
 
         def drive(axis, target):
             for _ in range(4000):
@@ -304,6 +376,15 @@ def worker(args):
                     if label.startswith('B_'):
                         drive(0, .55)
                         approach = [.2, .05, 0.]
+                if args.profile == 'task':
+                    # task has no runtime slowdown: the diagnostic requests a
+                    # low contact speed, as in the existing task regression.
+                    if label.startswith('A_'):
+                        drive(0, .50)
+                    elif not label.startswith('B_'):
+                        drive(0, .55)
+                    approach = [v*.1 for v in approach]
+                    retreat = [v*.1 for v in retreat]
                 phase = label+f'_repeat_{repetition+1}_approach'
                 heartbeat()
                 print('CONTACT_CASE_BEGIN', phase, flush=True)
@@ -408,6 +489,8 @@ def main():
     parser.add_argument('--repetitions', type=int, choices=(1, 2, 3), default=3)
     parser.add_argument('--profile', choices=('manual_safe', 'task'), default='manual_safe')
     parser.add_argument('--gui', action='store_true', help='Optional no-Camera viewport; default headless')
+    parser.add_argument('--control-smoke', action='store_true',
+                        help='Also verify Base, arm q/XYZ/RPY DLS, Gripper and reset without Camera')
     parser.add_argument('--cases', nargs='+', choices=('historical_table_edge', 'A_normal_leg',
                         'B_diagonal_table_edge', 'H_zero_hold', 'A_zero_hold'),
                         default=['historical_table_edge', 'A_normal_leg', 'B_diagonal_table_edge'])

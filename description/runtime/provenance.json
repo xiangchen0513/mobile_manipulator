@@ -1,0 +1,8 @@
+{
+  "kinematics_source": "generated/mobile_manipulator_v02_isaac.urdf",
+  "kinematics_source_sha256": "319fc531ba014b78c84af7d59f5f10e643ed49e5b98a331a74390f84c3b60d5f",
+  "frame_source": "generated/merge_fixed_frame_validation_v02.json",
+  "frame_source_sha256": "69d31b2b1feba7b8ae6a7febf1b584a747a252cb76b089ca2c531b3de42f5d3a",
+  "joint_count": 34,
+  "link_count": 35
+}

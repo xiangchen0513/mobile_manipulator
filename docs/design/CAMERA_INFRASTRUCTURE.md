@@ -1,10 +1,12 @@
 # 腕部相机基础设施——C1
 
+真实腕部相机暂称 **Intel RealSense D435/D435i（实物型号待确认，当前仅使用 RGB-D 功能）**。资产中的 D435i frame/mesh 名称不证明实物型号；若实物为 D435i，其 IMU 当前 UNUSED / DEFERRED。Sim Camera、K/profile 和外参不因此修改。
+
 ## 1. 模型审计与层次
 
 接入前分类：**CAMERA_FRAME_PRESENT_NO_SENSOR**。正式 USD 没有 `UsdGeom.Camera`；已有 D435i visual/collision mesh 和固定坐标帧。没有修改正式 URDF/Xacro/USD。
 
-实际 source：`description/car_with_xarm.urdf.xacro` 启用 `add_realsense_d435i=true`、`add_d435i_links=true`；展开结果为 `generated/mobile_manipulator_v02_isaac.urdf`。D435 支架 visual/collision `d435_with_cam_stand.stl` 属于 `xarm_link_eef`，不是独立 camera rigid body。
+实际 source：`description/car_with_xarm.urdf.xacro` 启用 `add_realsense_d435i=true`、`add_d435i_links=true`；展开结果为 `generated/mobile_manipulator_v02_isaac.urdf`。D435/D435i 支架 visual/collision `d435_with_cam_stand.stl` 属于 `xarm_link_eef`，不是独立 camera rigid body。
 
 ```text
 xarm_link6（Articulation rigid body）
@@ -38,7 +40,7 @@ Camera 属于 robot sensor，实现在 [sensors/wrist_camera.py](../../mobile_ma
 
 ## 2. 配置与输出
 
-Camera 仿真参数唯一配置入口是 [camera_cfg.py](../../mobile_manipulator/config/camera_cfg.py)，传感器创建由 [wrist_camera.py](../../mobile_manipulator/sensors/wrist_camera.py) 读取它。图像尺寸、更新周期、裁剪范围、pinhole 光学参数、sensor offset / convention、Depth 类型和 clipping behavior 不在 mission 或 diagnostic 中另设默认值。以下数值均为 **PROVISIONAL SIM CONFIG，NOT REAL D435 CALIBRATION**：
+Camera 仿真参数唯一配置入口是 [camera_cfg.py](../../mobile_manipulator/config/camera_cfg.py)，传感器创建由 [wrist_camera.py](../../mobile_manipulator/sensors/wrist_camera.py) 读取它。图像尺寸、更新周期、裁剪范围、pinhole 光学参数、sensor offset / convention、Depth 类型和 clipping behavior 不在 mission 或 diagnostic 中另设默认值。以下数值均为 **PROVISIONAL SIM CONFIG，NOT REAL D435/D435i CALIBRATION**：
 
 | 参数 | C1 default |
 | --- | --- |
@@ -52,7 +54,7 @@ Camera 仿真参数唯一配置入口是 [camera_cfg.py](../../mobile_manipulato
 | Depth | `distance_to_image_plane`，float32，H×W×1（保存 NPY 时去掉末尾单通道） |
 | Depth clipping behavior | `none`，保留 no-hit / far 的 +Inf |
 
-项目对外定义 **metric Z-depth（m）**：沿 optical +z 的距离。`distance_to_camera` 是到 optical center 的 Euclidean range，本项目未启用。单个 pinhole 同时生成 RGB 与 depth，两者共用 optical origin、K、分辨率；这是理想共点 RGB-D，不是模拟 D435 双目 baseline、立体匹配或真实 depth-to-color alignment pipeline。
+项目对外定义 **metric Z-depth（m）**：沿 optical +z 的距离。`distance_to_camera` 是到 optical center 的 Euclidean range，本项目未启用。单个 pinhole 同时生成 RGB 与 depth，两者共用 optical origin、K、分辨率；这是理想共点 RGB-D，不是模拟 D435/D435i 双目 baseline、立体匹配或真实 depth-to-color alignment pipeline。
 
 有效深度规则：`isfinite(depth) & (depth > 0) & (depth <= far_clip)`。不要求整个图 finite，也不将 Inf 转为伪造有效距离。NaN/−Inf 属于异常。近裁剪由 renderer 的 clipping range 处理。
 
@@ -125,7 +127,7 @@ Home optical axis近似朝下，相机与桌面高度接近；保留home不变�
 
 每次输出至 `generated/c1_camera/<timestamp>/`：`rgb_home/initial/arm_moved/base_moved/reset_*.png`、对应 raw metric `depth_*.npy`、valid mask NPY、display-only depth PNG、`camera_metadata.json`、`frame_timestamps.npy`。`initial` 指初始**观察姿态**，home另存；depth PNG不是唯一证据。
 
-验证shape/dtype、非空图、多帧、K、finite pose、独立PhysX mount相对误差、arm/base后的RGB/depth变化、两种reset与原sensor继续输出。已知target中心仅用于单点projection/depth单位sanity（检查surface Z与center Z的合理差异），不创建annotation overlay、检测器、segmentation或visibility metric。安装误差门限为20µm/0.01°，reset pose对home门限1cm/1°，均为工程检查，不是真实D435精度声明。
+验证shape/dtype、非空图、多帧、K、finite pose、独立PhysX mount相对误差、arm/base后的RGB/depth变化、两种reset与原sensor继续输出。已知target中心仅用于单点projection/depth单位sanity（检查surface Z与center Z的合理差异），不创建annotation overlay、检测器、segmentation或visibility metric。安装误差门限为20µm/0.01°，reset pose对home门限1cm/1°，均为工程检查，不是真实D435/D435i精度声明。
 
 ## 7. tabletop40 验证记录（2026-09-29）
 
@@ -164,9 +166,9 @@ Empty场景也通过连续RGB-D/K/pose与两种reset检查，证明sensor不依�
 
 ## 8. 暂不实现的范围
 
-未实现Real D435 driver、真实标定注入、ROS2/pyrealsense2、Real adapter、object detection、segmentation、point cloud、pose estimation、ArUco、IK、grasp、occluder、visibility/reachability metric、reward或RL。
+未实现Real D435/D435i driver、真实标定注入、ROS2/pyrealsense2、Real adapter、object detection、segmentation、point cloud、pose estimation、ArUco、IK、grasp、occluder、visibility/reachability metric、reward或RL。
 
-本阶段只验证腕部RGB-D基础设施；不冻结真实D435采集方式、common频率或任务视觉表示。完成C1后下一阶段为 **C2 Ground-Truth Grasp**，本轮不执行C2。
+本阶段只验证腕部RGB-D基础设施；不冻结真实D435/D435i采集方式、common频率或任务视觉表示。完成C1后下一阶段为 **C2 Ground-Truth Grasp**，本轮不执行C2。
 
 ## 9. Profile、GUI 预览与真实标定对照
 
@@ -175,7 +177,7 @@ Empty场景也通过连续RGB-D/K/pose与两种reset检查，证明sensor不依�
 | Profile | 参数 | 状态 |
 | --- | --- | --- |
 | `sim_default` | 640×480、1/30 simulation s、clip 0.02–10 m、`distance_to_image_plane`、24/36 pinhole optics；active K 约 `fx=fy=426.666656, cx=320, cy=240` | C1 已验证默认配置和 regression baseline |
-| `real_intrinsics` | 请求用户 D435 K 的 Isaac pinhole approximation；其他配置及正式 sim wrist mount 与 `sim_default` 相同 | 默认选择经验证的 `real-intrinsics` 观察姿态；目标完整入画，推荐后续 task 显式使用 |
+| `real_intrinsics` | 请求用户 D435/D435i K 的 Isaac pinhole approximation；其他配置及正式 sim wrist mount 与 `sim_default` 相同 | 默认选择经验证的 `real-intrinsics` 观察姿态；目标完整入画，推荐后续 task 显式使用 |
 | `real_extrinsics_candidate` | 真实 K approximation，加旧 hand-eye `T_gripper_camera` 映射 candidate mount | DIAGNOSTIC ONLY / UNVERIFIED MOUNT，不推荐用于 task |
 
 GUI 可选 `--camera-preview`。实现复用 Isaac Sim 4.5 的 `omni.kit.viewport.window.ViewportWindow`，只新建额外 Viewport 并将其 `camera_path` 指向 WristCamera；主 Perspective viewport 保留。默认不开启、不创建第二个 viewport。GUI runtime 和教程命令见 [COMMAND.md](../../COMMAND.md)。本机 Kit `omni.kit.viewport.window` 107.0.8 文档提供 `ViewportWindow` 与 `viewport_api` 示例。
@@ -196,7 +198,7 @@ dist_coeffs = [0, 0, 0, 0, 0]
 | `T_link6_camera` 平移（m） | `(0.067460, -0.032500, 0.023700)` | `(0.065698, -0.032908, 0.013666)` | 10.196 mm |
 | 旋转 | `Rz(90°)` | YAML 旋转矩阵 | 3.479° |
 
-`real_extrinsics_candidate` runtime sensor pose采用此候选，但其图像中 table underside / wrist occlusion 占据视野，cube 不可见。这证明参数能应用并读回，不代表仿真安装位姿通过视觉验证。旧硬件 TCP/tool frame 配置、G1 surrogate 下的自遮挡和实际 D435 安装方向仍需核对；没有修改正式 USD 或模型 mount。
+`real_extrinsics_candidate` runtime sensor pose采用此候选，但其图像中 table underside / wrist occlusion 占据视野，cube 不可见。这证明参数能应用并读回，不代表仿真安装位姿通过视觉验证。旧硬件 TCP/tool frame 配置、G1 surrogate 下的自遮挡和实际 D435/D435i 安装方向仍需核对；没有修改正式 USD 或模型 mount。
 
 ### 实际 active K 与候选外参历史 A/B（2026-09-30）
 
@@ -244,3 +246,5 @@ real K 的近似误差为 `(fx:+0.326531, fy:-0.326469, cx:+5.306, cy:-7.336)` p
 运行时 evidence：A 为 `generated/evidence/wrist_camera_rgbd/20260930_132652_240387/`，B 为 `generated/evidence/wrist_camera_rgbd/20260930_133004_627215/`。两次 mission 均完成 home、观察、arm 小动作、回 home 的 RGB/depth 采集并保存 raw metric depth 和 `camera_info.json`。观察位时 camera world position 分别约为 A `[0.27855, 0.01960, 0.58891] m`、B `[0.27238, 0.02018, 0.60737] m`；差异来自腕部姿态随动，固定 mount 未改。B active RGB 为 640×480 uint8；depth 为 640×480 float32，单位 m，类型仍为 `distance_to_image_plane`。两组 GUI preview 运行结束后均关闭 Isaac，再继续后续运行。
 
 结论：`real_intrinsics` + `real-intrinsics` observation pose 通过本轮 tabletop40 可视检查，设为 **RECOMMENDED TASK CAMERA PROFILE**。`sim_default` 保持 C1 regression baseline；camera global default 不变。C1 diagnostic 在本轮再次 PASS，结果位于 `generated/c1_camera/20260930_133147_755241/`。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。

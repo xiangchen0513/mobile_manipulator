@@ -1,7 +1,7 @@
 """One deterministic, simulator-ground-truth top-down physical grasp example.
 
 IK uses the Isaac Lab DifferentialIKController (DLS) with FK/Jacobian evaluated
-from the generated robot URDF. Solved joint targets are executed only through
+from the versioned robot kinematic reference. Solved joint targets are executed only through
 the project's normal absolute-position trajectory and gripper action paths.
 """
 from __future__ import annotations
@@ -491,7 +491,8 @@ def run(demo, app, root, *, trials=1, grasp_orientation_world_wxyz=None,
     from datetime import datetime
     out = root / 'generated/evidence/ground_truth_grasp' / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     out.mkdir(parents=True)
-    urdf = root / 'generated/mobile_manipulator_v02_isaac.urdf'
+    from mobile_manipulator.project_paths import KINEMATICS_URDF
+    urdf = KINEMATICS_URDF
     chain = UrdfArmChain(urdf)
     print(f'[GRASP] IK=IsaacLab DifferentialIKController/DLS; chain={chain.arm_joint_names}; output={out}', flush=True)
     rows = [execute_trial(demo, app, root, i+1, chain,

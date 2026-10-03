@@ -103,3 +103,13 @@ Renderer GPU selection、multi-GPU rendering、大规模 RGB-D physics/renderer/
 `generated/evidence/config_device_audit/` 中保存 config_audit.json、CPU/cuda/cuda:0 smoke 的 summary/log、Mission 回归及最终 summary。generated 本轮只统计、不清理；最终状态以该轮 summary 为准。
 
 本轮汇总：[20261001_143923_000912/summary.json](../../generated/evidence/config_device_audit/20261001_143923_000912/summary.json)。CPU/CUDA 基础 smoke、GPU Stop/Play contact view 重建、CUDA Mission 01/02/03、task profile 四项实接触/退离均 PASS。额外 manual_safe 历史 3 mm 位移阈值检查仍为 FAIL；不将 C3.10 device 验收宣称为完整 C3.6 CUDA 验收，也没有放宽原条件。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。
+
+## v1.0 运行数据与仓库边界
+
+GUI、Arm FK/Jacobian 和 Mission 的必要小型 reference 现位于 `description/runtime/`，路径集中在 `project_paths.py`。FK 文件逐项保留已验证的 joint，轮心映射为字节一致副本，遮挡测试只读取历史成功试验的几何字段；不修改 physics 或模型。正式运行不再依赖历史 generated 文件。generated 是可重建的模型/运行输出，历史日志、图像和轨迹按 v1.0 archive manifest 恢复。
+
+模型重新导出仍需要 ROS 工作空间；`tools/model/generate_urdf.sh` 可用 `MOBILE_MANIPULATOR_ROS_SETUP` 指定 setup 文件，默认 `$HOME/ws_ros2/CarNavSim/install/setup.bash`。GUI 只读取现有 USD，不运行该流水线。发布/服务器迁移须携带完整 assets 输出及关联层；本轮没有重新导出或修改资产。
+
+当前 Camera profiles、named scene、safety profiles 和两种 teleop 默认速度均保持。CPU 最终用户回归与 headless/no-Camera CUDA smoke 的正式发布记录见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。

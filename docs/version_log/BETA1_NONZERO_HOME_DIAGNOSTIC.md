@@ -284,3 +284,5 @@ python tools/diagnostics/diagnose_arm_hold_response.py --analyze
 主要产物：五组 NPZ/JSON/log、[analysis.json](../../generated/arm_hold_diagnostic/analysis.json)、两张 PNG、source_audit.json 和文件哈希核对。NPZ 的 pre_* 取 physics step 前，projected force/root/q 取 step 后，不能错配一帧计算因果。
 
 正式 controller、arm/base config、USD/URDF、mass/inertia/collision、planar_support、dt、actuator、threshold、beta1/beta2 acceptance 均未修改。唯一 physics 差异是明确命名的 diagnostic-only gravity-off 进程。未连接真实硬件，未实现 adapter/PID，未创建 commit/tag。
+
+> v1.0 历史证据政策：本文旧 generated 路径对应的 raw output 已在仓库外 pre-v1.0 archive 保留，可按 manifest 原路径查找；归档 SHA-256 与保留结论见 [V1_0_RELEASE.md](V1_0_RELEASE.md)。
