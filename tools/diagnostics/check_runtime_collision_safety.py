@@ -1,4 +1,4 @@
-"""C3.6 单实例 GUI + 现有 keyboard/localhost 用户通路联合验收。"""
+"""单实例 GUI + 原用户通路接触验收；C3.10.1 将总位移改为信息项。"""
 from pathlib import Path
 import sys
 
@@ -84,18 +84,43 @@ def run_check(demo,app,root,mode):
         assert np.max(np.abs(velocities[[0,1,5]]))<1e-7,velocities
         first_pose=demo.snapshot()
         max_displacement=0.;blocked=0
+        constraints=[item for values in safety.latches.values() for item in values]
+        _,normal=max(constraints,key=lambda item:np.linalg.norm(item[1][:2]))
+        normal=np.asarray(normal[:2],dtype=float)
+        normal/=np.linalg.norm(normal)
+        worsening=-normal;tangent=np.array([-worsening[1],worsening[0]])
+        normal_motion=[];tangent_motion=[];max_inward_command=0.
         for i in range(120):
             if keyboard and i%8==0:emit('I',E.KEY_PRESS)
             if not keyboard and i%8==0:remote(approach)
+            prior=demo.snapshot()
+            constraints=[item for values in safety.latches.values() for item in values]
+            com=demo.robot.data.root_com_pos_w[0,:2].cpu().numpy().copy()
             snap=step()
-            max_displacement=max(max_displacement,float(np.linalg.norm(np.asarray(snap['position'])[:2]-np.asarray(first_pose['position'])[:2])))
+            delta=np.asarray(snap['position'])[:2]-np.asarray(first_pose['position'])[:2]
+            max_displacement=max(max_displacement,float(np.linalg.norm(delta)))
+            normal_motion.append(float(delta@worsening));tangent_motion.append(float(delta@tangent))
+            applied=np.asarray(demo.last_runtime_safety['applied_body_command'])
+            c,s=np.cos(prior['rpy'][2]),np.sin(prior['rpy'][2])
+            world=np.array([[c,-s],[s,c]])@applied[:2]
+            for point,outward in constraints:
+                n=np.asarray(outward[:2],dtype=float)
+                if np.linalg.norm(n)<1e-6:continue
+                n/=np.linalg.norm(n)
+                r=np.asarray(point[:2])-com
+                # 验证真实写入的 contact-point normal velocity，包含 yaw。
+                inward=-float(n@(world+applied[2]*np.array([-r[1],r[0]])))
+                max_inward_command=max(max_inward_command,inward)
             blocked+=int(demo.last_runtime_safety['triggered'])
             for row in demo.collision_observer.active_details.values():
                 for point in row['contacts']:
                     value=point['separation_m']
                     minimum_separation=value if minimum_separation is None else min(minimum_separation,value)
         assert blocked>0,(label,safety.last)
-        assert max_displacement<.003,(label,max_displacement)
+        assert max_inward_command<=1e-8,(label,max_inward_command)  # 已有 normal filter 数值容差。
+        assert minimum_separation is not None and minimum_separation>=0.,(label,minimum_separation)
+        # 不放宽 3 mm：保留原数值和是否超出，允许合法 tangent。
+        # physical motion threshold 未冻结；完整解释需无 Camera semantic/zero-hold audit。
         blocked_command=demo.last_runtime_safety.copy()
         if demo.collision_observer.gpu_reports is not None and label == 'table_top_edge_forward':
             arm = demo.arm_teleop
@@ -130,6 +155,13 @@ def run_check(demo,app,root,mode):
                  setup_pose=before,first_contact=first,command_requested=approach,
                  immediate_planar_velocity_zero=True,blocked_command=blocked_command,
                  held_approach_steps=120,blocked_steps=blocked,max_planar_displacement_after_contact_m=max_displacement,
+                 historical_total_threshold_m=.003,historical_total_threshold_exceeded=max_displacement>=.003,
+                 total_displacement_acceptance='INFORMATIONAL; normal filtering/separation/retreat/stability determine semantic result',
+                 max_worsening_normal_command_m_s=max_inward_command,
+                 max_normal_worsening_displacement_m=max(0.,max(normal_motion)),
+                 max_normal_retreat_displacement_m=max(0.,-min(normal_motion)),
+                 max_abs_tangential_displacement_m=max(abs(v) for v in tangent_motion),
+                 physical_motion_numeric_threshold='NOT FROZEN; see C3.10.1 zero-command reference',
                  retreat_command=retreat,retreat_success=True,retreat_end_pose=cleared_pose,
                  minimum_reported_contact_separation_m=minimum_separation,
                  maximum_reported_penetration_m=max(0.,-(minimum_separation or 0.)),

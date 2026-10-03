@@ -26,7 +26,7 @@ python launch/mobile_manipulator_gui.py --scene tabletop40_wide --base-safety-mo
 
 ### 高40长160的带遮挡物桌面场景：
 ```bash
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --device cpu
 ```
 
 ## Terminal 2：人工发送控制指令
@@ -92,17 +92,19 @@ python launch/missions/03_occlusion_scene.py
 `--device` 支持 `cpu`、`cuda`、`cuda:N`，默认 `cpu`，配置 physics / simulation tensors / DLS compute device。**CPU physics 不代表整个 Isaac Sim 不使用 GPU rendering**；GUI/RTX/Camera 仍使用 GPU。此入口不支持 headless 或 livestream。配置来源见 [CONFIGURATION.md](docs/design/CONFIGURATION.md)。
 
 ```bash
-# CUDA physics / tensors
+# 服务器或轻量 CUDA 验证：CUDA physics / tensors
 python launch/mobile_manipulator_gui.py --scene occlusion40_wide --device cuda:0
 
-# CPU physics；RTX renderer 仍使用 GPU
+# 当前笔记本日常开发推荐：CPU physics；RTX renderer 仍使用 GPU
 python launch/mobile_manipulator_gui.py --scene occlusion40_wide --device cpu
 
-# CUDA + 推荐相机 + preview
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --device cuda:0
+# 当前笔记本 Camera / manual teleop 推荐：CPU physics + GPU RTX rendering
+python launch/mobile_manipulator_gui.py --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --device cpu
 ```
 
 Mission 01/02/03 也可追加 `--device cuda:0`，沿用同一 GUI device 入口。
+
+当前 RTX2060 6GB、约16GB RAM、无 Swap 的笔记本不推荐将 CUDA physics + GUI + Camera 作为日常交互工作流。已有轻量 CUDA 自动化通过不代表该组合在本机始终稳定；视觉异常/卡顿也不能直接判为 OOM。服务器 CUDA 路线保留，详见 [CONFIGURATION.md](docs/design/CONFIGURATION.md)。
 
 #### `--scene`：场景选项
 

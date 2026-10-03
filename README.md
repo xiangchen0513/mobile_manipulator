@@ -181,7 +181,7 @@ conda activate env_isaaclab
 python launch/mobile_manipulator_gui.py
 ```
 
-GUI 支持 `--device cpu / cuda / cuda:N`；默认保留 CPU physics，dt=1/120 s。CPU physics 模式下 RTX 渲染仍使用 GPU。本机常规开发推荐显式 `--device cuda:0`，CPU physics 保留用于调试；后续 Isaac Lab 训练推荐 simulation 与 policy 共用同一 CUDA device，本轮没有实现 RL。点击 viewport 后按住 movement key 运动，松开停止；`k / Space` 停止，`r` 恢复 robot/scene 初始 state。调速每次 key press 执行一次。
+GUI 支持 `--device cpu / cuda / cuda:N`；默认保留 CPU physics，dt=1/120 s。CPU physics 模式下 RTX 渲染仍使用 GPU。当前 RTX2060 6GB / 约16GB RAM 笔记本的 GUI、Camera preview、manual teleop 和 scene development 推荐显式 `--device cpu`；服务器及后续 Isaac Lab 训练保留 CUDA 路线，simulation 与 policy 应共用同一 CUDA device，当前没有实现 RL。点击 viewport 后按住 movement key 运动，松开停止；`k / Space` 停止，`r` 恢复 robot/scene 初始 state。调速每次 key press 执行一次。
 
 完整键位和其他操作命令见 [COMMAND.md](COMMAND.md)。GUI FPS 与物理/控制正确性应分别判断；GUI smoke 不替代正式 acceptance。
 

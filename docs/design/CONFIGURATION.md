@@ -1,4 +1,4 @@
-# 配置与 Device（C3.10）
+# 配置与 Device（C3.10 / C3.10.1）
 
 本项目保持按领域分配置，不使用 Giant Config、Hydra 或 DeviceManager。配置文件是普通 Python；内部控制单位为 m、s、rad，用户角速度 CLI 使用 deg/s 后立即转换为 rad/s。
 
@@ -11,6 +11,22 @@
 权威链路：CLI/AppLauncher args → `SimulationCfg(device=args.device)` → `SimulationContext` → Articulation/RigidObject/Sensor → control 和 DLS tensor。Articulation 从 Physics SimulationManager 取得 device；Camera 的 SensorBase 从 SimulationContext 取得 device。DLS controller 和所有输入 tensor 使用 `robot.device`，输出经过显式 host readback 后交给现有 q_cmd backend；Gripper 和 Base 写入使用 robot tensor device。
 
 FK/Jacobian 的 URDF 几何、SciPy Rotation、OBB、安全几何、PhysX contact callback 分类、配置、JSON 和日志继续在 host/NumPy 运行。向 DLS 的小型 tensor 明确转换到 simulation device，向日志/几何的 `.detach().cpu()` 是有意 readback，不是隐藏 CPU simulation。当前单机器人人工控制/例程会发生这些小型 host 往返；未来并行 RL 不能直接将此诊断/teleop 流程当作 GPU rollout 实现。
+
+## 当前笔记本的开发 Device（C3.10.1）
+
+当前开发机为 Lenovo Legion Y7000P 2020、i7-10875H、约16GB RAM、RTX2060 Laptop 6GB。资源快照确认 Swap 为 0；本轮不创建 Swap、不调 driver、renderer、texture budget、Camera resolution 或 PhysX buffer。
+
+本机日常 **GUI、Camera preview、manual teleop、scene development、普通功能调试推荐显式 `--device cpu`**。这是 CPU physics/tensors，GUI/Camera 的 RTX rendering 仍使用 GPU。项目已有 standalone default 为 cpu，本轮不更改 device 默认或 CUDA 传播架构。
+
+用户已观察到 CUDA physics + GUI + Camera 组合卡顿、视觉异常及 preview 延迟，而相同开发场景切换 CPU physics 后恢复。GPU physics、RTX 和 Camera 竞争显存/host RAM 是待验证的资源假设，**不能直接把这些现象写成已经确认的 OOM**。本轮接触语义测试不启用 Camera，优先 headless；轻量 CUDA 自动化稳定与较重 GUI/Camera 组合不适合本机日常工作流可以同时成立，不推翻 C3.10 的已保存 automated smoke。
+
+服务器仍推荐 `cuda:N`，未来 simulation/tensors/policy 使用同 device；3070Ti 8GB 和3090 24GB 需要各自 benchmark，优先在3090进行完整高负载验证。本轮不连接服务器、不实现 RL/distributed training，也不以降低模型/相机/碰撞基线来迁就本机。
+
+C3.10.1实测：CPU与cuda:0均完成15个headless、无Camera接触/全零参考用例。GPU初始占用99/6144 MiB；CPU运行显存采样峰值250 MiB，CUDA峰值2416 MiB。CPU期间RAM available最低8.05 GiB，CUDA最低6.69 GiB；均无OOM、allocation/device failure、长时间stall或NaN，contact随motion更新并在retreat后LOST/CLEAR。CUDA最长单步约0.38 s；45 s physics-heartbeat/150 s startup guard未触发。这些资源数字是2 s周期采样，不等同于精确的瞬时峰值。
+
+因此本机**无Camera、headless、单机器人tabletop contact diagnostic**可以产生可靠CUDA semantic evidence；不标记为LOCAL CUDA RESOURCE LIMITED，也不推翻C3.10 automated CUDA smoke。另一方面，本轮没有重新运行用户已观察到异常的CUDA+GUI+Camera高负载组合，不能冻结其VRAM预算或确认OOM根因，更不能以轻量诊断通过保证该交互组合稳定。服务器完整GUI/Camera及并行负载benchmark仍待验。
+
+诊断只提供一次性resource采样和worker heartbeat guard；没有常驻monitoring framework、自动fallback、Swap创建或renderer优化。审计汇总：[20261003_134033_198657/summary.json](../../generated/evidence/contact_semantics_audit/20261003_134033_198657/summary.json)，历史3mm解释见[COLLISION_WORKSPACE.md](COLLISION_WORKSPACE.md#c3101-contact-semantics-audit)。
 
 ## GPU contact 数据入口
 

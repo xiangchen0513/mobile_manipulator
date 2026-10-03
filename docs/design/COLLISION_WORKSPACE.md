@@ -1,8 +1,10 @@
-# Collision 与桌边工作空间基线（C3.5 / C3.6 / C3.7）
+# Collision 与桌边工作空间基线（C3.5 / C3.6 / C3.7 / C3.10.1）
 
 ## 范围与结论
 
-当前 C3.7 safety profiles、wide preset 与独立碰撞信号见本文最后一节。以下 C3.5/C3.6 数值与 evidence 保留当时语义。
+当前 C3.7 safety profiles、wide preset 与独立碰撞信号见本文 C3.7 节。以下 C3.5/C3.6 数值与 evidence 保留当时语义。
+
+C3.10.1 的 CPU/CUDA 法向、切向和零指令对照见本文最后的 Contact Semantics Audit。历史 C3.10 `3.91165 mm > 3 mm` FAIL 保留，不以扩大阈值消除。
 
 **C3.5 = PASS；COLLISION OBSERVABILITY = PASS；PHYSICAL HARD-CONTACT RESPONSE = DEFERRED。**
 
@@ -298,3 +300,33 @@ Workspace 证据：`generated/evidence/wide_table_workspace/20260930_232044_1350
 Wide occlusion 实测：`generated/evidence/occlusion_scene/20260930_232427_299101/report.json`，initial/reset 遮挡约 53.41%/53.14%/53.14%，仍可见 1058/1061/1061 个 target 投影像素，RGB/Depth sanity gate 均通过，原 C2 mesh corridor 为 BLOCKED。两次 reset、同一 Camera、固定 light/renderer 正常；target/occluder 未改 pose。
 
 旧 `occlusion40` 当前回归：`generated/evidence/occlusion_scene/20260930_232819_895950/report.json`，相同三次遮挡结果、corridor BLOCKED、两次 reset PASS。旧 `tabletop40` 本轮 profile audit、真实 contact/control/reset 和离线原配置逐字段比较通过。Mission 01/02 本轮未重复执行，保留 C3.6 已验证的 staging compatibility，未改 task/grasp/control/Camera 基线。
+
+## C3.10.1 Contact Semantics Audit
+
+**结果：PASS-B，历史 metric mismatch。** RuntimeBaseSafety、ContactObservation、GPU contact adapter、资产及 physics 均未修改。C3.10 的 `3.9116527 mm > 3 mm` FAIL 原始 JSON/log 保留，SHA-256 校验一致；本轮没有把3 mm改为4/5 mm。
+
+在相同 tabletop40 / manual_safe / dt=1/120 s 下，使用正式资产、初始化、四轮支撑、Gripper hold、PlanarBaseController、ContactObservation 和 RuntimeBaseSafety。诊断默认 headless，AppLauncher 不启用 Camera，不创建 render product，不渲染 viewport。每设备重复三次历史桌沿、近似纯法向桌腿、斜向桌沿，以及对应桌沿/桌腿接触后全零指令参考，共 CPU 15 + CUDA 15 个真实接触/退离用例。
+
+首次接触后立即写零 planar velocity；随后逐 physics step 记录1 s 的 body/world requested/applied command、root pose/velocity、point/normal/separation。法向先用实际 collider centers 和接近方向检查，再统一成 obstacle→robot 的 outward normal；positive worsening 定义为 `−normalize(outward.xy)`。切向与此平面法向正交，yaw 单独记录，本轮这些用例均请求零 yaw。桌沿真实 pair 为 link6 merged collider↔Table/Top，桌腿为 root collider↔Leg_0_1；GPU root 路径仍是 body representative，不宣称精确 collider handle。
+
+三次重复的1 s最大累计位移范围（mm）：
+
+| 用例 | CPU total / worsening normal / tangent | CUDA total / worsening normal / tangent |
+| --- | --- | --- |
+| historical_table_edge，body请求[0.2,0,0] | 2.839–2.858 / 0.820 / 2.718–2.738 | 3.912 / 0.828 / 3.823 |
+| A_normal_leg，body请求[0.1,0,0] | 1.153 / 0.852 / 0.776 | 0.842 / 0.838 / 0.075 |
+| B_diagonal_table_edge，body请求[0.2,0.05,0] | 19.955 / 0.691 / 19.943 | 19.948 / 0.827 / 19.931 |
+| 桌沿接触后全零请求参考 | 0.833 / 0.830–0.831 / 0.056–0.067 | 0.833 / 0.830 / 0.069 |
+| 桌腿接触后全零请求参考 | 0.839 / 0.837 / 0.045 | 0.840 / 0.839 / 0.055 |
+
+表中是同一 FIRST CONTACT anchor 下的 root displacement 分解，不将法向漂移写成0。CPU A的约15 μm额外root法向变化及切向差异保留；其最小separation反而略大于全零参考，不能据root总位移推断实际penetration增加。CPU/CUDA contact manifold、起始间隙及保留切向值存在差异，不要求trajectory byte-identical。
+
+所有 held-approach 的 applied worsening normal translation≤约1.5e−19 m/s（已有检查容差1e−8 m/s）；首次live PhysX vx/vy/wz为零，退离后active contact/latch均清除。历史桌沿的典型 requested normal/tangent约0.199962/0.003892 m/s，applied为约0/0.003892 m/s；斜向请求约0.198989/0.05388 m/s，applied为约0/0.020 m/s，保留合法切向且受原manual近接触速度限制。
+
+**Separation确实在1 s内减小，未宣称它恒定。** CPU三个primary case的最小reported separation分别为2.294、1.624、2.333 mm；CUDA为1.525、0.466、1.533 mm，全部为正。全零指令参考也有约0.83–0.85 mm root漂移及正间隙下降；CUDA桌沿参考最小1.560 mm、桌腿参考0.466 mm。这支持物理残余/接触几何变化的解释，没有记录到负separation或未被过滤的压入指令，不归因为GPU normal sign/backend错误。该separation仍只是已报告contact的proxy，不是完整mesh penetration proof。
+
+总位移3 mm不适合作为允许tangent的核心安全判据：B例约20 mm的合法切向运动同样会被旧条件拒绝。旧GUI diagnostic现在保留3 mm及是否超出的信息项，semantic判据检查真实contact-point inward command（包括yaw项）、reported separation、retreat和finite/stability；没有新建更大的total阈值。新headless诊断提供每步trace和全零参考。**physical normal-motion numeric threshold = NOT FROZEN**，不将这些fixture的残余漂移提升成通用安全容差，不宣称已验证持续hard push。
+
+CPU/CUDA各15个实测用例通过，30个实际trace的command/separation/fresh-contact/retreat检查通过。两份diagnostic语法检查和diff check通过。旧GUI keyboard/yaw四例入口本轮未重新执行；runtime/backend未变，因此没有重跑task profile或Mission01/02/03，不冒充新回归。
+
+资源与设备结论见[CONFIGURATION.md](CONFIGURATION.md)。证据：[contact_semantics_audit/20261003_134033_198657/summary.json](../../generated/evidence/contact_semantics_audit/20261003_134033_198657/summary.json)，同目录含runtime.log、resource_snapshot.json、cpu_cases.json、cuda_cases.json及zero_reference。
