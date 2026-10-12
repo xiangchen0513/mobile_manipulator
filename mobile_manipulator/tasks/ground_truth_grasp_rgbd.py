@@ -14,6 +14,7 @@ from mobile_manipulator.tasks import ground_truth_grasp
 
 
 def run(demo, app, root, *, observation_pose=None):
+    from mobile_manipulator.control.contact_safety import SafetyStopError
     out = root / 'generated/evidence/ground_truth_grasp_rgbd' / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     out.mkdir(parents=True)
     camera = demo.wrist_camera
@@ -32,8 +33,8 @@ def run(demo, app, root, *, observation_pose=None):
     def record_focus_change(event):
         print('[RGBD] window focus changed; existing keyboard safety clears base command', flush=True)
 
-    focus_subscription = demo.keyboard.window.get_window_focus_event_stream().create_subscription_to_pop(
-        record_focus_change)
+    focus_subscription = (demo.keyboard.window.get_window_focus_event_stream().create_subscription_to_pop(
+        record_focus_change) if demo.keyboard.window is not None else None)
 
     def observed_step():
         nonlocal previous
@@ -88,6 +89,9 @@ def run(demo, app, root, *, observation_pose=None):
                                        grasp_orientation_world_wxyz=grasp_orientation,
                                        stable_contact_close=True,
                                        lift_speed_rad_s=ground_truth_grasp.DEFAULT_ARM_TARGET_SPEED_RAD_S)
+        if not result['pass_test']:
+            info.update(pass_test=False, failure_reason=result['trials'][0].get('failure_reason'))
+            return info
         # 原样保存共享任务返回的 report，不定义另一套抓取结果格式。
         (out / 'grasp_result.json').write_text(json.dumps(ground_truth_grasp._jsonable(result), indent=2, allow_nan=False) + '\n')
         info['captures']['after_grasp'], _, _, _ = capture_camera_frame(demo, app, out, 'after_grasp')
@@ -95,6 +99,9 @@ def run(demo, app, root, *, observation_pose=None):
         info['camera_following_pass'] = info['fresh_frame_checks'] > 10
         info['pass_test'] = bool(result['pass_test'] and info['camera_following_pass'])
         print(f'GROUND_TRUTH_GRASP_RGBD_RESULT {info["pass_test"]} {out}', flush=True)
+        return info
+    except SafetyStopError as exc:
+        info.update(pass_test=False, failure_reason=exc.failure_reason, error=str(exc))
         return info
     finally:
         focus_subscription = None

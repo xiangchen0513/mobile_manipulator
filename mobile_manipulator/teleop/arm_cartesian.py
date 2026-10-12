@@ -39,8 +39,9 @@ R           : WHOLE SCENE RESET
 
 class ArmCartesianTeleop:
     def __init__(self, robot, joint_ids, command, urdf, *, speed_m_s=None,
-                 angular_speed_rad_s=None, on_gripper_target=None):
+                 angular_speed_rad_s=None, on_gripper_target=None, safety=None, on_recover=None):
         self.robot, self.ids, self.command = robot, joint_ids, command
+        self.safety, self.on_recover = safety, on_recover
         self.chain = UrdfArmChain(urdf)
         if tuple(robot.joint_names[i] for i in joint_ids) != ARM_CONTROL_CFG.joint_names:
             raise ValueError('Cartesian teleop arm joint order mismatch')
@@ -103,8 +104,11 @@ class ArmCartesianTeleop:
             self.contact_starts = {}
 
     def hold(self, reason, *, error=None):
+        if self.safety is not None and self.safety.state != 'NORMAL':
+            self.sync()
+            return
         q = self.actual_q()
-        self.command.reset(q.tolist())
+        self.command.reset(q.tolist(), source='teleop_hold')
         self.sync(clear_error=error is None)
         self.latch = error
         self.robot.set_joint_position_target(torch.as_tensor(q, device=self.robot.device)[None, :],
@@ -150,13 +154,25 @@ class ArmCartesianTeleop:
         if kind == 'KEY_RELEASE':
             self.held.discard(key)
         elif kind == 'KEY_PRESS' and not self.recover_down and not self.recover_requested and not self.latch:
+            if self.safety is not None:
+                from mobile_manipulator.control.contact_safety import SafetyStopError
+                try:
+                    self.safety.require('keyboard_'+self.mode, requested=key)
+                except SafetyStopError:
+                    return True
             self.held.add(key)
         return True
 
     def step(self, dt, enabled):
         if self.recover_requested:
             self.recover_requested = False
-            self.hold('ARM RECOVER / HOLD; current actual q retained')
+            if self.on_recover is not None:
+                self.on_recover()
+                self.sync(clear_error=self.safety.state == 'NORMAL')
+                self.events.append(dict(reason='ARM RECOVERY REQUEST', safety=self.safety.snapshot()))
+                self.save()
+            else:
+                self.hold('ARM RECOVER / HOLD; current actual q retained')
             return
         if self.mode_switch_requests:
             self.mode_switch_requests -= 1
@@ -169,6 +185,9 @@ class ArmCartesianTeleop:
             module_log('ARM', 'mode = '+self.mode)
             return
         # External/home/mission motion always owns the arm until completed.
+        if self.safety is not None and self.safety.state != 'NORMAL':
+            self.sync()
+            return
         if not enabled or self.command.state == 'MOVING':
             self.sync()
             return
@@ -243,24 +262,23 @@ class ArmCartesianTeleop:
         bound = DEFAULT_ARM_TARGET_SPEED_RAD_S * dt
         out = seed + np.clip(out-seed, -bound, bound)
         validate_arm_target(out.tolist(), self.limits)
-        self.command.reset(out.tolist())  # q_cmd[6], absolute rad; same backend.
+        self.command.reset(out.tolist(), source='keyboard_'+self.mode)  # q_cmd[6], absolute rad
 
     def observe_contact(self, observation):
+        if self.safety is not None:
+            return  # GUI Shared Safety observes independently of Teleop.active.
         if observation is None:
             return
         snapshot = observation.snapshot()
-        unsafe = ('arm_table', 'gripper_table', 'arm_occluder', 'gripper_occluder')
-        new_categories = [c for c in unsafe if snapshot['contact_starts'].get(c, 0)
-                          > self.contact_starts.get(c, 0)]
-        self.contact_starts = snapshot['contact_starts'].copy()
+        previous = self.contact_starts.get('shared_stop', 0)
+        starts = snapshot['manipulator_contact_starts']
+        self.contact_starts = {'shared_stop': starts}
         if not self.active:
             return
-        pairs = [row for row in snapshot['active_pairs'] if row['category'] in unsafe]
+        pairs = [row for row in snapshot['active_pairs'] if observation.policy.evaluate(row['pair']).shared_stop]
         # A FIRST CONTACT followed by LOST in the same step must also stop.
-        if not pairs and new_categories:
-            pairs = [row for row in snapshot['unsafe_events'] if row['category'] in new_categories][-1:]
-            if not pairs:
-                pairs = [dict(category=c, pair='event examples exhausted') for c in new_categories]
+        if not pairs and starts > previous:
+            pairs = [dict(category='unsafe_contact_event_without_details', pair=[])]
         if pairs:
             self.hold('ARM TELEOP COLLISION STOP: '+str(pairs), error='collision')
             self.events[-1]['contact_pairs'] = pairs

@@ -1,5 +1,6 @@
 """外部 contact 分类与观测；不定义 reward，不更改控制或物理参数。"""
-from collections import Counter
+from collections import Counter, deque
+from .contact_policy import ContactPolicy, EntityRole, robot_group, under
 
 
 UNSAFE = ('base_table', 'arm_table', 'gripper_table', 'arm_occluder',
@@ -29,35 +30,29 @@ def collision_signals(category, pair):
     return ()
 
 
-def robot_group(path):
-    if not path.startswith('/World/Robot/'):
-        return None
-    name = path.split('/')[3]
-    if name == 'base_footprint' or name.endswith('_link') and not name.startswith('xarm_'):
-        return 'base'
-    if name in ('xarm_link1', 'xarm_link2', 'xarm_link3', 'xarm_link4', 'xarm_link5', 'xarm_link6'):
-        # link6 合并了 wrist、gripper base、camera mount；整体按 arm 分类。
-        return 'arm'
-    if name.startswith('xarm_'):
-        return 'gripper'
-    return 'base'
-
-
-def classify_contact(first, second, support_colliders=()):
+def classify_contact(first, second, support_colliders=(), *, roles=None):
+    """描述实际接触；历史类别保留，但类别不再决定 Safety Stop。"""
     robot, other = (first, second) if robot_group(first) else (second, first)
     group = robot_group(robot)
     if first.startswith('/World/Robot/') and second.startswith('/World/Robot/'):
         return 'SELF_CONTACT_DEFERRED'
     if group:
-        if other.startswith('/World/Scene/Target'):
-            return 'TASK_FINGER_TARGET' if ('finger' in robot or 'gripper' in robot) else 'ROBOT_TARGET_OTHER'
+        if under(other, '/World/Scene/Target'):
+            body = robot.split('/')[3]
+            return 'TASK_FINGER_TARGET' if body in ('xarm_left_finger', 'xarm_right_finger') else 'ROBOT_TARGET_OTHER'
         if other.startswith('/World/Ground/'):
             return 'TASK_SUPPORT_GROUND' if robot in support_colliders else 'robot_ground'
         if other.startswith('/World/Scene/Table/'):
             return group + '_table'
-        if other.startswith('/World/Scene/Occluder'):
+        if under(other, '/World/Scene/Occluder'):
             return group + '_occluder'
-    if any(p.startswith('/World/Scene/Target') for p in (first, second)) and any(
+        if roles is not None:
+            role = roles.resolve(other).role
+            if role == EntityRole.FIXTURE:
+                return group + '_fixture'
+            if role == EntityRole.OBJECT:
+                return group + '_object'
+    if any(under(p, '/World/Scene/Target') for p in (first, second)) and any(
             p.startswith('/World/Scene/Table/') for p in (first, second)):
         return 'TASK_TARGET_TABLE'
     return 'OTHER'
@@ -76,12 +71,19 @@ def enable_contact_reporting(stage):
 
 class ContactObservation:
     """直接订阅已有 PhysX report；snapshot 提供 active 与 latched 危险标志。"""
-    def __init__(self, stage, support_colliders, *, robot=None):
+    def __init__(self, stage, support_colliders, *, robot=None, policy=None):
         from pxr import Usd, UsdPhysics, PhysxSchema
         import omni.physx
         self.support_colliders = tuple(support_colliders)
+        self.policy = policy if policy is not None else ContactPolicy(support_colliders=self.support_colliders)
         self.active = {}
         self.active_details = {}
+        self.pair_details = {}
+        self.recent_events = deque(maxlen=128)
+        self.event_sequence = 0
+        self.manipulator_contact_starts = 0
+        self.policy_starts = Counter()
+        self.observed_categories = set()
         self.starts = Counter()
         self.ends = Counter()
         self.counts = Counter()
@@ -100,7 +102,7 @@ class ContactObservation:
                 self.reporting_bodies.append(str(prim.GetPath()))
         if robot is not None and 'cuda' in robot.device:
             from mobile_manipulator.scene.gpu_contact_reports import GpuContactReports
-            self.gpu_reports = GpuContactReports(stage, robot, support_colliders)
+            self.gpu_reports = GpuContactReports(stage, robot, support_colliders, roles=self.policy.roles)
             self.subscription = None
         else:
             self.subscription = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(self._contact)
@@ -125,7 +127,7 @@ class ContactObservation:
         if self.gpu_reports is not None:
             from mobile_manipulator.scene.gpu_contact_reports import GpuContactReports
             self.clear()
-            self.gpu_reports = GpuContactReports(stage, robot, self.support_colliders)
+            self.gpu_reports = GpuContactReports(stage, robot, self.support_colliders, roles=self.policy.roles)
 
     def unsubscribe(self, callback):
         if self.gpu_reports is not None:
@@ -135,56 +137,76 @@ class ContactObservation:
         from pxr import PhysicsSchemaTools
         for header in headers:
             pair = tuple(sorted(str(PhysicsSchemaTools.intToSdfPath(v)) for v in (header.collider0, header.collider1)))
-            category = classify_contact(*pair, self.support_colliders)
+            category = classify_contact(*pair, self.support_colliders, roles=self.policy.roles)
+            decision = self.policy.evaluate(pair)
             kind = str(header.type)
             if 'LOST' in kind.upper():
                 if pair in self.active:
                     self.ends[category] += 1
                 self.active.pop(pair, None)
                 self.active_details.pop(pair, None)
+                self.pair_details.pop(pair, None)
                 continue
             if not header.num_contact_data:
                 continue
             if pair not in self.active:
                 self.starts[category] += 1
+                if decision.shared_stop:
+                    self.manipulator_contact_starts += 1
+                for name in ('shared_stop', 'base_filter'):
+                    if getattr(decision, name):
+                        self.policy_starts[name] += 1
+                if decision.task_event:
+                    self.policy_starts[decision.task_event] += 1
             self.active[pair] = category
             self.counts[category] += 1
             row = dict(pair=list(pair), category=category, table_part=table_part(pair),
-                       event_type=kind, points=int(header.num_contact_data))
+                       event_type=kind, points=int(header.num_contact_data), policy=decision.snapshot())
             if hasattr(header, 'source'):
                 row.update(source=header.source, sensor_body=header.sensor_body,
                            identity_resolution=header.identity_resolution)
-            if category in UNSAFE:
+            def vector(v):
+                return [float(v.x), float(v.y), float(v.z)]
+            offset = header.contact_data_offset
+            points = [dict(position=vector(p.position), normal=vector(p.normal),
+                           separation_m=float(p.separation))
+                      for p in data[offset:offset+header.num_contact_data]]
+            row['contacts'] = points
+            self.pair_details[pair] = row.copy()
+            self.event_sequence += 1
+            row['sequence'] = self.event_sequence
+            self.recent_events.append(row)
+            self.observed_categories.add(category)
+            self.latched_signals.update(collision_signals(category, pair))
+            if decision.base_filter:
                 # Isaac Sim 4.5 ContactReportDemo 的公开数据字段；不依赖力阈值。
-                def vector(v):
-                    return [float(v.x), float(v.y), float(v.z)]
-                offset = header.contact_data_offset
-                points = [dict(position=vector(p.position), normal=vector(p.normal),
-                               separation_m=float(p.separation))
-                          for p in data[offset:offset+header.num_contact_data]]
-                self.active_details[pair] = dict(pair=list(pair), category=category, table_part=table_part(pair),
-                                                contacts=points)
+                self.active_details[pair] = row.copy()
                 row['contacts'] = points
                 self.latched.add(category)
-                self.latched_signals.update(collision_signals(category, pair))
                 if len(self.unsafe_events) < 200:
                     self.unsafe_events.append(row)
             elif len(self.events) < 200:
                 self.events.append(row)
 
     def snapshot(self):
-        result = {name: name in self.latched for name in UNSAFE}
+        # 历史 named flags 仍描述接触；unsafe_collision_any 明确使用策略结果。
+        result = {name: name in self.observed_categories for name in UNSAFE}
         result.update({name: name in self.latched_signals for name in COLLISION_SIGNALS})
         active_signals = {signal for pair, category in self.active.items()
                           for signal in collision_signals(category, pair)}
         active_flags = {name: name in self.active.values() for name in UNSAFE}
         active_flags.update({name: name in active_signals for name in COLLISION_SIGNALS})
-        active_flags['unsafe_collision_any'] = any(active_flags.values())
+        active_flags['unsafe_collision_any'] = bool(self.active_details)
         result.update(collision_any=bool(self.latched),
                       unsafe_collision_any=bool(self.latched), active_flags=active_flags,
-                      active_pairs=[dict(pair=list(p), category=c, table_part=table_part(p)) for p, c in self.active.items()],
+                      active_pairs=[dict(pair=list(p), category=c, table_part=table_part(p),
+                                         policy=self.policy.evaluate(p).snapshot()) for p, c in self.active.items()],
                       contact_starts=dict(self.starts), contact_ends=dict(self.ends),
                       event_counts=dict(self.counts), unsafe_events=self.unsafe_events.copy(),
+                      active_contact_details=list(self.pair_details.values()),
+                      recent_events=list(self.recent_events), event_sequence=self.event_sequence,
+                      manipulator_contact_starts=self.manipulator_contact_starts,
+                      policy_contact_starts=dict(self.policy_starts),
                       task_event_examples=self.events.copy())
         return result
 
@@ -193,6 +215,9 @@ class ContactObservation:
             self.gpu_reports.clear()
         self.active.clear(); self.counts.clear(); self.events.clear(); self.unsafe_events.clear(); self.latched.clear()
         self.active_details.clear(); self.starts.clear(); self.ends.clear()
+        self.pair_details.clear(); self.recent_events.clear(); self.event_sequence = 0
+        self.manipulator_contact_starts = 0
+        self.policy_starts.clear(); self.observed_categories.clear()
         self.latched_signals.clear()
 
     def close(self):

@@ -29,7 +29,8 @@ def collect_collision_geometry(stage):
             owner = owner.GetParent()
         body = owner.GetName() if owner else None
         row = dict(path=str(prim.GetPath()), type=prim.GetTypeName(), enabled=enabled,
-                   body=body, group=robot_group(str(prim.GetPath())), merged_meshes=[],
+                   body=body, body_path=str(owner.GetPath()) if owner else None,
+                   group=robot_group(str(prim.GetPath())), merged_meshes=[],
                    approximation=None, contact_offset_m=None, rest_offset_m=None)
         mesh_api = UsdPhysics.MeshCollisionAPI(prim)
         if mesh_api: row['approximation'] = mesh_api.GetApproximationAttr().Get()

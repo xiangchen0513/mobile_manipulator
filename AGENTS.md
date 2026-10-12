@@ -3,7 +3,146 @@
 本文件定义 mobile_manipulator 项目的长期开发规则。
 除非用户在当前任务中明确要求修改，否则默认遵守。
 
-## 1. 文档规则
+---
+
+## 1. 当前 Codex 会话的权限边界
+
+当前会话负责 **mobile_manipulator 仿真工程**。
+
+工作区：
+
+```text
+~/isaac/projects/
+├── mobile_manipulator/
+└── CarNav/
+```
+
+Codex 可以读取：
+
+```text
+~/isaac/projects/
+```
+
+下的所有文件，以便理解仿真工程、实车工程以及二者之间的 sim-to-real 接口。
+
+但默认情况下，**只允许修改：**
+
+```text
+~/isaac/projects/mobile_manipulator
+```
+
+未经用户明确要求，不得修改：
+
+```text
+~/isaac/projects/CarNav
+```
+
+`CarNav` 可以作为只读参考，用于核对：
+
+- Observation
+- Action
+- 坐标系
+- 单位
+- 机器人模型与真实安装关系
+- 真机控制接口
+- sim-to-real 接口
+- 策略部署条件
+
+如果某项任务确实需要同时修改两个仓库，必须由用户明确指定为“跨仓库联动修改”。
+
+两个仓库分别进行 Git 管理，修改和提交也应分别处理。
+
+---
+
+## 2. 项目定位
+
+`mobile_manipulator` 是移动机械臂课题中的 **Isaac Sim / Isaac Lab 仿真与学习工程**。
+
+主要运行环境是开发机上的 Isaac 仿真环境。
+
+本项目主要负责：
+
+- 移动机械臂仿真模型与场景
+- 桌边局部操作任务
+- state / observation 设计
+- action 接口
+- 强化学习训练所需基础设施
+- 仿真实验
+- 策略训练与导出
+- sim-to-real 接口设计与验证
+
+同级的：
+
+```text
+~/isaac/projects/CarNav
+```
+
+是真实机器人 ROS 2 工程。
+
+需要了解真实硬件接口时，可以读取 CarNav 源码作为依据，但默认不得修改。
+
+---
+
+## 3. 与 CarNav 实车工程的职责边界
+
+两个工程承担不同阶段和不同环境中的职责。
+
+### `mobile_manipulator`
+
+负责：
+
+```text
+Isaac Sim / Isaac Lab
+    ↓
+桌边局部操作场景
+    ↓
+策略训练与仿真实验
+    ↓
+模型 / 策略导出
+```
+
+仿真默认从：
+
+> 机器人已经到达桌边操作区域
+
+开始。
+
+当前不要求在 Isaac 中重新完整实现：
+
+- MID360
+- Cartographer
+- Nav2
+- 实验室范围内的全局导航
+
+### `CarNav`
+
+负责真实机器人上的：
+
+- 硬件 bring-up
+- MID360
+- Cartographer
+- Nav2
+- D435
+- xArm
+- 底盘控制
+- 策略部署
+- 真机抓取任务
+
+两个工程后续真正需要对齐的是 sim-to-real 接口，包括：
+
+- Observation
+- Action
+- 坐标系
+- 单位
+- 时序与控制频率
+- 终止条件
+- 机器人几何和安装关系
+
+不要为了让仿真系统在软件组件上与实车完全一致，而主动复制与当前研究问题无关的真实机器人基础设施。
+
+---
+
+## 4. 文档规则
 
 项目自建说明文档默认使用中文。
 
@@ -42,7 +181,7 @@ docs/version_log/
 
 ---
 
-## 2. 先检查现有实现
+## 5. 先检查现有实现
 
 本机严格禁止同时运行多个 Isaac Sim 实例。启动前必须在宿主进程空间确认没有已有实例；停止后必须确认进程完全退出，才可启动下一次。沙箱内的进程检查或停止结果不能作为宿主 GUI 已退出的证据。
 
@@ -59,9 +198,41 @@ COMMAND.md 只记录用户直接操作项目所需的命令，命令入口应位
 `tools/` 和 `tests/` 属于开发、诊断和自动验收，不写入 COMMAND.md。
 人工操作型 entry script 应优先放在 `launch/` 下合适的子目录。
 
+### 新会话主机检查与 Physics Device 选择
+
+本项目使用可移动 Ubuntu，可能运行在笔记本或不同的实验室服务器。**每个新的 Codex 会话，首次启动 Isaac 前**，在实际宿主机上做一次轻量只读检查；同一会话内不必每次重复，换机、重启或资源异常时再检查：
+
+```bash
+nvidia-smi --query-gpu=index,name,memory.total,memory.free,utilization.gpu --format=csv,noheader,nounits
+free -h
+swapon --show
+printf 'CUDA_VISIBLE_DEVICES=%s\n' "${CUDA_VISIBLE_DEVICES:-<not set>}"
+```
+
+- RTX 2060 Laptop 6GB：日常 GUI、Camera、人工遥控和场景开发，推荐显式 `--device cpu`；轻量、无 Camera 的 headless CUDA 诊断可按任务要求显式启用。
+- 实验室 RTX 3070 Ti 8GB：优先使用有足够余量的 CUDA 设备；重负载任务先做小规模资源验证。
+- 实验室 RTX 3090 24GB：优先使用 CUDA，后续训练时尽量让仿真与策略运行在选定的同一设备。
+- 其他/未识别硬件：按实际驱动、可见设备、显存余量和任务需求决定，不根据主机名猜测，也不以 GPU 型号代替实测。
+- 启动参数明确写出 `--device cpu` 或 `--device cuda:N`；核对 `CUDA_VISIBLE_DEVICES` 导致的索引重映射，不要继承另一台机器的 CPU 示例命令。
+- CPU Physics 仍可能使用 GPU 进行 RTX/Camera 渲染。多 GPU 服务器 GUI 启动保留已验证的 `--kit_args="--/renderer/multiGpu/enabled=false"`，该设置不等于禁用 CUDA Physics。
+- CUDA 初始化失败或资源不足时先报告，不得静默回退 CPU 后宣称 CUDA 验收通过；不自动改驱动、系统 Swap 或全局 Device 默认值。
+- 开始任务时简要说明当前 GPU、可用显存、本轮推荐/实际 Device。硬件检查不等于运行性能基准测试。
+
+**宿主机异常保护：** 若最近发生重复黑屏、强制关机、USB 枚举错误或磁盘 I/O 异常，先只读核对系统盘挂载和相关日志，确认外置启动盘不存在可疑断连风险后再启动 Isaac。不得在系统运行时拔插、重置或解绑正在承载 `/`、`/home` 的设备；不得自行通过高负载测试复现故障。
+
+### 最小充分测试（Minimum Sufficient Testing）
+
+根据**实际修改与直接依赖的影响范围**选择测试，不以测试数量衡量质量：
+
+- 文档/注释：相应静态检查；单个函数或诊断脚本：相关定向测试；共享控制/安全执行层：相关单元测试与必要的定向集成测试。
+- 不默认重跑全部单元测试、全部 Mission 或完整 CPU/CUDA 双端回归。关键阶段结束、共享底层影响面较大或正式发布时，才根据风险选择必要的扩展回归。
+- 未受后续修改影响且环境可比的有效 PASS 证据可以复用，并注明来源；旧规则下的 PASS 不能替代新规则本身的验证。
+- 测试前列出最小测试集合及大致次数/时限。失败后先查日志、修复原因，只重测受影响部分；避免因诊断路径、采样或输出格式错误重复启动完整 Isaac/Mission。
+- 超时、系统资源异常或宿主不稳定时停止新增仿真，输出已有证据与 PARTIAL/NOT RUN，不编造 PASS，不为了验收反复高负载运行。
+
 ---
 
-## 3. 不要主动扩大任务范围
+## 6. 不要主动扩大任务范围
 
 优先完成当前任务要求。
 
@@ -81,7 +252,7 @@ COMMAND.md 只记录用户直接操作项目所需的命令，命令入口应位
 
 ---
 
-## 4. 保持已冻结的 Common Action
+## 7. 保持已冻结的 Common Action
 
 未经用户明确批准，不得修改：
 
@@ -105,7 +276,7 @@ Backend 实现不得改变这些公共接口语义。
 
 ---
 
-## 5. 保护 Foundation
+## 8. 保护 Foundation
 
 Base、Arm、Gripper 及已有 Beta 验收已经形成基础基线。
 
@@ -123,7 +294,7 @@ Base、Arm、Gripper 及已有 Beta 验收已经形成基础基线。
 
 ---
 
-## 6. 采用最小工程实现
+## 9. 采用最小工程实现
 
 本课题优先考虑：
 
@@ -148,7 +319,7 @@ Base、Arm、Gripper 及已有 Beta 验收已经形成基础基线。
 
 ---
 
-## 7. 禁止为了 PASS 制造假结果
+## 10. 禁止为了 PASS 制造假结果
 
 除非任务明确要求，否则不要通过以下方式制造成功：
 
@@ -164,7 +335,7 @@ Base、Arm、Gripper 及已有 Beta 验收已经形成基础基线。
 
 ---
 
-## 8. Git 安全
+## 11. Git 安全
 
 开始任务时检查：
 
@@ -194,7 +365,7 @@ git status
 
 ---
 
-## 9. 最终回复
+## 12. 最终回复
 
 Codex 最终回复默认使用中文。
 

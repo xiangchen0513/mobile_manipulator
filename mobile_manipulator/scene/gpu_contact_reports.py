@@ -12,6 +12,7 @@ import omni.physics.tensors as tensors
 from omni.physx.bindings._physx import ContactEventType
 from pxr import PhysicsSchemaTools, UsdUtils
 from mobile_manipulator.scene.collision_geometry import collect_collision_geometry, world_box
+from mobile_manipulator.scene.contact_policy import EntityRoleResolver
 
 # Adapter readback capacity, NOT a PhysX scene/contact-buffer tuning parameter.
 MAX_CONTACT_POINTS = 512
@@ -19,22 +20,25 @@ SUPPORT_ASSOCIATION_TOL_M = .002
 
 
 class GpuContactReports:
-    def __init__(self, stage, robot, support_colliders):
+    def __init__(self, stage, robot, support_colliders, *, roles=None):
         self.robot = robot
         self.support = set(support_colliders)
         self.shapes = [s for s in collect_collision_geometry(stage) if s['enabled']]
         self.by_body = defaultdict(list)
         for shape in self.shapes:
             if shape['body']:
-                self.by_body[shape['body']].append(shape)
+                self.by_body[shape['body_path']].append(shape)
+        roles = roles if roles is not None else EntityRoleResolver()
+        for shapes in self.by_body.values():
+            if not shapes[0]['group']:
+                roles.require_unambiguous_body([s['path'] for s in shapes])
         # GPU filtering supports rigid-body paths for dynamic bodies, whereas
         # collider paths remain valid for the static scene geometry.
-        self.filter_colliders = {('/World/Scene/'+s['body'] if s['body'] else s['path']): s['path']
+        self.filter_colliders = {(s['body_path'] or s['path']): s['path']
                                  for s in self.shapes if not s['group']}
         filters = list(self.filter_colliders)
         sensors = ['/World/Robot/'+name for name in robot.body_names]
-        if 'Target' in self.by_body:
-            sensors.append('/World/Scene/Target')
+        sensors.extend(body for body, shapes in self.by_body.items() if not shapes[0]['group'])
         self.sim_view = tensors.create_simulation_view('torch')
         self.sim_view.set_subspace_roots('/')
         self.view = self.sim_view.create_rigid_contact_view(
@@ -43,7 +47,7 @@ class GpuContactReports:
         self.stage_id = UsdUtils.StageCache.Get().GetId(stage).ToLongInt()
 
     def _collider(self, body, obstacle, point, poses, normal, separation):
-        shapes = self.by_body[body.rsplit('/', 1)[-1]]
+        shapes = self.by_body[body]
         if len(shapes) == 1:
             return shapes[0]['path'], 'single_body_collider'
         # Only classify ground support when a point is uniquely inside a known
@@ -76,8 +80,8 @@ class GpuContactReports:
         identity = {}
         for i, body in enumerate(self.view.sensor_paths):
             for j, obstacle in enumerate(self.view.filter_paths[i]):
-                # Target is also a sensor: avoid duplicate robot-target contacts.
-                if body == '/World/Scene/Target' and obstacle.startswith('/World/Scene/Target'):
+                # 普通动态物品也参与任务事件采样；跳过同一 rigid body 的自身 filter。
+                if body == obstacle:
                     continue
                 obstacle = self.filter_colliders[obstacle]
                 offset, count = int(starts[i, j]), int(counts[i, j])

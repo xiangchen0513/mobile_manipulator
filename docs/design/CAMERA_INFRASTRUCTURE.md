@@ -182,6 +182,8 @@ Empty场景也通过连续RGB-D/K/pose与两种reset检查，证明sensor不依�
 
 GUI 可选 `--camera-preview`。实现复用 Isaac Sim 4.5 的 `omni.kit.viewport.window.ViewportWindow`，只新建额外 Viewport 并将其 `camera_path` 指向 WristCamera；主 Perspective viewport 保留。默认不开启、不创建第二个 viewport。GUI runtime 和教程命令见 [COMMAND.md](../../COMMAND.md)。本机 Kit `omni.kit.viewport.window` 107.0.8 文档提供 `ViewportWindow` 与 `viewport_api` 示例。
 
+开启预览后，GUI 异步等待 UI 更新（最多 10 帧），复用该窗口，通过 `omni.ui.Workspace.get_window()` 和 `WindowHandle.dock_in(..., DockPosition.SAME)` 自动停靠到 Stage 所在标签区域并选中预览。找不到就绪的预览/Stage 窗口或停靠异常时输出警告，保留浮动预览；关闭 GUI 时取消未完成的停靠任务。该布局调整不修改相机采集、渲染配置或控制逻辑。
+
 用户标定来自 `/home/xiangchen/ws_ros2/CarNav/src/mission/config/camera_config.yaml`：
 
 ```text

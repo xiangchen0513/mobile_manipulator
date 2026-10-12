@@ -31,13 +31,17 @@ class GripperTarget:
         if cfg.q_min < limits[0]-1e-6 or cfg.q_max > limits[1]+1e-6:
             raise ValueError('Configured gripper mapping exceeds runtime limits')
         self.opening = cfg.initial_opening
+        self.safety = None
 
-    def set_target(self, opening):
+    def set_target(self, opening, *, source='gripper_command'):
+        if self.safety is not None:
+            self.safety.require(source, kind='gripper', requested=opening)
         self.opening = validate_gripper_target(opening)
 
     @property
     def joint_target(self):
-        return opening_to_joint(self.opening, self.cfg)
+        requested = opening_to_joint(self.opening, self.cfg)
+        return self.safety.gripper_target(requested) if self.safety is not None else requested
 
     def apply(self):
         import torch

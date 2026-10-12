@@ -5,6 +5,7 @@ Accepted means queued, NOT executed/reached; commands can be superseded/reset.
 One newline-delimited JSON request and response per connection.
 """
 from collections import deque
+from copy import deepcopy
 import json
 import socket
 import socketserver
@@ -48,7 +49,7 @@ def parse_command(raw):
         if set(data) != {'type','value'}:
             raise ValueError('gripper_target requires only type and value')
         return dict(type=kind,value=validate_gripper_target(data['value']))
-    if kind in ('arm_home','reset','base_stop'):
+    if kind in ('arm_home','reset','base_stop','safety_status'):
         if set(data) != {'type'}:
             raise ValueError('unexpected fields')
         return {'type':kind}
@@ -103,6 +104,9 @@ class RuntimeCommandServer:
         self.pending = deque()
         self.lock = threading.Lock()
         self.closed = False
+        self.safety_status = dict(state='NORMAL', generation=0, command_epoch=0)
+        self.command_results = deque(maxlen=32)
+        self.next_id = 0
         owner = self
 
         class Handler(socketserver.BaseRequestHandler):
@@ -113,15 +117,7 @@ class RuntimeCommandServer:
                     if command['type']=='arm_target':
                         validate_arm_target(list(command['q']),owner.limits)
                         validate_speed(command['max_speed_rad_s'],owner.velocity_limits)
-                    with owner.lock:
-                        if owner.closed:
-                            raise ValueError('server_closing')
-                        if command['type']=='reset':
-                            owner.pending.clear()
-                        elif len(owner.pending)>=MAX_PENDING:
-                            raise ValueError('queue_full')
-                        owner.pending.append(command)
-                    reply = dict(ok=True,status='accepted',meaning='queued; not a reach result')
+                    reply = owner.enqueue(command)
                 except (ValueError,TypeError,KeyError,OSError) as exc:
                     reply = dict(ok=False,status='rejected',reason=str(exc))
                 try:
@@ -141,6 +137,74 @@ class RuntimeCommandServer:
                                        name='local-runtime-command',daemon=True)
         self.thread.start()
 
+    def enqueue(self, command):
+        """线程仅访问纯数据；主线程执行前仍需再次 gate。"""
+        with self.lock:
+            if self.closed:
+                raise ValueError('server_closing')
+            if command['type'] == 'safety_status':
+                reply = dict(ok=True, status='snapshot', safety=deepcopy(self.safety_status),
+                             command_results=list(self.command_results), results_truncated=False)
+                total = len(reply['command_results'])
+                while len(json.dumps(reply).encode()) >= MAX_MESSAGE_BYTES and reply['command_results']:
+                    reply['command_results'].pop(0)
+                reply['results_truncated'] = len(reply['command_results']) != total
+                return reply
+            motion = command['type'] in ('arm_target', 'arm_home', 'gripper_target')
+            if motion and (self.safety_status['state'] != 'NORMAL'
+                           or any(c['type'] == 'reset' for c in self.pending)):
+                return dict(ok=False, status='rejected', reason='contact_safety_or_reset_pending',
+                            safety=deepcopy(self.safety_status))
+            if command['type'] == 'reset':
+                self._discard_pending('reset_requested', all_commands=True)
+            elif len(self.pending) >= MAX_PENDING:
+                raise ValueError('queue_full')
+            self.next_id += 1
+            row = dict(command, command_id=self.next_id,
+                       safety_generation=self.safety_status['generation'],
+                       safety_epoch=self.safety_status['command_epoch'])
+            self.pending.append(row)
+            return dict(ok=True, status='accepted', execution_status='queued',
+                        meaning='queued; not executed or reached', command_id=self.next_id,
+                        generation=row['safety_generation'])
+
+    def _discard_pending(self, reason, *, all_commands=False):
+        retained = deque()
+        for c in self.pending:
+            if all_commands or c['type'] in ('arm_target', 'arm_home', 'gripper_target'):
+                self.command_results.append(dict(command_id=c['command_id'], status='rejected', reason=reason))
+            else:
+                retained.append(c)
+        self.pending = retained
+
+    def publish_safety(self, snapshot):
+        with self.lock:
+            old = self.safety_status
+            if old['generation'] != snapshot['generation']:
+                self._discard_pending('reset_generation_changed', all_commands=True)
+            elif old['command_epoch'] != snapshot['command_epoch'] or snapshot['state'] != 'NORMAL':
+                self._discard_pending('contact_safety')
+            def contacts(rows, limit):
+                return [dict(category=r['category'], pair=[p[:120] for p in r.get('pair', [])])
+                        for r in rows[:limit]]
+            event = snapshot.get('last_collision_event')
+            self.safety_status = dict(state=snapshot['state'], generation=snapshot['generation'],
+                command_epoch=snapshot['command_epoch'], stop_reason=snapshot.get('stop_reason'),
+                hold_target_updates=snapshot.get('hold_target_updates', 0),
+                active_unsafe_count=len(snapshot.get('active_unsafe_contacts', [])),
+                active_unsafe_contacts=contacts(snapshot.get('active_unsafe_contacts', []), 4),
+                active_contacts_truncated=len(snapshot.get('active_unsafe_contacts', [])) > 4,
+                last_collision_event=(dict(sim_time=event['sim_time'],
+                    command_source=event['command_source'][:80],
+                    contacts=contacts(event['contacts'], 2), contact_count=len(event['contacts'])) if event else None),
+                last_command={k:snapshot['last_command'][k] for k in ('accepted','source','kind','state')}
+                    if snapshot.get('last_command') else None)
+
+    def record_result(self, command, status, reason=None):
+        with self.lock:
+            self.command_results.append(dict(command_id=command['command_id'],
+                status=status, reason=reason, generation=self.safety_status['generation']))
+
     def drain(self):
         with self.lock:
             batch = list(self.pending)
@@ -148,7 +212,8 @@ class RuntimeCommandServer:
         return batch
 
     def clear(self):
-        self.drain()
+        with self.lock:
+            self._discard_pending('runtime_cleared', all_commands=True)
 
     def close(self):
         with self.lock:

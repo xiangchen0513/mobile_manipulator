@@ -1,5 +1,5 @@
 """Deterministic scene presets. SI units; no task or controller parameters."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -38,6 +38,14 @@ class TabletopSceneCfg:
     task_region_y_max: float | None = None
 
     @property
+    def entity_roles(self):
+        """任务语义声明；静态遮挡物仍为 Object，角色与颜色/动力学无关。"""
+        entries = [(self.table_path, 'Fixture'), (self.target_path, 'Object')]
+        if self.occluder is not None:
+            entries.append((self.occluder.path, 'Object'))
+        return tuple(entries)
+
+    @property
     def table_center(self):
         return (self.table_front_edge_x + self.table_depth / 2,
                 self.table_center_y, self.table_height - self.tabletop_thickness / 2)
@@ -49,10 +57,17 @@ class TabletopSceneCfg:
                 self.table_height + self.target_size[2] / 2 + self.target_clearance)
 
 
-SCENE_NAMES = ('empty', 'tabletop40', 'occlusion40', 'tabletop40_wide', 'occlusion40_wide')
+SCENE_NAMES = ('empty', 'tabletop40', 'occlusion40', 'tabletop40_wide', 'occlusion40_wide',
+               'experiment1_table50')
 
 
 def get_scene_cfg(name):
+    if name == 'experiment1_table50':
+        # 独立 immutable preset；50 表示桌板上表面高度，复用 wide 构造逻辑。
+        cfg = replace(get_scene_cfg('occlusion40_wide'), table_height=.50, tabletop_thickness=.02)
+        obstacle = cfg.occluder
+        return replace(cfg, occluder=replace(obstacle, position=(
+            *obstacle.position[:2], cfg.table_height + obstacle.size[2] / 2)))
     if name == 'empty':
         return None
     if name == 'tabletop40':

@@ -53,15 +53,25 @@ class ArmTargetState:
     the standalone tool's measured-start path with a bounded initial offset.
     """
     def __init__(self, home):
+        self.safety = None
         self.reset(home)
 
-    def reset(self, home):
-        self.command = validate_arm_target(list(home))
+    def reset(self, home, *, source='arm_command'):
+        if self.safety is not None:
+            self.safety.require(source, requested=list(home))
+        self.cancel(home)
+
+    def cancel(self, hold):
+        """执行层停止：丢弃整个旧轨迹；只由 Hold/Reset 使用。"""
+        self.command = validate_arm_target(list(hold))
         self.target = self.command
         self.state = 'HOLD'
         self.steps = self.planned_steps = 0
 
-    def move(self, target, dt, speed=DEFAULT_ARM_TARGET_SPEED_RAD_S, mode='linear', start_actual=None):
+    def move(self, target, dt, speed=DEFAULT_ARM_TARGET_SPEED_RAD_S, mode='linear', start_actual=None,
+             *, source='arm_trajectory'):
+        if self.safety is not None:
+            self.safety.require(source, requested=list(target))
         self.target = validate_arm_target(list(target))
         self.speed = validate_speed(speed)
         if mode not in ('linear','step') or not math.isfinite(dt) or dt <= 0:

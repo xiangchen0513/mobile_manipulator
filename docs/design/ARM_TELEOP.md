@@ -30,7 +30,7 @@ RPY 名称对应 arm-base 固定轴：Roll 绕 +X、Pitch 绕 +Y、Yaw 绕 +Z；
 
 普通松开所有 jog 键停止推进，hold 最后一条已接受 q target，重新同步实际 EE，避免每次松键都把跟踪误差重新设为驱动目标；焦点切换、pause、stop 清除 held。外部 arm target/home 和 mission 的 MOVING 状态接管时清除 held，持续同步实际 EE；其完成后重新按键才进入 jog。scene reset 清除 error。
 
-S 采用 PRESS-edge：清六个 Arm 方向 held，同步当前 actual EE position/orientation，切换 XYZ/RPY；不改变 actual q 或 accepted q command，不清安全 latch，也不影响 Base/Gripper/Camera/scene。重新按方向键才能继续。Num5 高优先级：清 held、取消 position/orientation intent、清 teleop error latch、读取实际 q 并建立新 hold target，重新同步当前 EE。Num5 按住时不接受方向 PRESS；不切换 XYZ/RPY。不 reset base、target、table、occluder、camera、elapsed state、gripper 或 scene，不回 home。R 保留 whole scene reset。
+S 采用 PRESS-edge：清六个 Arm 方向 held，同步当前 actual EE position/orientation，切换 XYZ/RPY；不改变 actual q 或 accepted q command，不清安全 latch，也不影响 Base/Gripper/Camera/scene。重新按方向键才能继续。Num5 高优先级：清 held 和 Cartesian intent，向共享 ContactSafety 请求恢复。CONTACT_HOLD/RECOVERY_PENDING 下保持首次停止时固定 target，不重采样 actual q，也不清真实 contact；持续接触时不放行普通运动。全部危险接触连续消失 0.5 s（无丢采样）后，再次 Num5 人工确认才解锁。NORMAL 下取消插值、保持 accepted q；连续 Num5 不改写 target。不切换模式，不重置 Base/Scene/Camera/Target；R 才是 whole-scene Reset。Safety-1 不提供接触中的受检退离。
 
 Num0/Num. 采用 PRESS-edge only，忽略 OS KEY_REPEAT，也忽略未 RELEASE 的重复 PRESS。handler 只写一个待处理 Gripper target，GUI 主线程与已有 runtime command 共用 GripperTarget.set_target/apply 路径；不通过 subprocess/shell 调用 CLI。不清除 Base/Arm held，不 reset pose target，不切模式。Frozen Gripper Common Action 仍为 g_cmd∈[0,1]，0 closed、1 open；Gripper driver 与 PhysX mimic 后端不变。
 
@@ -38,7 +38,7 @@ Num0/Num. 采用 PRESS-edge only，忽略 OS KEY_REPEAT，也忽略未 RELEASE �
 
 非有限/限位/异常输出，或位置 tracking error 超过 1 cm、orientation tracking error 超过 0.05 rad 时打印 ARM TELEOP IK REJECT，hold actual q，清 held 并同步 actual EE；需 Num5 恢复。单步相对 actual q 和上一步 command 的最大变化不得超过 0.04 rad（异常检测阈值，非 RL action limit）。
 
-复用 ContactObservation active pairs，arm_table、gripper_table（含 slab/leg）、arm_occluder、gripper_occluder 在 jog 中触发 ARM TELEOP COLLISION STOP：contact 后、下一 physics step 前写 actual q hold，清 held 与目标累计，设 collision latch。合法 finger-target 不触发。Num5 不清 ContactObservation 的 active contact；如果下一 jog 仍存在 unsafe contact，再次停止。不实现自动 retreat、projection、sliding 或 predictive collision avoidance。
+Contact stop 已迁移到 GUI 共享执行层，独立于 Teleop.active，覆盖 Keyboard、Runtime、Home/Observation 和 Mission。Safety-2A 依据实体角色判定：Arm/Gripper 对 Fixture（含桌板/桌腿）、未知外部实体及非支撑 Ground 的危险接触取消 Arm trajectory，清 held，并仅建立一次 actual-q Hold，同时冻结 Gripper driver；重复 stop/Num5 不改写该 target。Robot-Object 接触保留物理作用而不触发共享停止，Target 与蓝色 Occluder 均声明为 Object。CPU/CUDA 使用相同共享状态，详细解锁、队列隔离和任务失败语义见 [COLLISION_WORKSPACE.md](COLLISION_WORKSPACE.md)。
 
 ## 边界与证据
 
@@ -46,13 +46,13 @@ GENERAL ARM SELF-COLLISION 继续 DEFERRED，不改 physics、模型或 actuator
 
 GUI 每次运行写 generated/evidence/arm_orientation_teleop/<run_id>/summary.json：两模式 mapping、独立速度、初始实际 q/FK pose、键盘事件、jog 实际位移/base-frame rotation vector 和 stop/recover/gripper 事件。该文件不自动宣称 PASS；实体键盘 ON/OFF、低速实接触、Arm-only 恢复以及 Mission 01/02 必须另外完成验收。历史 C3.8 evidence 保留在 arm_cartesian_teleop 目录。
 
-## C3.8 稳定性修正
+## C3.8 稳定性修正（历史行为，当前恢复语义以 Safety-1 为准）
 
 首次人工测试出现末端晃动与提前 tracking reject，未通过验收，失败日志保留。空旷伸展构型的 fixed-q hold 峰峰值小于 0.001 mm，说明该测试中的固定目标本身稳定；原 jog 将已稳定的 command pose 重置为实际 pose，引入约 5.35 mm 的启动突变。修正后保留进入 jog 时的 command/actual 静态偏差、从 accepted q command 推进 DLS、按现有开发速度约束相邻命令，普通松键保持最后 accepted q。相同构型 Num3 连续一秒实际下降 29.82 mm，释放后末端峰峰值约 0.376 mm。错误/碰撞/Num5 仍使用实际 q hold，不改变其语义。
 
 Num5 是恢复输入并 hold，不能自动解除几何接触或抬离桌面；contact 仍 active 时新 jog 会再次 stop。重复 Num5 不是脱离接触策略。第一版不推断 retreat 方向，也不自动执行 home/lift。
 
-## 最终验收
+## C3.8 历史验收
 
 C3.8 PASS。证据目录：`generated/evidence/arm_cartesian_teleop/20261001_095233_817088/`，`acceptance.json` 汇总自动诊断、实体键盘与低速桌面接触反馈、Mission 01/02 回归及失败历史，`runtime.log` 保存 GUI 事件。六轴方向和斜向每次连续一秒，单轴实际位移约 30 mm，斜向 X/Y 各约 21.3 mm；最大 orientation tracking error 约 0.121°。不可达 +Z 请求触发 IK reject 后实际 q hold，Num5 恢复；非有限、形状和 joint-limit 输出另做故障注入验证。
 

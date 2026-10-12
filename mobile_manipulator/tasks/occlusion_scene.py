@@ -41,10 +41,12 @@ def _pose(position, quat):
 
 
 def _advance(demo, app, n):
+    from mobile_manipulator.tasks.safety import task_step
+    ticket = demo.safety_ticket()
     for _ in range(n):
         if not app.is_running() or not demo.sim.is_playing():
             raise RuntimeError('C3 simulator stopped during capture')
-        demo.step()
+        task_step(demo, ticket)
 
 
 def _observe(demo, app):
@@ -52,7 +54,7 @@ def _observe(demo, app):
     q = demo.arm_home[0].cpu().numpy().copy()
     q[4] = np.deg2rad(joint5)
     q = validate_arm_target(q.tolist(), demo.runtime_server.limits)
-    demo.arm_command.move(q, demo.sim.cfg.dt, ARM_CONTROL_CFG.development_motion_speed_rad_s)
+    demo.arm_command.move(q, demo.sim.cfg.dt, ARM_CONTROL_CFG.development_motion_speed_rad_s, source='mission03_observation')
     deadline = time.monotonic() + 120.
     while demo.arm_command.state != 'HOLD':
         _advance(demo, app, 1)
@@ -210,6 +212,7 @@ def _capture(demo, app, out, label):
 
 
 def run(demo, app, root: Path, *, check=False):
+    from mobile_manipulator.control.contact_safety import SafetyStopError
     from pxr import Usd, UsdGeom, UsdPhysics, UsdLux
     import carb.settings
     cfg = demo.scene.cfg
@@ -272,6 +275,8 @@ def run(demo, app, root: Path, *, check=False):
                 report['resets'].append(dict(pass_test=True, restored_target_initial_position=reset_target.tolist(),
                                              static_occluder_unchanged=True, same_camera_sensor=True))
         report['pass_test'] = True
+    except SafetyStopError as exc:
+        report.update(pass_test=False, failure_reason=exc.failure_reason, error=str(exc))
     finally:
         (out / 'report.json').write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
         print(f'C3_OCCLUSION_RESULT {report["pass_test"]} {out}', flush=True)

@@ -26,8 +26,18 @@ python launch/mobile_manipulator_gui.py --device cpu --scene tabletop40_wide --b
 
 ### 高40长160的带遮挡物桌面场景：
 ```bash
-python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --device cpu
+python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cuda:0 --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cuda:0 --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
 ```
+
+### 第一版论文实验场景（桌板上表面 50 cm）
+
+```bash
+python launch/mobile_manipulator_gui.py --device cuda:0 --scene experiment1_table50 --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+```
+
+桌板厚 2 cm，复用宽桌及红蓝物体的 XY 布局。此入口只加载场景，不自动执行观察或抓取；50 cm 高度下的姿态可行性尚待预实验。设备选择仍按实际硬件；笔记本可显式使用 `--device cpu`。
 
 ## Terminal 2：人工发送控制指令
 

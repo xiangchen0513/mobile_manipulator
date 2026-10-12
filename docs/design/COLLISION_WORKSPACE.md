@@ -1,5 +1,67 @@
 # Collision 与桌边工作空间基线（C3.5 / C3.6 / C3.7 / C3.10.1）
 
+## Safety-2A：实体角色与 Contact Policy（当前实现）
+
+`scene/contact_policy.py` 集中定义 `EntityRoleResolver` 与 `ContactPolicy`，是 Shared Safety、Base 接触约束和独立 Teleop fallback 的判定来源。角色来自场景配置 `TabletopSceneCfg.entity_roles` 和显式实体 prim root 声明，不根据名称颜色、Static/Dynamic 或坐标推断。后续货架、固定隔板应显式声明 Fixture；普通物品声明 Object。未注册路径为 Unknown；路径匹配使用 prim 层级边界，不能把 `TargetCopy` 当作 `Target`。
+
+数据路径：PhysX report → ContactObservation（collider path、category、contact points）→ ColliderIdentity（entity root、role、robot group）→ ContactPolicy（shared_stop、base_filter、reason、task_event）→ Shared Safety / Task Event。GUI 将同一个 policy 实例传给观察器和 ContactSafety。
+
+| 接触关系 | Runtime Safety |
+| --- | --- |
+| Arm / Gripper ↔ Fixture | STOP + CONTACT_HOLD；保留已有 Base 接触响应 |
+| Base ↔ Fixture | 原 Base 法向过滤、首次停止和退离 |
+| Robot ↔ Object | 保留真实碰撞；不触发 Shared Safety 或 Base 接触锁存 |
+| Object ↔ Object / Fixture | 不触发机器人安全停止，保留任务接触事件 |
+| 明确 wheel collider ↔ Ground | 正常支撑 |
+| 非支撑 Robot ↔ Ground / Robot ↔ Unknown | Arm/Gripper 共享停止；保留 Base 接触过滤 |
+| Robot ↔ Robot | 通用自碰撞仍 Deferred |
+
+四种 preset `tabletop40`、`occlusion40`、`tabletop40_wide`、`occlusion40_wide` 共用配置声明：Table 子树（含桌腿）为 Fixture，Target 为 Object，有 Occluder 时也为 Object。蓝块仍为 static collider，不能因为 Safety 允许接触就穿透它。Robot 和 Ground 使用独立默认 root 声明。empty 不预注册不存在的场景物品。
+
+旧 `arm_occluder`、`ROBOT_TARGET_OTHER`、`TASK_FINGER_TARGET` 等 category 继续描述实际接触，不再直接决定危险与合法任务行为。`active_contact_details` / `recent_events` 保留全部实际信息及 policy 结果；`active_details` 只供 Base 使用需要约束的接触，因此 Robot-Object 不进入 Base latch。Base 的法向投影、参数、接触前减速及 Foundation 物理未改。
+
+角色策略的 `manipulator_contact_starts` 只计危险 Arm/Gripper starts，用于捕获同一步 FOUND/LOST 和有界 history 耗尽；每个 pair 独立判定，允许 Object 不能遮蔽同时发生的 Fixture 接触。缺失 collider identity 的 Shared Safety 输入保守停止。`policy_contact_starts` 与 `task_event` 为后续 Task Evaluation 留边界；接触被允许不代表抓取成功，不实现扰动阈值或 reward。
+
+CUDA adapter 沿用 PhysX tensor 接触采样，使用完整 rigid-body path 解析身份，并为普通动态场景物品提供 sensor；固定合并体和 wheel support 的既有解析策略保留。外部 rigid body 的 collider 必须属于同一实体角色，否则在创建 tensor view 前保守拒绝，不挑一个 Object 代表混合身份。Robot/Ground 子树不能改声明为其他角色。多 collider body 的代表路径不能提供逐形状的精细身份，通用自碰撞不在本轮验证范围内。
+
+### Safety-2A 定向验收
+
+证据：`generated/evidence/safety_2a_collision_roles/20261012_152107_645453/`。18 项角色/接触策略定向测试与选取的 14 项 Safety-1 兼容测试通过，共 32 个不同用例、34 次测试执行。首次两个测试构造错误及仅重测这两项的记录保留；没有重跑全部旧测试。收尾新增声明与 tensor 身份入口校验，用新的定向测试验证（含实际 constructor 的 fake-view 测试）；复用此前相同单实体物理路径的 PASS，不追加仿真。
+
+CUDA `cuda:1` 与 CPU 在 occlusion40 各执行一次：真实静态蓝块接触保持 NORMAL / 无 Base latch，真实桌面接触进入 CONTACT_HOLD / 取消轨迹 / 固定 Hold / Runtime 拒绝 / 任务失败传播；混合 Object+Fixture 和未知实体使用明确标记的事件注入验证，两端判定一致。另在 CUDA tabletop40 执行一次真实抓取/抬升/保持，成功且共享状态 NORMAL。三次诊断段分别约 85.6、39.9、40.6 s（不含 App 启动与退出），每个进程外层上限 180 s，均正常退出；宿主退出与 kernel 检查证据保留。
+
+实体 GUI 键盘、Camera Mission02/03、Base chassis 与 Object 的真实接触、未来货架物理场景和混合角色 rigid body 的实际 CUDA 场景为 NOT RUN。通用自碰撞、受检人工退离和 Hold 漂移根因不在本轮解决。原 Safety-1 `check_safety_1.py` 的 Occluder-STOP 用例保留为旧规则诊断，不能作为当前角色策略验收；其历史 evidence 不覆盖。
+
+## Safety-1：共享 Arm / Gripper 执行机制（Safety-2A 沿用）
+
+`control/contact_safety.py::ContactSafety` 是 GUI 主线程的共享安全状态。`ArmTargetState.reset/move` 与 `GripperTarget.set_target` 接受普通命令前检查它；GUI 最终 Arm position target 和 Gripper driver target 再经过同一状态。初始化和 whole-scene Reset 是显式状态恢复入口，不属于正常运动命令。Teleop 的 `active` 和局部 IK latch 不再决定全局危险接触保护是否生效。
+
+每个 PhysX step、robot update、ContactObservation 更新后执行共享 safety update。角色策略判定的 Arm/Gripper 危险接触，即使没有 Cartesian jog 或处于 Runtime/Mission MOVING，也取消整个旧 Arm trajectory，并仅在首次停止时采样一次 actual q 和 gripper driver q，写入固定 Hold target。期望关节速度 target 写零，不把实际 qd 直接清零或 teleport。持续接触、重复 stop 与连续 Num5 不重新采样 Hold。一次停止冻结 Arm 和 Gripper；任务立即以 `COLLISION_FAILURE` 退出，不继续 grasp/lift，不将停止当作到达或普通 timeout。Base 继续使用原独立 normal filter/retreat，参数未改。
+
+状态：`NORMAL → CONTACT_HOLD → RECOVERY_PENDING`。Num5 在危险接触仍存在时只申请恢复；不解除共享 latch，也不执行退离。在所有危险接触连续消失至少 0.5 s、每次采样间隔不超过 0.05 s 后，必须再次显式按 Num5 才解锁；没有自动恢复。瞬时 LOST、丢采样和一个 pair 的消失不能解锁。NORMAL 下 Num5 取消正在插值的目标并保持最后 accepted q，重复操作不会将物理漂移重新定义成新 target。Whole-scene Reset 清 contact cache、安全状态、旧输入、Runtime queue，并增加 reset generation。Safety-1 不保证接触未报告时物理上完全分离；有疑问时使用 whole-scene Reset，受检接触退离留给 Safety-2。
+
+CPU callback 与 GPU tensor adapter 均进入 ContactObservation 的相同 snapshot。观察器保留全部 active pair details 和 128 条有序 recent reports；角色策略危险 starts counter 避免同一步 FOUND/LOST 或 history 耗尽时漏停。旧 named contact flags 保留观察语义，`unsafe_collision_any` 使用 policy 结果。
+
+Safety-2A 下所有 Robot-Object 接触不因接触本身共享停止；finger 与目标的类别仅供任务判断。未知外部 Arm/Gripper 接触和非 support ground contact 保守停止。未开启 general self-collision；`SELF_CONTACT_DEFERRED` 不能被解释为经过安全验证。
+
+Runtime 保留原 Common Actions 和命令字段；回复的 accepted 仍只表示 queued，增加 command_id/execution_status/generation。锁存时 Arm/Home/Gripper 请求直接 rejected；进入停止或 Reset 时旧 queue 作废，主线程再次校验 generation/epoch，避免已 drain 的旧命令重新作用。`{"type":"safety_status"}` 返回纯数据 safety snapshot 和有界 command results；取消、拒绝与 command_complete 不代表 actual target reached。
+
+保护入口：Keyboard XYZ/RPY、Runtime Arm/Home/Observation、Camera observation、Mission01/02/03 的实际 Arm movement、GroundTruthGrasp、Gripper manual/runtime/mission。任务使用 `tasks/safety.py::task_step` 在执行前后检查，防止 HOLD 被当作正常完成。未来 Policy 必须使用已有受保护 target 接口与共享 GUI 执行 gate；直接调用裸 Articulation 写入不构成已支持的安全入口。
+
+可用 `python launch/control/send_runtime_command.py safety-status` 读取安全状态和最近执行结果。NORMAL 下 Num5 和 whole-scene Reset 使旧 operation ticket 失效，任务输出 `OPERATION_CANCELLED`；真实危险接触输出 `COLLISION_FAILURE`，两者不会混为同一碰撞事件。
+
+低开销 Hold trace 仅在 Safety-1 诊断启用：sim time、actual q、accepted q_cmd、PhysX actuator target、qd、EE pose、active contacts、safety state、Hold 更新次数。目标固定与物理漂移分别报告；物理漂移根因未经诊断不得归因重力。验收证据位于 `generated/evidence/safety_1_unified_stop/<run_id>/`，本节描述实现，不替代实际 regression result。
+
+尚未实现：受检人工退离、多接触点 FK/Jacobian、自动脱困、完整运动前碰撞规划、RL termination。反馈式 stop 无法撤销首次接触已经发生的 physics step。Safety-2 才处理退离、Num5 体验、Hold 遗留物理问题，以及默认关闭 Base pre-contact slowdown；本轮没有修改该默认。
+
+### Safety-1 历史自动回归记录（保留当时规则）
+
+证据目录：`generated/evidence/safety_1_unified_stop/20261012_123054_873213/`。23 项无仿真单元测试通过；CPU/CUDA headless 真实 Table/Occluder 接触、固定 Hold、Runtime 拒绝和共享任务 collision failure 通过。CPU 定向补测绝对 q、Gripper、外部 CLI 拒绝及既有 Base 退离后显式确认解锁通过。Mission01/02 各执行一次通过；Mission03 诊断路径修正后通过（首次失败保留）。CPU/CUDA 有效接触结果复用本目录 `*_before_final_checks.json`，额外 CPU 诊断采样失败另行保留；没有把失败日志改写为成功。
+
+每个 CPU/CUDA Hold trace 有 121 个采样，accepted q_cmd 与 actuator target 变化均为零、Hold 更新一次。actual q 与 target 最大误差约 0.00542 rad，约 1.04 s 窗口的 arm-base FK 末端 Z 变化分别为 −3.369/−3.360 mm；最后 30 个采样 Z 峰峰值约 0.00889/0.00427 mm。目标恒定不能证明物理漂移已消除，根因仍 UNVERIFIED。未修改重力、质量、刚度或 solver。
+
+本轮实际机器为双 RTX3090、约 32GB RAM，CPU 用于 Camera Mission；CUDA 测试无 Camera、无 GUI。实体 GUI 键盘和 RTX2060 Laptop CUDA GUI+Camera 为 NOT RUN；程序调用键盘 handler 的通过不冒充人工键盘验收。最终结果与每次运行耗时以该目录 `summary.json`、`test_execution_summary.json` 为准。
+
 ## 范围与结论
 
 当前 C3.7 safety profiles、wide preset 与独立碰撞信号见本文 C3.7 节。以下 C3.5/C3.6 数值与 evidence 保留当时语义。

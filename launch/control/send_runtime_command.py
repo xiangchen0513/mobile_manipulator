@@ -13,7 +13,7 @@ from mobile_manipulator.config.runtime_cfg import RUNTIME_CFG
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=('reset','base','stop'))
+    parser.add_argument('command',choices=('reset','base','stop','safety-status'))
     parser.add_argument('--vx',type=float,default=0.,help='body forward m/s')
     parser.add_argument('--vy',type=float,default=0.,help='body left m/s')
     parser.add_argument('--wz',type=float,default=0.,help='body CCW rad/s')
@@ -22,6 +22,8 @@ def main():
     args = parser.parse_args()
     try:
         command = {'type':args.command if args.command=='reset' else 'base_stop'}
+        if args.command=='safety-status':
+            command = {'type':'safety_status'}
         if args.command=='base':
             command=dict(type='base_velocity',command=[args.vx,args.vy,args.wz],duration_s=args.duration)
         reply = send_command(command)

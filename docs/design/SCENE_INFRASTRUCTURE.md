@@ -62,6 +62,27 @@ python launch/mobile_manipulator_gui.py --scene tabletop40
 
 稳定 prim：`/World/Scene/Table`、`/World/Scene/Table/Top`、`/World/Scene/Table/Leg_0_0` 等四腿、`/World/Scene/Target`。原 ground/robot 仍为 `/World/Ground`、`/World/Robot`。
 
+Safety-2A 新增 `TabletopSceneCfg.entity_roles` 语义声明，四个桌面 preset 共用：桌体/桌腿 Fixture，目标与可选遮挡块 Object；Robot 与 Ground 由角色解析器单独声明。静态蓝块仍是 Object，不改变其 collision 或动力学属性。未来货架/固定隔板需显式声明 Fixture，普通物品声明 Object，未注册实体不能作为安全 Object 放行。实际接触 category、Safety Decision 与 Task Evaluation 的边界见 [COLLISION_WORKSPACE.md](COLLISION_WORKSPACE.md)。
+
+## experiment1_table50：第一版论文桌面场景
+
+`experiment1_table50` 通过 frozen dataclass 的 `replace` 独立派生自 `occlusion40_wide`，复用原 `TabletopScene` builder 和 GUI 的 `--scene` 选择入口。旧 preset 的参数、名称及入口保持原样。
+
+| 几何 | 新场景 |
+| --- | --- |
+| 桌板上/下表面 Z | 0.50 / 0.48 m |
+| 桌板中心 Z / 厚度 | 0.49 / 0.02 m |
+| 桌板尺寸（x × y × z） | 0.60 × 1.60 × 0.02 m |
+| 四根桌腿尺寸 | 0.04 × 0.04 × 0.48 m；底部 Z=0，顶部 Z=0.48 m，与桌板下表面相接 |
+| 红块初始中心 | (1.00, 0, 0.527) m；保持原 2 mm 初始化净空，通过正常重力和接触落桌 |
+| 蓝块中心 / 底面 Z | (0.95, 0.04, 0.56) m / 0.50 m |
+
+红块中心按 `table_height + target_size[2]/2 + target_clearance` 派生；蓝块中心按 `table_height + occluder.size[2]/2` 派生。几何为中心原点 Cuboid；可视与碰撞共用同一几何。其余物体尺寸、XY、颜色、质量、材质、角色、桌腿横截面及平面布局沿用旧场景。机器人、相机与控制参数不变。
+
+现有抓取高度与抬升条件使用 `demo.scene.cfg.table_height`，红块高度也已参数化；蓝块旧 preset 的绝对 Z 保持兼容，仅新场景按桌高派生。旧 Mission/诊断仍限制到原验收场景，不将其 40 cm PASS 当作新高度的可行性证明。
+
+后续论文命名中 `experiment1_table50` 的 50 表示桌板**上表面**离地厘米数；`experiment2_shelf` 仅为未来货架场景命名，本轮未注册或创建。新场景只验收几何、注册与基本加载，观察/抓取构型可行性留给下一阶段预实验。用户命令见 [COMMAND.md](../../COMMAND.md)。
+
 ## Reset 与验证
 
 选择 target reset 方案 A：Keyboard R / socket reset 继续共用 `Demo.reset()`，同时把 target 恢复 configured pose、identity orientation、零初始速度；随后正常重力 settling。静态桌不移动。这里只扩展 robot demo 的 scene-state restore，不定义完整 Task reset。

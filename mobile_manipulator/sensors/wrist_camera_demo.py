@@ -130,17 +130,19 @@ def capture_camera_frame(demo, app, out, label):
 
 
 def move_camera_arm(demo, app, target, label):
+    from mobile_manipulator.tasks.safety import task_step
+    ticket = demo.safety_ticket()
     validated = validate_arm_target(list(target), demo.runtime_server.limits)
-    demo.arm_command.move(validated, demo.sim.cfg.dt, ARM_CONTROL_CFG.development_motion_speed_rad_s)
+    demo.arm_command.move(validated, demo.sim.cfg.dt, ARM_CONTROL_CFG.development_motion_speed_rad_s, source='camera_'+label)
     deadline = time.monotonic() + 120.
     while app.is_running() and demo.sim.is_playing() and demo.arm_command.state != 'HOLD':
-        demo.step()
+        task_step(demo, ticket)
         if time.monotonic() > deadline:
             raise TimeoutError(f'{label} arm trajectory 未完成')
     if demo.arm_command.state != 'HOLD':
         raise RuntimeError(f'{label} arm motion 被中断')
     for _ in range(120):
-        demo.step()
+        task_step(demo, ticket)
 
 
 def run_wrist_camera_visual_mission(demo, app, root: Path, observation_pose=None):

@@ -18,6 +18,7 @@ from scipy.spatial.transform import Rotation
 from mobile_manipulator.control.arm_target import (
     DEFAULT_ARM_TARGET_SPEED_RAD_S, validate_arm_target,
 )
+from mobile_manipulator.tasks.safety import task_step
 from mobile_manipulator.config.arm_control_cfg import ARM_CONTROL_CFG
 from mobile_manipulator.config.gripper_control_cfg import GRIPPER_CONTROL_CFG
 from mobile_manipulator.config.simulation_cfg import SIMULATION_CFG
@@ -109,7 +110,7 @@ def _settle_target(demo, app):
     for step in range(SETTLE_TIMEOUT_STEPS):
         if not app.is_running() or not demo.sim.is_playing():
             raise RuntimeError('PHYSICS_ERROR: simulator stopped while target settled')
-        demo.step()
+        task_step(demo)
         state = _object_state(demo.scene.target)
         if not np.isfinite(state).all(): raise RuntimeError('PHYSICS_ERROR: non-finite target state')
         recent.append(state[:3])
@@ -147,7 +148,7 @@ def stage_base_at_table(demo, app, *, cruise_speed_m_s=.08):
             # 只在开始时设置方向；焦点/stop 清除后不自动重新启动。
             if cruise_steps + approach_steps == 0:
                 demo.keyboard.direction = (1, 0, 0)
-            demo.step()
+            task_step(demo)
             cruise_steps += int(speed > .08)
             approach_steps += int(speed == .08)
             if demo.last_safety.get('triggered'):
@@ -258,15 +259,15 @@ def _finger_mesh_world_bounds(demo, name):
 
 def _execute_arm_target(demo, app, q, speed, on_step=None):
     q = validate_arm_target(list(q), demo.runtime_server.limits)
-    demo.arm_command.move(q, DT, speed=speed, mode='linear')
+    demo.arm_command.move(q, DT, speed=speed, mode='linear', source='mission_grasp')
     ticks = 0
     while demo.arm_command.state != 'HOLD':
         if not app.is_running() or not demo.sim.is_playing(): raise RuntimeError('ARM_TIMEOUT: simulator stopped during arm trajectory')
-        demo.step(); ticks += 1
+        task_step(demo); ticks += 1
         if on_step is not None: on_step()
         if ticks > 2400: raise RuntimeError('ARM_TIMEOUT: trajectory exceeded 20 simulation seconds')
     for _ in range(60):
-        demo.step()
+        task_step(demo)
         if on_step is not None: on_step()
     actual = demo.robot.data.joint_pos[0, demo.ids].detach().cpu().numpy()
     error = float(np.max(np.abs(actual - np.asarray(q))))
@@ -282,12 +283,12 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
     try:
         if trial_index > 1:
             before = demo.reset_count; demo.reset()
-            for _ in range(300): demo.step()
+            for _ in range(300): task_step(demo)
             if demo.reset_count != before + 1: raise RuntimeError('PHYSICS_ERROR: reset count did not advance')
         # Let the GUI's standard support audit finish, then settle the dynamic target.
         while demo.settle_steps:
             if not app.is_running(): raise RuntimeError('PHYSICS_ERROR: simulator stopped during startup')
-            demo.step()
+            task_step(demo)
         initial_object, settle_steps = _settle_target(demo, app)
         cube_initial_position = initial_object[:3].copy()
         cube_z_history = [float(cube_initial_position[2])]
@@ -315,10 +316,10 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
         row['grasp_world_position'] = plan['grasp_world_position']
 
         # Ground-truth cube pose is read only after dynamic settling above.
-        demo.gripper.set_target(1.)
+        demo.gripper.set_target(1., source='mission_grasp_open')
         open_steps = 0
         while open_steps < 360 and abs(float(demo.robot.data.joint_pos[0, demo.gripper.joint_ids[0]]) - demo.gripper.joint_target) > .015:
-            demo.step(); record_cube_z(); open_steps += 1
+            task_step(demo); record_cube_z(); open_steps += 1
         row['stages'].append(dict(name='open_gripper', target_g=1., steps=open_steps))
         move = _execute_arm_target(demo, app, plan['solved']['pregrasp']['q'], DEFAULT_ARM_TARGET_SPEED_RAD_S, record_cube_z)
         row['stages'].append(dict(name='move_pregrasp', **move))
@@ -376,11 +377,11 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
         subscription = demo.collision_observer.subscribe(contact_callback)
         print('[GRASP] close: ' + ('waiting for 0.5 s continuous bilateral contact' if stable_contact_close
                                   else 'waiting for closed joint target or timeout'), flush=True)
-        demo.gripper.set_target(0.)
+        demo.gripper.set_target(0., source='mission_grasp_close')
         close_steps = 0
         stable_contact_steps = 0
         while close_steps < 480:
-            demo.step(); record_cube_z(); close_steps += 1
+            task_step(demo); record_cube_z(); close_steps += 1
             driver = float(demo.robot.data.joint_pos[0, demo.gripper.joint_ids[0]])
             bilateral = all(any(token in path for pair in contacts_active for path in pair)
                             for token in finger_tokens)
@@ -390,7 +391,7 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
             elif abs(driver - demo.gripper.joint_target) < .01 and close_steps >= 60:
                 break
         extra_hold_steps = 0 if stable_contact_close else HOLD_STEPS
-        for _ in range(extra_hold_steps): demo.step(); record_cube_z()
+        for _ in range(extra_hold_steps): task_step(demo); record_cube_z()
         close_stage = dict(name='close_and_hold', target_g=0., steps=close_steps+extra_hold_steps)
         if stable_contact_close:
             close_stage.update(completion='continuous_bilateral_contact',
@@ -428,7 +429,7 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
         print('[GRASP] lift complete; hold/verify 0.5 simulation s', flush=True)
         z_samples, rel_samples = [], []
         for _ in range(HOLD_STEPS):
-            demo.step(); record_cube_z()
+            task_step(demo); record_cube_z()
             state = _object_state(demo.scene.target)
             tool = _body_state(demo, 'xarm_xarm_gripper_base_link')
             Rtool = Rotation.from_quat([tool[4],tool[5],tool[6],tool[3]])
@@ -460,7 +461,7 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
         row['status'] = 'PASS'
     except Exception as exc:
         message = str(exc)
-        categories = ('TARGET_NOT_SETTLED','BASE_UNREACHABLE','SAFETY_BOUND_BLOCKED','IK_PREGRASP_FAIL',
+        categories = ('COLLISION_FAILURE','OPERATION_CANCELLED','TARGET_NOT_SETTLED','BASE_UNREACHABLE','SAFETY_BOUND_BLOCKED','IK_PREGRASP_FAIL',
                       'IK_GRASP_FAIL','IK_LIFT_FAIL','IK_UNSAFE_CONFIGURATION','ARM_TIMEOUT',
                       'GRASP_GEOMETRY_ERROR','OBJECT_NOT_PINCHED','OBJECT_SLIP','OBJECT_NOT_LIFTED','PHYSICS_ERROR')
         row['failure_reason'] = next((c for c in categories if message.startswith(c)), 'GRASP_GEOMETRY_ERROR')
@@ -495,11 +496,15 @@ def run(demo, app, root, *, trials=1, grasp_orientation_world_wxyz=None,
     urdf = KINEMATICS_URDF
     chain = UrdfArmChain(urdf)
     print(f'[GRASP] IK=IsaacLab DifferentialIKController/DLS; chain={chain.arm_joint_names}; output={out}', flush=True)
-    rows = [execute_trial(demo, app, root, i+1, chain,
-                          (torch, DifferentialIKController, DifferentialIKControllerCfg), out_dir=out,
-                          grasp_orientation_world_wxyz=grasp_orientation_world_wxyz,
-                          stable_contact_close=stable_contact_close, lift_speed_rad_s=lift_speed_rad_s)
-            for i in range(trials)]
+    rows = []
+    for i in range(trials):
+        row = execute_trial(demo, app, root, i+1, chain,
+            (torch, DifferentialIKController, DifferentialIKControllerCfg), out_dir=out,
+            grasp_orientation_world_wxyz=grasp_orientation_world_wxyz,
+            stable_contact_close=stable_contact_close, lift_speed_rad_s=lift_speed_rad_s)
+        rows.append(row)
+        if row.get('failure_reason') in ('COLLISION_FAILURE', 'OPERATION_CANCELLED'):
+            break  # 不启动后续 trial，也不自动 reset 绕过 stop。
     report = dict(pass_test=all(row['pass_test'] for row in rows) and len(rows) == 3 if trials == 3 else rows[0]['pass_test'],
                    mission_pass=rows[0]['pass_test'], trials=rows,
                    contract=dict(gripper_closed=0., gripper_open=1., action='normalized position g in [0,1]'),

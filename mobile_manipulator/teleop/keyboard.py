@@ -6,7 +6,6 @@ Shift comes from KeyboardEvent.modifiers, not uppercase text/CHAR events.
 """
 import math
 import carb.input
-import omni.appwindow
 from mobile_manipulator.config import BASE_COMMAND_LIMITS, BaseCommandLimits
 from mobile_manipulator.teleop.module_log import module_log
 
@@ -62,7 +61,7 @@ def _key_name(key_input):
 
 
 class DemoKeyboard:
-    def __init__(self, linear_min=.02, yaw_min=.05, *, limits: BaseCommandLimits = BASE_COMMAND_LIMITS, debug_input=False,on_clear=None, arm_teleop=None):
+    def __init__(self, linear_min=.02, yaw_min=.05, *, limits: BaseCommandLimits = BASE_COMMAND_LIMITS, debug_input=False,on_clear=None, arm_teleop=None, headless=False):
         self.arm_teleop = arm_teleop
         self.on_clear = on_clear
         self.limits = limits
@@ -81,6 +80,12 @@ class DemoKeyboard:
         self.reset_requested = False
         self.event_count = 0
         self.debug_input = debug_input
+        self.window = self.keyboard = self.input = None
+        self.subscription = self.debug_subscription = None
+        self.focus_subscription = self.close_subscription = None
+        if headless:
+            return  # 同一命令处理器供隔离测试使用；不伪装实体键盘验收。
+        import omni.appwindow
         self.window = omni.appwindow.get_default_app_window()
         self.keyboard = self.window.get_keyboard()
         self.input = carb.input.acquire_input_interface()
@@ -173,7 +178,8 @@ class DemoKeyboard:
     def close(self):
         self.clear_all()
         self.enabled = False
-        self.input.unsubscribe_to_keyboard_events(self.keyboard, self.subscription)
+        if self.input is not None:
+            self.input.unsubscribe_to_keyboard_events(self.keyboard, self.subscription)
         if self.debug_subscription is not None:
             self.input.unsubscribe_to_input_events(self.debug_subscription)
         self.focus_subscription = self.close_subscription = None

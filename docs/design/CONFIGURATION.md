@@ -113,3 +113,9 @@ GUI、Arm FK/Jacobian 和 Mission 的必要小型 reference 现位于 `descripti
 模型重新导出仍需要 ROS 工作空间；`tools/model/generate_urdf.sh` 可用 `MOBILE_MANIPULATOR_ROS_SETUP` 指定 setup 文件，默认 `$HOME/ws_ros2/CarNavSim/install/setup.bash`。GUI 只读取现有 USD，不运行该流水线。发布/服务器迁移须携带完整 assets 输出及关联层；本轮没有重新导出或修改资产。
 
 当前 Camera profiles、named scene、safety profiles 和两种 teleop 默认速度均保持。CPU 最终用户回归与 headless/no-Camera CUDA smoke 的正式发布记录见 [V1_0_RELEASE.md](../version_log/V1_0_RELEASE.md)。
+
+## Safety-1 诊断与 Device
+
+共享 ContactSafety 在 host 主线程维护，CPU callback 与 CUDA contact tensors 进入相同状态机；不修改 simulation/tensor device。新增 `--safety-1-check DIR --safety-1-suite contacts|mission01|mission02|mission03` 是开发验收参数，允许原 GUI execution chain 在 headless 模式复用；普通人工入口仍使用 GUI。无 Camera 的 headless 诊断不创建 appwindow/键盘订阅、不逐步 render；Camera 的 CPU regression 保留原 sensor/render 配置。实体 GUI 按键验收与程序化 key-handler 回归明确区分。
+
+Arm 人工默认仍为 0.10 m/s、30°/s。新 contact fixture 使用独立低速 joint trajectory 和限步/超时，不修改这些默认。Base manual_safe/task/legacy 与接触前减速参数保持原值；关闭默认接触前减速留给 Safety-2。实际测试机硬件以各次 runtime.log 为准，不将其他机器的轻量 CUDA 成功等同于 RTX2060 Laptop 的 GUI+Camera 验收。
