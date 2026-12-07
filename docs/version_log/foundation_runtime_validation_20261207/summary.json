@@ -1,0 +1,457 @@
+{
+  "date": "2026-12-07",
+  "scope": "Startup changes + one scene50 RGB-D smoke; historical physics not fully repeated",
+  "offline_tests": {
+    "count": 19,
+    "status": "PASS"
+  },
+  "syntax_files": 126,
+  "protected_model_yaml_files": 29,
+  "protected_hashes_unchanged": true,
+  "host_exit_check": "Host ps after final smoke: no Isaac/Kit/diagnostic instances; only system Python services",
+  "cuda": {
+    "python": "3.10.21 | packaged by conda-forge | (main, Aug 21 2026, 22:42:31) [GCC 14.4.0]",
+    "torch": "2.7.0+cu128",
+    "torch_cuda": "12.8",
+    "devices": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 3070 Ti",
+        "matmul": "PASS"
+      },
+      {
+        "index": 1,
+        "name": "NVIDIA GeForce RTX 3070 Ti",
+        "matmul": "PASS"
+      }
+    ]
+  },
+  "runs": {
+    "empty": {
+      "evidence_directory": "generated/evidence/foundation_runtime_validation/empty",
+      "exit_code": 0,
+      "reported_pass": false,
+      "devices": {
+        "request": {
+          "physics_device": "cuda:1",
+          "render_gpu": 1,
+          "render_source": "explicit Kit setting",
+          "multi_gpu": false,
+          "kit_args": "--/renderer/activeGpu=1 --/renderer/multiGpu/enabled=false",
+          "cuda_visible_devices": "<not set>"
+        },
+        "renderer_active_gpu": 1,
+        "renderer_multi_gpu": false,
+        "physics_cuda_device_setting": 1,
+        "simulation_device": "cuda:1"
+      },
+      "error": "OperationCancelledError('OPERATION_CANCELLED: whole-scene reset')",
+      "base_displacement_m": [
+        0.051028549671173096,
+        -0.00010109218419529498,
+        0.0
+      ],
+      "arm_error_rad": 0.0019183158874511719,
+      "gripper": {
+        "open": [
+          0.04299961403012276,
+          0.04299996793270111
+        ],
+        "mid": [
+          0.02149987407028675,
+          0.021500229835510254
+        ],
+        "closed": [
+          1.349111222737065e-08,
+          3.5874927561962977e-07
+        ]
+      },
+      "elapsed_after_app_s": 41.21773005999967,
+      "status": "FAIL/PARTIAL (see report)"
+    },
+    "empty_reset": {
+      "evidence_directory": "generated/evidence/foundation_runtime_validation/empty_reset",
+      "exit_code": 0,
+      "reported_pass": true,
+      "devices": {
+        "request": {
+          "physics_device": "cuda:1",
+          "render_gpu": 1,
+          "render_source": "explicit Kit setting",
+          "multi_gpu": false,
+          "kit_args": "--/renderer/activeGpu=1 --/renderer/multiGpu/enabled=false",
+          "cuda_visible_devices": "<not set>"
+        },
+        "renderer_active_gpu": 1,
+        "renderer_multi_gpu": false,
+        "physics_cuda_device_setting": 1,
+        "simulation_device": "cuda:1"
+      },
+      "error": null,
+      "elapsed_after_app_s": 16.47777379800027,
+      "reset_count": 1,
+      "status": "PASS"
+    },
+    "runtime_gui_cpu": {
+      "evidence_directory": "generated/evidence/foundation_runtime_validation/runtime_gui_cpu",
+      "exit_code": 0,
+      "reported_pass": true,
+      "devices": {
+        "request": {
+          "physics_device": "cpu",
+          "render_gpu": 1,
+          "render_source": "explicit Kit setting",
+          "multi_gpu": false,
+          "kit_args": "--/renderer/activeGpu=1 --/renderer/multiGpu/enabled=false",
+          "cuda_visible_devices": "<not set>"
+        },
+        "renderer_active_gpu": 1,
+        "renderer_multi_gpu": false,
+        "physics_cuda_device_setting": 0,
+        "simulation_device": "cpu"
+      },
+      "error": null,
+      "worker_exit_code": 0,
+      "application_closed": true,
+      "initial_z": 0.9970570206642151,
+      "final_z": 0.05000004544854164,
+      "state_device": "cpu",
+      "steps": 120,
+      "status": "PASS"
+    },
+    "runtime_gui_gpu": {
+      "evidence_directory": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu",
+      "exit_code": 0,
+      "status": "FAIL/PARTIAL (see report)"
+    },
+    "runtime_gui_gpu_final": {
+      "evidence_directory": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu_final",
+      "exit_code": 139,
+      "reported_pass": true,
+      "devices": {
+        "request": {
+          "physics_device": "cuda:1",
+          "render_gpu": 1,
+          "render_source": "explicit Kit setting",
+          "multi_gpu": false,
+          "kit_args": "--/renderer/activeGpu=1 --/renderer/multiGpu/enabled=false",
+          "cuda_visible_devices": "<not set>"
+        },
+        "renderer_active_gpu": 1,
+        "renderer_multi_gpu": false,
+        "physics_cuda_device_setting": 1,
+        "simulation_device": "cuda:1"
+      },
+      "error": null,
+      "application_closed": true,
+      "initial_z": 0.9970570206642151,
+      "final_z": 0.050000011920928955,
+      "state_device": "cuda:1",
+      "steps": 120,
+      "status": "FAIL/PARTIAL (see report)"
+    },
+    "runtime_gui_gpu_supervised": {
+      "evidence_directory": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu_supervised",
+      "exit_code": 0,
+      "reported_pass": true,
+      "devices": {
+        "request": {
+          "physics_device": "cuda:1",
+          "render_gpu": 1,
+          "render_source": "explicit Kit setting",
+          "multi_gpu": false,
+          "kit_args": "--/renderer/activeGpu=1 --/renderer/multiGpu/enabled=false",
+          "cuda_visible_devices": "<not set>"
+        },
+        "renderer_active_gpu": 1,
+        "renderer_multi_gpu": false,
+        "physics_cuda_device_setting": 1,
+        "simulation_device": "cuda:1"
+      },
+      "error": null,
+      "worker_exit_code": 0,
+      "application_closed": true,
+      "initial_z": 0.9970570206642151,
+      "final_z": 0.050000011920928955,
+      "state_device": "cuda:1",
+      "steps": 120,
+      "status": "PASS"
+    },
+    "runtime_headless_gpu": {
+      "evidence_directory": "generated/evidence/foundation_runtime_validation/runtime_headless_gpu",
+      "exit_code": 0,
+      "reported_pass": true,
+      "devices": {
+        "request": {
+          "physics_device": "cuda:1",
+          "render_gpu": 1,
+          "render_source": "explicit Kit setting",
+          "multi_gpu": false,
+          "kit_args": "--/renderer/activeGpu=1 --/renderer/multiGpu/enabled=false",
+          "cuda_visible_devices": "<not set>"
+        },
+        "renderer_active_gpu": 1,
+        "renderer_multi_gpu": false,
+        "physics_cuda_device_setting": 1,
+        "simulation_device": "cuda:1"
+      },
+      "error": null,
+      "worker_exit_code": 0,
+      "application_closed": true,
+      "initial_z": 0.9970570206642151,
+      "final_z": 0.050000011920928955,
+      "state_device": "cuda:1",
+      "steps": 120,
+      "status": "PASS"
+    },
+    "scene50_smoke": {
+      "evidence_directory": "generated/evidence/foundation_runtime_validation/scene50_smoke",
+      "exit_code": 0,
+      "reported_pass": true,
+      "devices": {
+        "request": {
+          "physics_device": "cuda:1",
+          "render_gpu": 1,
+          "render_source": "explicit Kit setting",
+          "multi_gpu": false,
+          "kit_args": "--/renderer/activeGpu=1 --/renderer/multiGpu/enabled=false",
+          "cuda_visible_devices": "<not set>"
+        },
+        "renderer_active_gpu": 1,
+        "renderer_multi_gpu": false,
+        "physics_cuda_device_setting": 1,
+        "simulation_device": "cuda:1"
+      },
+      "error": null,
+      "steps": 65,
+      "elapsed_after_app_s": 7.937730381999245,
+      "status": "PASS"
+    }
+  },
+  "manual_evidence_source": "User explicitly confirmed A/B/C, empty/control, scene50 RGB-D, Mission02 physical grasp in this conversation",
+  "not_run": [
+    "check_scene50.py expanded geometry/gripper suite",
+    "check_robot.py mission02 phase",
+    "full historical Beta/Safety and CPU/CUDA regression",
+    "single-GPU laptop / dual3090"
+  ],
+  "archive": {
+    "path": "generated/archives/foundation_runtime_validation_20261207.tar.gz",
+    "bytes": 1696413,
+    "sha256": "8e9ce23fe74ec36dd2634cdb0c54f927e8848e94925083695ca4d0852b8e8231",
+    "verified_members": 42,
+    "verification": "All decompressed file contents match SHA256 manifest; same filesystem backup"
+  },
+  "evidence_files": [
+    {
+      "path": "generated/evidence/foundation_runtime_validation/check_robot.py",
+      "bytes": 4893,
+      "sha256": "1baf697c7cb2402c5956fe5dd6bc808aef303a8a16f524f756e56c78eea78232"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/check_scene50.py",
+      "bytes": 5163,
+      "sha256": "1acc1cfdf2e5caf78af2d40ee7732d7ed1bb4a0c7bc913b20addb808aac98ce1"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/cuda.json",
+      "bytes": 362,
+      "sha256": "4281b68a1bf2d79795ab3bb156e8ca169b33a365796293612ee48a5091e92482"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/empty/exit_code.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/empty/kit.log",
+      "bytes": 1013692,
+      "sha256": "718b41e4d1bb7f1fd9d96f2f4a5ad822145c9c617252958bcbf9cd28e3d5e7d8"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/empty/report.json",
+      "bytes": 2545,
+      "sha256": "692f7a26f056d5b685d5b3adefccfaae2e93de40fc68415873b2328b0ee74b96"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/empty/run.log",
+      "bytes": 44097,
+      "sha256": "894051410b18508d143700610e69bd447473517ac0299c1f5fab2892f0f1705f"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/empty_reset/empty_reset.png",
+      "bytes": 101783,
+      "sha256": "9d1ec6bd75ead94715ffa5a0a535b9deffba660e6f8f92fcb60b0f6e4c4c83a7"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/empty_reset/exit_code.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/empty_reset/kit.log",
+      "bytes": 1013625,
+      "sha256": "b969c3e46bd06895b29d39592a1daad598ea96df025f84d452f52c4fb115fba2"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/empty_reset/report.json",
+      "bytes": 1080,
+      "sha256": "93f94ad9af9b8e56822551302e81409f8fb51063055e8dac54b4079c10460ae2"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/empty_reset/run.log",
+      "bytes": 34483,
+      "sha256": "c7eda893e1af9fd18b8e5155166dd404b3738175486dbbeb815c7b71a0c44750"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/offline.txt",
+      "bytes": 1922,
+      "sha256": "31ff6516bc52d7e9eb169bea8cea0faac6b96fb5a4bc5d4c396e6095f14907b5"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/protected_hashes.json",
+      "bytes": 3447,
+      "sha256": "3915e1a889bb3fcbb76ad125c669bb84a344ddeae28dc101604cdd89692dc215"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_cpu/exit_code.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_cpu/kit.log",
+      "bytes": 992420,
+      "sha256": "6a829bf8adfb0a05fc66cfa13347ad15d048ee11ab8d2e27068a20a417fee942"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_cpu/report.json",
+      "bytes": 3978,
+      "sha256": "1fa355b482472d4ff7c3344ecc1ba2915377dd83e9f6d73efd3de0a6bd3fefd3"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_cpu/run.log",
+      "bytes": 24162,
+      "sha256": "bb77b21aa3be2198932de60934816dd25fbcd6c3d03e0b90f5b57d858c4964a5"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu/exit_code.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu/kit.log",
+      "bytes": 992542,
+      "sha256": "e16f39f734a8b829be48149b30ee62fba00432e23b2ac1fac29769915ca9296e"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu/run.log",
+      "bytes": 23775,
+      "sha256": "54b30765ce779e9fc4ab1e1ffa809b2b0d719f7778adf27118ecfdc0affcf94d"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu_final/exit_code.txt",
+      "bytes": 4,
+      "sha256": "690e07064753123c967bbac0180f32da6a753a5bd8b79a47644cef58e776d9f0"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu_final/kit.log",
+      "bytes": 992656,
+      "sha256": "ed47ce7ae96deec09f11ace98ef57be528227570ff1a2b041e077eb64a15b2f1"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu_final/report.json",
+      "bytes": 3932,
+      "sha256": "dffe233d4ffdf72d769fc18e44e8e605487f88d3ddf255eb27d62f23697246f2"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu_final/run.log",
+      "bytes": 56976,
+      "sha256": "6523cd0a97d349e9cf7a400f84b7e705e7bee441442b49f7cdb34831805b7a59"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu_supervised/exit_code.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu_supervised/kit.log",
+      "bytes": 992646,
+      "sha256": "20769be117ddb9fa7f8ad659f3003c0192626108c3059527cfff3e692a168f86"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu_supervised/report.json",
+      "bytes": 3984,
+      "sha256": "f8d7331ffee1eaa27dbcdf9988767883011ef2c91e84b198f8fb14bf268769e9"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_gui_gpu_supervised/run.log",
+      "bytes": 24188,
+      "sha256": "13d9cc52018aaa8701f6f33ba4b0373fcd9aad3243fe28270997f16f9f712f34"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_headless_gpu/exit_code.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_headless_gpu/kit.log",
+      "bytes": 374217,
+      "sha256": "2508c82362892a06bfebb8527ef93efee266ecf36a4fe792d8f611b68296f7ce"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_headless_gpu/report.json",
+      "bytes": 3984,
+      "sha256": "f8d7331ffee1eaa27dbcdf9988767883011ef2c91e84b198f8fb14bf268769e9"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/runtime_headless_gpu/run.log",
+      "bytes": 10952,
+      "sha256": "0283a4f23f5ba17f93a337a3a1f970a749e40a5620b28f3c618f3b3340550c3f"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/scene50_smoke/check.py",
+      "bytes": 1956,
+      "sha256": "53bc90f6d84a31e6938aa2467cdb2102dca9f8fd3ac86d50a1ebe78837496018"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/scene50_smoke/depth_startup.npy",
+      "bytes": 1228928,
+      "sha256": "7c823ea3a8abb08d0b754122ec25b0ae3f32fc86019b33c763fde7cb718b1b77"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/scene50_smoke/depth_startup_vis.png",
+      "bytes": 7633,
+      "sha256": "48374db694305eddfbe9c53b54e7daf6a4c2dec79e131479b79d119497404e72"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/scene50_smoke/exit_code.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/scene50_smoke/kit.log",
+      "bytes": 1030201,
+      "sha256": "b23f4e113dd2fba4c63b18670002bd1b6b8ccb284945e2e8057c3a9eda00acde"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/scene50_smoke/report.json",
+      "bytes": 3392,
+      "sha256": "1cae876bb08951853c5c28c88e1bbc939f98bdefe9f56fed94c17c489173473c"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/scene50_smoke/rgb_startup.png",
+      "bytes": 80067,
+      "sha256": "87e389afe522b576058e95c40ae870000c3a0c937033d83befc9c416e97034a3"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/scene50_smoke/run.log",
+      "bytes": 20482,
+      "sha256": "8bd14e7b8b3eced9e18619a84996971640e8af0d038fb74b73ad1729d8949fd8"
+    },
+    {
+      "path": "generated/evidence/foundation_runtime_validation/scene50_smoke/scene.png",
+      "bytes": 154616,
+      "sha256": "3ae94cdadb4e37860ab5f3984953025a62c755a5c755a76212830c360b72e9ff"
+    }
+  ]
+}

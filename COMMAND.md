@@ -1,13 +1,36 @@
 # 项目操作命令
 
-> 2026-12-07 换机补充：当前为 RTX 2060 笔记本，驱动/NVML 已能正常查询，按 AGENTS 使用 `--device cpu`；12 月 6 日双 3070 Ti 的 mismatch 属于前一宿主记录。本轮唯一启动在 RTX shader pipeline 编译阶段超时（退出码 137），物理回归 NOT RUN，详见 [收尾报告](docs/version_log/FOUNDATION_PRE_RL_FREEZE.md)。
+> 当前双 RTX 3070 Ti 的驱动/NVML 已恢复一致；用户已确认 empty、50 cm RGB-D、Mission02 正常。自动验收与退出状态见 [本轮运行验收](docs/version_log/FOUNDATION_PRE_RL_RUNTIME_VALIDATION.md)，历史冻结记录不改写。
 
-本文件只列用户直接启动和操作项目的 `launch/` 入口。开发诊断与自动验收入口保留在对应开发文档中。先启动并保持一个 GUI 实例运行，再从另一终端发送命令。控制入口只在 `launch/control/`：
+本文件列用户直接操作的 `launch/` 入口，另按本轮要求列出独立 Isaac 排障工具；其他开发验收仍见开发文档。先启动并保持一个 GUI 实例运行，再从另一终端发送命令。控制入口只在 `launch/control/`：
 
 
 当前默认夹爪是 `mobile_manipulator/config/values/gripper.yaml` 的 `selection.type: parallel`；`gripper_cfg.py` 负责读取，不增加 GUI 夹爪参数。修改后重启；legacy_g1 仅保留为旧方案。参数入口见 [PROJECT_CONFIGURATION.md](docs/design/PROJECT_CONFIGURATION.md)。
 
-2026-12-06 双 3070 Ti 宿主 NVIDIA 内核驱动/NVML 不匹配，仍需在该服务器上由用户/管理员处理；12 月 7 日笔记本驱动正常，但启动超时，本轮没有完成物理回归。设备按 AGENTS：双 3070 Ti GUI 用 `cuda:1`，双 3090 默认 `cuda:0`，RTX 2060 笔记本用 `cpu`；服务器命令保留单 GPU 渲染参数。下文未另标注的 CUDA 示例针对双 3070 Ti，CPU 示例用于笔记本，不表示服务器驱动异常时可回退绕过。
+物理设备 `--device` 与渲染设备 `--render-gpu` 独立：双 3070 Ti 使用 `cuda:1` / `1`；CPU Physics 调试可用 `cpu` / `1`。单 RTX 2060 使用 `cpu` / `0`（本轮未在笔记本重验）；双 RTX 3090 按 AGENTS 核对后用 `cuda:0` / `0`（本轮未验）。本轮 CUDA_VISIBLE_DEVICES 未设置，不能静默重映射索引。
+
+不指定 render-gpu 时保留 AppLauncher/Kit 选择；推荐显式指定。已有 `--kit_args="--/renderer/multiGpu/enabled=false --/renderer/activeGpu=1"` 仍兼容。若同时传 render-gpu，两者必须一致。工具输出 LAUNCH_REQUEST 与 LAUNCH_RUNTIME，用后者核对实际值。
+
+### 独立环境诊断（每次只运行一条，等待自动退出）
+
+```bash
+conda activate env_isaaclab
+cd ~/isaac/projects/mobile_manipulator
+python tools/diagnostics/check_isaac_runtime.py --device cuda:1 --render-gpu 1
+python tools/diagnostics/check_isaac_runtime.py --device cpu --render-gpu 1
+python tools/diagnostics/check_isaac_runtime.py --headless --device cuda:1 --render-gpu 1
+```
+
+默认 120 步，验证动态方块落地、写报告并关闭；不是机器人/相机/抓取验收。报告默认位于 `generated/evidence/isaac_runtime/`，自定义 `--run-dir PATH`；完整日志重定向和外部时限见 [排查指南](docs/design/ISAAC_GPU_RUNTIME_GUIDE.md)。不要在已有 GUI 后台仍运行时执行。
+
+### 服务器 CPU Physics 与单 GPU 示例
+
+```bash
+# 双 3070 Ti，CPU Physics + 显示卡 1 渲染
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 1 --scene empty
+# 单 RTX 2060，本轮未在该设备重验；先检查设备再使用
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene empty
+```
 
 ## Terminal 1：先启动 GUI，并保持运行。
 
@@ -17,35 +40,35 @@ conda activate env_isaaclab
 ```
 
 ```bash
-python launch/mobile_manipulator_gui.py --device cuda:1 --scene experiment1_table50 --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene experiment1_table50 --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
 ### 默认空场景
 ```bash
-python launch/mobile_manipulator_gui.py --device cpu
+python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene empty
 ```
 
 ### 高40长80的桌面场景：
 ```bash
-python launch/mobile_manipulator_gui.py --device cuda:1 --scene tabletop40 --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene tabletop40 --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
 ### 高40长160的桌面场景：
 ```bash
-python launch/mobile_manipulator_gui.py --device cpu --scene tabletop40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene tabletop40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
 ```
 
 ### 高40长160的带遮挡物桌面场景：
 ```bash
-python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview
-python launch/mobile_manipulator_gui.py --device cuda:1 --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
-python launch/mobile_manipulator_gui.py --device cuda:1 --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
 ### 第一版论文实验场景（桌板上表面 50 cm）
 
 ```bash
-python launch/mobile_manipulator_gui.py --device cuda:1 --scene experiment1_table50 --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene experiment1_table50 --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
 桌板厚 2 cm，复用宽桌及红蓝物体的 XY 布局。此入口只加载场景，不自动执行观察或抓取；50 cm 高度下的姿态可行性尚待预实验。设备选择仍按实际硬件；笔记本可显式使用 `--device cpu`。
@@ -76,10 +99,10 @@ python launch/control/send_runtime_command.py stop
 ```bash
 cd ~/isaac/projects/mobile_manipulator
 conda activate env_isaaclab
-python launch/missions/01_ground_truth_grasp.py --device cuda:1 --kit_args="--/renderer/multiGpu/enabled=false"
-python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device cuda:1 --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/missions/01_ground_truth_grasp.py --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
 # 仅在明确切换 YAML 为 legacy_g1 并重启时运行旧 C3，parallel 不运行：
-# python launch/missions/03_occlusion_scene.py --device cuda:1 --kit_args="--/renderer/multiGpu/enabled=false"
+# python launch/missions/03_occlusion_scene.py --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
 `01_ground_truth_grasp.py` 是基础真值抓取；`02_ground_truth_grasp_rgbd.py` 默认使用 `real_intrinsics` wrist Camera 和推荐观察姿态，保持抬高的相机以 0.4 m/s 巡航前进、桌边减速，到位后直接从 observation 进入同一套真值抓取，不回 home。保存 before/after RGB、metric Depth、Camera 信息和共享抓取结果。推荐带 `--camera-preview` 运行；完成后保持窗口供观察。关闭窗口或 Ctrl+C 并确认进程完全退出，再启动下一个例程。Camera 全局默认仍为 `sim_default`。
@@ -97,6 +120,7 @@ python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device c
 
 | 参数 | 默认值 | 用法与作用 |
 | --- | --- | --- |
+| `--render-gpu N` | 未指定 | 独立 RTX/Vulkan GPU 编号；与 Kit activeGpu 冲突时报错。 |
 | `--scene NAME` | `empty` | 选择场景，选项见下表。 |
 | `--base-safety-mode MODE` | `manual_safe` | 选择底盘安全策略，选项见下表。 |
 | `--camera-profile NAME` | `sim_default` | 选择相机配置，选项见下表；非默认 profile 需要同时启用相机。 |
@@ -115,13 +139,13 @@ python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device c
 
 ```bash
 # 服务器或轻量 CUDA 验证：CUDA physics / tensors
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --device cuda:1 --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --scene occlusion40_wide --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
 
 # 当前笔记本日常开发推荐：CPU physics；RTX renderer 仍使用 GPU
-python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occlusion40_wide
 
 # 当前笔记本 Camera / manual teleop 推荐：CPU physics + GPU RTX rendering
-python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics
 ```
 
 Mission 沿用相同 device 入口；本机用 cuda:1 并关闭多 GPU 渲染。旧 C3 必须另选 legacy_g1，不为此修改 parallel 模型或测试条件。
@@ -163,10 +187,10 @@ Mission 沿用相同 device 入口；本机用 cuda:1 并关闭多 GPU 渲染。
 
 ```bash
 # 标准桌面 + 推荐相机 + 实时预览；安全策略默认 manual_safe
-python launch/mobile_manipulator_gui.py --device cpu --scene tabletop40 --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene tabletop40 --camera-profile real_intrinsics --camera-preview
 
 # 宽遮挡场景 + task 策略 + 推荐相机 + 实时预览
-python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
 ```
 
 ## 注：Terminal 2的启动参数说明
@@ -261,7 +285,7 @@ python launch/control/send_runtime_command.py stop
 例如以 0.03 m/s、10 deg/s 进行低速桌边探索：
 
 ```bash
-python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --arm-cartesian-speed 0.03 --arm-cartesian-angular-speed-deg-s 10
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --arm-cartesian-speed 0.03 --arm-cartesian-angular-speed-deg-s 10
 ```
 
 永久默认值可修改 `mobile_manipulator/config/values/arm.yaml` 的 `arm_cartesian_teleop_speed_m_s`（m/s）和 `arm_cartesian_teleop_angular_speed_rad_s`（rad/s），重启 GUI 生效。配置是请求速度；实际运动仍受关节命令速度、IK 跟踪和碰撞停止约束，较高速度可能触发 IK reject。

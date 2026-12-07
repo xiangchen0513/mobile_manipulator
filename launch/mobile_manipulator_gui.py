@@ -21,6 +21,7 @@ import traceback
 
 from mobile_manipulator.config import BASE_COMMAND_LIMITS, ARM_CONTROL_CFG
 from mobile_manipulator.config.simulation_cfg import SIMULATION_CFG, validate_device
+from mobile_manipulator.config.launch_device import prepare_launch, report_runtime_devices
 from mobile_manipulator.config.camera_demo_cfg import OBSERVATION_POSE_NAMES
 from mobile_manipulator.config.camera_cfg import CAMERA_PROFILE_NAMES, SIM_DEFAULT, get_wrist_camera_config
 from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, get_scene_cfg
@@ -28,6 +29,8 @@ from mobile_manipulator.config.gripper_cfg import get_gripper_cfg, resolve_gripp
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--render-gpu', type=int, default=None,
+                    help='Independent RTX/Vulkan GPU index; conflicts with Kit activeGpu are rejected')
 parser.add_argument('--scene', choices=SCENE_NAMES, default='empty', help='World preset; default preserves empty world')
 parser.add_argument('--base-safety-mode',choices=('manual_safe','task','legacy'),default='manual_safe',
                     help='manual_safe: near slowdown; task: contact filtering only; legacy: old front-x guard')
@@ -178,6 +181,10 @@ if not (0 < args.linear_speed_min <= .2 <= BASE_COMMAND_LIMITS.linear_speed_sett
     parser.error('Finite positive demo speed bounds must contain initial .2/.4 speeds')
 if os.environ.get("HEADLESS", "0") != "0" or os.environ.get("LIVESTREAM", "0") != "0" or args.livestream > 0:
     parser.error("GUI demo requires HEADLESS=0 and LIVESTREAM=0")
+try:
+    launch_request = prepare_launch(args)
+except ValueError as exc:
+    parser.error(str(exc))
 launcher = AppLauncher(args, width=640, height=480,
                        window_width=960, window_height=720, multi_gpu=False)
 app = launcher.app
@@ -215,8 +222,7 @@ def array(tensor):
 class Demo:
     def __init__(self):
         self.sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT, device=args.device))
-        print(f'[DEVICE] requested={args.device}; simulation={self.sim.device}; '
-              'RTX rendering follows Isaac Sim/AppLauncher', flush=True)
+        self.device_report = report_runtime_devices(launch_request, self.sim)
         # Same verified local Lab 2.1.1 shutdown workaround as existing viewers/tests.
         if self.sim._app_control_on_stop_handle is not None:
             self.sim._app_control_on_stop_handle.unsubscribe()

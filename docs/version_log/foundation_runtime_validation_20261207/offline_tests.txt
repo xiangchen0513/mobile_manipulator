@@ -1,0 +1,24 @@
+test_conflicts_and_ambiguous_settings_rejected (tests.test_launch_device.LaunchDeviceTests) ... ok
+test_existing_kit_preserved_exactly (tests.test_launch_device.LaunchDeviceTests) ... ok
+test_explicit_multi_gpu_preserved (tests.test_launch_device.LaunchDeviceTests) ... ok
+test_gui_passes_physics_to_simulation_cfg (tests.test_launch_device.LaunchDeviceTests) ... ok
+test_idempotent_merge (tests.test_launch_device.LaunchDeviceTests) ... ok
+test_invalid_device_or_render_index (tests.test_launch_device.LaunchDeviceTests) ... ok
+test_missions_forward_physics_render_and_kit_arguments (tests.test_launch_device.LaunchDeviceTests) ... ok
+test_no_hardware_default (tests.test_launch_device.LaunchDeviceTests) ... ok
+test_physics_renderer_independent (tests.test_launch_device.LaunchDeviceTests) ... ok
+test_authored_usda_matches_build_parameters_read_only (tests.test_configuration.ConfigurationTests) ... ok
+test_exact_pre_migration_values_types_signatures_and_profiles (tests.test_configuration.ConfigurationTests) ... ok
+test_frozen_defaults_and_explicit_overrides (tests.test_configuration.ConfigurationTests) ... ok
+test_import_from_other_cwd_without_simulator (tests.test_configuration.ConfigurationTests) ... ok
+test_invalid_yaml_fails_at_configuration_import (tests.test_configuration.ConfigurationTests) ... ok
+test_missing_malformed_duplicate_unknown_and_unsafe_yaml (tests.test_configuration.ConfigurationTests) ... ok
+test_original_exports_consumers_and_source_paths (tests.test_configuration.ConfigurationTests) ... ok
+test_ranges_and_cross_field_constraints (tests.test_configuration.ConfigurationTests) ... ok
+test_real_gui_cli_defaults_and_override_order_offline (tests.test_configuration.ConfigurationTests) ... ok
+test_strict_yaml_types_and_tuple_lengths (tests.test_configuration.ConfigurationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.298s
+
+OK

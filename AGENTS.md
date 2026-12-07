@@ -195,7 +195,7 @@ docs/version_log/
 ### COMMAND.md 与用户入口
 
 COMMAND.md 只记录用户直接操作项目所需的命令，命令入口应位于 `launch/`。
-`tools/` 和 `tests/` 属于开发、诊断和自动验收，不写入 COMMAND.md。
+`tools/` 和 `tests/` 属于开发、诊断和自动验收，默认不写入 COMMAND.md；用户明确要求的独立 Isaac 运行环境诊断可作为排障入口例外列出。
 人工操作型 entry script 应优先放在 `launch/` 下合适的子目录。
 
 ### 新会话主机检查与 Physics Device 选择
@@ -218,14 +218,17 @@ printf 'CUDA_VISIBLE_DEVICES=%s\n' "${CUDA_VISIBLE_DEVICES:-<not set>}"
 | 实验室较强服务器：双 RTX 3090，每张 24GB | 默认 `--device cuda:0` | 这是已验证的本机默认选择；换显示接线、驱动、显卡枚举顺序或运行条件后，重新核对，不能盲目套用。 |
 
 - 上表是**当前已知机器的默认选择，而不是对所有计算机或任务的永久硬编码**。若设备识别、显卡索引、显示输出或资源状态与记录不符，先报告并核实再启动；其他/未识别硬件根据实际情况决定。
-- 这版 GUI 启动接口的 AppLauncher 根据 `--device` 同时设置 `active_gpu` 与 `physics_gpu`。因此双 3070 Ti 机器 GUI 默认选显示活动的 `cuda:1`；GPU 0 的上述失败是呈现队列/swapchain 初始化问题，**不等于已证明 GPU 0 的 CUDA 计算能力故障**。若 `display_active` 无法可靠判断，结合 `nvidia-smi` 总览、实际显示连接或现有 Kit/Vulkan 日志核对；不为检测而擅自修改驱动或安装系统包。
+- 明确区分 Physics 与 RTX/Vulkan 设备：`--device cpu/cuda:N` 传到实际 SimulationCfg；`--render-gpu N` 独立选择渲染设备，经公共启动层转为 Kit activeGpu。底层 AppLauncher 默认把两者设为同一编号，因此多 GPU GUI 应显式配置渲染卡。不要从 PyTorch 编号直接推断显示 GPU，须核对 PCI/显示与 Kit 枚举。历史 GPU 0 GUI 失败不证明 CUDA 计算故障。
 - 启动参数明确写 `--device cpu` 或 `--device cuda:N`；核对 `CUDA_VISIBLE_DEVICES` 是否造成索引重映射，避免将 PCI/物理编号与进程可见 CUDA 编号混淆。不得静默更改该环境变量绕过设备选择规则。
-- 多 GPU 服务器 GUI 保留已验证的单渲染 GPU 参数：`--kit_args="--/renderer/multiGpu/enabled=false"`（整个 `--/renderer/...` 保持同一参数）。这不等于关闭 CUDA Physics，也不能关闭系统 IOMMU。
+- 多 GPU 服务器 GUI 保留已验证的单渲染 GPU 参数：`--device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"`（双 3070 Ti 已验证组合；单 GPU 不套用编号 1）。CPU Physics + GPU 1 渲染用 `--device cpu --render-gpu 1`。公共启动层缺省补充 single-GPU，保留已有 Kit 参数，冲突报错；也接受原 `--/renderer/activeGpu=1` 显式形式。这不等于关闭 CUDA Physics，也不能关闭系统 IOMMU。
 - 双 RTX 3070 Ti 服务器已在 BIOS 关闭 VT-d，后续 Kit 日志实测 `IOMMU is disabled.` 且无原模态弹窗；换机或 BIOS 再变更时应重新核实。即使只出现 ACPI `DMAR` 表信息，也不能据此直接断言 IOMMU 正在工作。Codex 不得自行修改 BIOS、GRUB、驱动或内核启动参数。
 - CPU/CUDA 初始化失败、GUI Vulkan 初始化失败或资源不足时，先保存日志并报告，不得静默切换 GPU、退回 CPU 后声称原设备验收通过，也不要反复重跑高负载任务。
 - 开始任务时简要说明当前设备、GPU 与可用显存、本轮推荐/实际 Device。硬件检查不等于运行性能基准测试。
 
 **宿主机异常保护：** 若最近发生重复黑屏、强制关机、USB 枚举错误或磁盘 I/O 异常，先只读核对系统盘挂载和相关日志，确认外置启动盘不存在可疑断连风险后再启动 Isaac。不得在系统运行时拔插、重置或解绑正在承载 `/`、`/home` 的设备；不得自行通过高负载测试复现故障。
+
+- 启动异常先用 `tools/diagnostics/check_isaac_runtime.py` 隔离 App、SimulationContext、Reset、刚体步进，记录退出状态；不反复盲启机器人任务，不擅自升级驱动、CUDA、PyTorch 或 Isaac。未确认的 shader 等待原因不得写成永久硬件限制。
+- 可视化验收应保留实际可查看的场景/RGB/深度图片及对应数据，明确人工确认与自动检查的范围；不能仅凭日志声称画面正常。
 
 ### 最小充分测试（Minimum Sufficient Testing）
 

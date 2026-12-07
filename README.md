@@ -1,10 +1,10 @@
 # Mobile Manipulator 仿真基础设施
 
-> 2026-12-07 换机补充：当前为 RTX 2060 笔记本，驱动/NVML 已能正常查询，按 AGENTS 使用 `--device cpu`；12 月 6 日双 3070 Ti 的 mismatch 属于前一宿主记录。本轮唯一启动在 RTX shader pipeline 编译阶段超时（退出码 137），物理回归 NOT RUN，详见 [收尾报告](docs/version_log/FOUNDATION_PRE_RL_FREEZE.md)。
+> 2026-12-07 服务器恢复记录：双 RTX 3070 Ti 驱动/NVML 一致，GPU 1 接活动显示。物理与渲染设备现可独立配置；三模式独立诊断及 50 cm RGB-D 启动烟测 PASS。`foundation-pre-rl` 是限定范围收尾基线，结合用户人工抓取确认及历史证据，不代表全历史功能重验；本轮结果见 [运行验收](docs/version_log/FOUNDATION_PRE_RL_RUNTIME_VALIDATION.md)，排障见 [GPU 启动指南](docs/design/ISAAC_GPU_RUNTIME_GUIDE.md)。
 
 本项目基于 Isaac Sim 4.5 / Isaac Lab 2.1.1，用于桌边局部操作、人工构型探索和后续学习研究。当前默认使用 **parallel 平行夹爪**，保留 legacy_g1；已实现真值物理抓取，尚未实现感知抓取规划或强化学习环境。继续使用本仓库，独立 curobo_mapping_demo 不与训练工程直接耦合。
 
-2026-12-06 收尾状态：61 项配置/场景/安全离线测试和 11 项夹爪/视觉离线测试通过；宿主 NVIDIA 内核驱动/NVML 不匹配，本轮物理回归 **NOT RUN**。冻结标签采用 `foundation-pre-rl-runtime-pending`，不代表全面运行验收。详情见 [收尾与恢复报告](docs/version_log/FOUNDATION_PRE_RL_FREEZE.md)。既有 `v1.0.0` 标签及 [历史发布验收](docs/version_log/V1_0_RELEASE.md) 保留。
+历史静态冻结 `foundation-pre-rl-runtime-pending` 的 72 项离线 PASS、笔记本运行 NOT RUN 仍保留在 [收尾与恢复报告](docs/version_log/FOUNDATION_PRE_RL_FREEZE.md)。本轮后续验证独立记录，不改写当时状态。Foundation 提供机器人、场景、控制、安全监督和 RGB-D；任务/env/PPO 实现属于下一阶段，本轮未开展。既有 `v1.0.0` 标签及 [历史验收](docs/version_log/V1_0_RELEASE.md) 保留。
 
 ## 启动
 
@@ -14,10 +14,12 @@ conda activate env_isaaclab
 python launch/mobile_manipulator_gui.py \
   --scene experiment1_table50 \
   --camera-profile real_intrinsics --camera-preview \
-  --device cuda:1 --kit_args="--/renderer/multiGpu/enabled=false"
+  --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
-上例针对双 RTX 3070 Ti 服务器，须先解决驱动问题并确认显示/设备索引。笔记本 RTX 2060 用 `--device cpu`，双 RTX 3090 默认 `cuda:0`；多 GPU GUI 保留单渲染 GPU 参数，按 AGENTS 核对实际宿主。CPU Physics 仍使用 GPU 渲染，不能绕过损坏的驱动环境。严格保持单 Isaac 实例。
+上例针对已恢复的双 RTX 3070 Ti 服务器，启动前仍须确认显示/设备索引和无已有实例。笔记本 RTX 2060 用 `--device cpu --render-gpu 0`，双 RTX 3090 按实际索引默认 `--device cuda:0 --render-gpu 0`（这两类主机本轮未重验）；多 GPU GUI 保留单渲染 GPU 参数，按 AGENTS 核对实际宿主。CPU Physics 仍使用 GPU 渲染，不能绕过损坏的驱动环境。严格保持单 Isaac 实例。
+
+服务器 CPU Physics 调试用 `--device cpu --render-gpu 1`；原 Kit activeGpu 写法保留，冲突在启动前报错。`LAUNCH_RUNTIME` 输出实际渲染、multiGpu 和 SimulationContext 设备。
 
 完整用户入口与键位见 [COMMAND.md](COMMAND.md)。Arm 用 Numpad，`S` 切 XYZ/RPY，`Num5` 请求恢复，`Num0`/`Num.` 夹爪闭合/打开，`R` 整场景 Reset。默认 Cartesian 速度 0.10 m/s、30 deg/s；低速探索可用 `--arm-cartesian-speed 0.03 --arm-cartesian-angular-speed-deg-s 10`。
 

@@ -1,5 +1,7 @@
 # 强化学习前基础设施收尾与冻结
 
+> 后续服务器运行验证见 [FOUNDATION_PRE_RL_RUNTIME_VALIDATION.md](FOUNDATION_PRE_RL_RUNTIME_VALIDATION.md)。本报告保留冻结当时的 NOT RUN 和故障事实。
+
 执行日期：2026-12-06 至 2026-12-07。状态：**静态验证通过，运行待验证快照**。本轮由用户授权本地提交和阶段标签；不 push、不改远程、不重写历史，不开始 PPO 实现。
 
 ## 1. 本轮修改与归档范围

@@ -589,3 +589,14 @@ M 代办.md
 本地 IsaacLab 2.1.1 已有 `source/isaaclab_rl/isaaclab_rl/sb3.py:Sb3VecEnvWrapper` 和 `scripts/reinforcement_learning/sb3/train.py`。wrapper 转换 Isaac observation/torch action、合并 terminated/truncated 为 VecEnv done，并处理 reset/extras；项目仍须先提供实际 env 和任务注册，不能直接包装 GUI Demo。离散视点/COMMIT 与 wrapper 的 float action 转换和空间处理是否匹配，应下一阶段做定向契约测试。未执行训练入口、创建模型或分配 CUDA。以后确需改 PPO 内部再决定独立扩展/fork。
 
 固定底盘、结构化观测、离散视点和 COMMIT 仍是初步可选实验设计，不代表放弃底盘臂联合构型。先建立可复现非学习闭环，再训练；B2、cuRobo 集成、复杂随机化、实车部署继续独立排期。
+
+
+## Foundation 启动恢复与限定范围收尾（2026-12-07 后续记录）
+
+本轮服务器驱动/NVML 已恢复一致。新增独立 `--render-gpu`，保留 `--device` 到 SimulationCfg 的原传递；Kit 参数冲突报错并读回实际配置，Mission 复用入口。未改物理、控制、安全、第三方框架或 RL 架构。
+
+本轮自动证据：19 项启动/配置离线 PASS；独立刚体 GUI GPU、GUI CPU、headless GPU 三模式 PASS；修改后 experiment1_table50 + RGB-D 有界烟测 PASS、退出 0。缩减范围前完成的 empty 控制分项及 Reset 补测保留。首次报告写入缺失、慢关闭 139、Reset harness 取消异常也完整保留，未改写成 PASS。
+
+用户另行确认 empty/基础控制、50 cm 完整场景与 preview、Mission02 物理抓取正常。Foundation 基线 `foundation-pre-rl` 依据启动改动的最小自动验收、用户人工确认与未受影响的历史成果成立，**不代表当前版本重新运行全部历史 Beta/Safety/抓取/多设备回归**。历史 0b3fdcb 的运行待验证状态仍为当时事实。
+
+详情、实际设备/证据/限制与 Git 信息见 [本轮验收](version_log/FOUNDATION_PRE_RL_RUNTIME_VALIDATION.md)；日常排障见 [GPU 启动指南](design/ISAAC_GPU_RUNTIME_GUIDE.md)。下一阶段仍须单独解决 SB3/torch 兼容性，再讨论 task/env 与研究实验；本轮没有开始 PPO、cuRobo 集成或仿真核心拆分。
