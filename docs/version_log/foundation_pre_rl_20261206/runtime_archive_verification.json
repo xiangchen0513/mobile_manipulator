@@ -1,0 +1,35 @@
+{
+  "archive": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/archives/foundation_pre_rl_20261206/runtime_attempt_20261207.tar.gz",
+  "bytes": 79382,
+  "sha256": "9723d1812840577150c1f75b8da422728bcaf5e31b0dd73ec4f2e4e51bd16508",
+  "verified_files": 5,
+  "restore_path": "/tmp/foundation_runtime_restore_dzjt5o0_",
+  "status": "PASS archive integrity only",
+  "members": [
+    {
+      "member": "generated/evidence/foundation_pre_rl_20261207/scene_camera/check_scene_camera.py",
+      "bytes": 5035,
+      "sha256": "c3220badd4908c0a09dfa959688c822b23d3c1952346ceaebe4b77c82f5f7403"
+    },
+    {
+      "member": "generated/evidence/foundation_pre_rl_20261207/scene_camera/exit_code.txt",
+      "bytes": 4,
+      "sha256": "e3b9c2844b5a5c2677b3a2279db2ec8487491dd9a23d6b22fac153391b3bb63c"
+    },
+    {
+      "member": "generated/evidence/foundation_pre_rl_20261207/scene_camera/kit.log",
+      "bytes": 833729,
+      "sha256": "f7b0bd29b16d6d125d1a4908bd41cf7f0b67e6af0d7766be30373e81d021682e"
+    },
+    {
+      "member": "generated/evidence/foundation_pre_rl_20261207/scene_camera/run.log",
+      "bytes": 8425,
+      "sha256": "31946b5dcbf089cb1af828468c6a0f1b732f8359c9fdd5d219636d65985109a9"
+    },
+    {
+      "member": "generated/evidence/foundation_pre_rl_20261207/scene_camera/startup_status.json",
+      "bytes": 710,
+      "sha256": "cdc922f89de008d40e7ddc69011095873580a643a772afeeb1d0f0058b77d4f3"
+    }
+  ]
+}

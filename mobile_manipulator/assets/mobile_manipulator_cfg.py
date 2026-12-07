@@ -39,3 +39,21 @@ MOBILE_MANIPULATOR_CFG = ArticulationCfg(
         ),
     },
 )
+
+
+def get_robot_cfg(gripper_type=None):
+    """仅在创建 Articulation 前选择模型；旧常量和旧验收入口保持原值。"""
+    from mobile_manipulator.config.gripper_cfg import get_gripper_cfg, resolve_gripper_type
+    gripper_type = resolve_gripper_type(gripper_type)
+    gripper = get_gripper_cfg(gripper_type)
+    cfg = MOBILE_MANIPULATOR_CFG.copy()
+    if gripper_type == 'parallel':
+        asset = MOBILE_MANIPULATOR_ROOT / 'description/parallel_gripper.usda'
+        if not asset.is_file():
+            raise FileNotFoundError(f'Parallel gripper asset missing: {asset}')
+        cfg.spawn.usd_path = str(asset)
+        names = [gripper.driver_joint_name, *gripper.follower_joint_names]
+        cfg.init_state.joint_pos = {**ARM_CONTROL_CFG.initial_joint_pos_dict,
+                                    **{name: gripper.open_joint_position for name in names}}
+        cfg.actuators['gripper_preserve'].joint_names_expr = names
+    return cfg

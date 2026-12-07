@@ -1,0 +1,5 @@
+# body frame 的逐轴仿真命令上限；保持 [vx, vy, wz] 接口。
+# 不是速度向量模长上限，也不代表真机标定。
+vx_max: 1.5  # m/s
+vy_max: 2.0  # m/s
+wz_max: 1.5  # rad/s

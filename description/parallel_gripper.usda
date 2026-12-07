@@ -1,0 +1,234 @@
+#usda 1.0
+(
+    defaultPrim = "car_with_xarm"
+    metersPerUnit = 1
+    subLayers = [
+        @../assets/mobile_manipulator_v02_collisionfix.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "car_with_xarm"
+{
+    over "joints"
+    {
+        over "xarm_drive_joint" (
+            active = false
+        )
+        {
+        }
+
+        over "xarm_left_inner_knuckle_joint" (
+            active = false
+        )
+        {
+        }
+
+        over "xarm_right_inner_knuckle_joint" (
+            active = false
+        )
+        {
+        }
+
+        over "xarm_right_outer_knuckle_joint" (
+            active = false
+        )
+        {
+        }
+
+        over "xarm_left_finger_joint" (
+            active = false
+        )
+        {
+        }
+
+        over "xarm_right_finger_joint" (
+            active = false
+        )
+        {
+        }
+
+        def PhysicsPrismaticJoint "xarm_parallel_left_joint" (
+            prepend apiSchemas = ["PhysxJointAPI", "PhysicsDriveAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = 30
+            float drive:linear:physics:maxForce = 10
+            float drive:linear:physics:stiffness = 2000
+            float drive:linear:physics:targetPosition = 0.043
+            float drive:linear:physics:targetVelocity = 0
+            uniform token drive:linear:physics:type = "force"
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </car_with_xarm/xarm_link6>
+            rel physics:body1 = </car_with_xarm/xarm_left_finger>
+            point3f physics:localPos0 = (0, 0.01696467, 0.1285)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.043
+            custom float physxJoint:maxJointVelocity = 0.05
+        }
+
+        def PhysicsPrismaticJoint "xarm_parallel_right_joint" (
+            prepend apiSchemas = ["PhysxJointAPI", "PhysxMimicJointAPI:rotX"]
+        )
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </car_with_xarm/xarm_link6>
+            rel physics:body1 = </car_with_xarm/xarm_right_finger>
+            point3f physics:localPos0 = (0, -0.01696467, 0.1285)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, 0, 0, 1)
+            quatf physics:localRot1 = (0, 0, 0, 1)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.043
+            custom float physxJoint:maxJointVelocity = 0.05
+            custom float physxMimicJoint:rotX:dampingRatio = 0
+            custom float physxMimicJoint:rotX:gearing = -1
+            custom float physxMimicJoint:rotX:naturalFrequency = 0
+            custom float physxMimicJoint:rotX:offset = 0
+            custom rel physxMimicJoint:rotX:referenceJoint = </car_with_xarm/joints/xarm_parallel_left_joint>
+        }
+    }
+
+    over "xarm_left_inner_knuckle" (
+        active = false
+    )
+    {
+    }
+
+    over "xarm_left_outer_knuckle" (
+        active = false
+    )
+    {
+    }
+
+    over "xarm_right_inner_knuckle" (
+        active = false
+    )
+    {
+    }
+
+    over "xarm_right_outer_knuckle" (
+        active = false
+    )
+    {
+    }
+
+    over "xarm_left_finger" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.000022135386, 0.000022153568, 0.000008225699)
+        float physics:mass = 0.048304
+        quatf physics:principalAxes = (1, 0, 0, 0)
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, -0.9999999999735607, 0.000007271766662411105, 0), (0, -0.000007271766662411105, -0.9999999999735607, 0), (0.2580000162124634, -0.059966158743581625, 0.10550040362755891, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+
+        over "visuals"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (5.551115123125783e-17, 0.010038536041975021, -0.02753853634931147, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        def Mesh "parallel_shape" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+            prepend references = @../assets/configuration/mobile_manipulator_v02_merged_base.usd@</meshes/left_finger/mesh>
+        )
+        {
+            rel material:binding = None
+            uniform token physics:approximation = "convexHull"
+            bool physics:collisionEnabled = 1
+            uniform token purpose = "guide"
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0.010038536041975021, -0.02753853634931147, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+    }
+
+    over "xarm_link6"
+    {
+        def "parallel_visuals"
+        {
+            def Xform "left_outer"
+            {
+                custom double3 visual:baseAnchor = (0, 0.03500000014901161, 0.059098001569509506)
+                custom double3 visual:closedTip = (5.551115123125783e-17, 0.027003206041975022, 0.10096146365068853)
+                custom string visual:jointName = "xarm_parallel_left_joint"
+                custom double3 visual:motionAxis = (0, 1, 0)
+                custom double3 visual:sourceTip = (0, 0.035464998334646225, 0.04203899949789047)
+                matrix4d xformOp:transform = ( (1, -6.542383581852849e-16, -7.789778880159455e-16, 0), (6.525097608097185e-16, 0.996746024101816, 0.0005138508804858255, 0), (7.699967658087005e-16, -0.00823973443734023, 0.9953909193928194, 0), (0, 0.03500000014901161, 0.059098001569509506, 1) )
+                uniform token[] xformOpOrder = ["xformOp:transform"]
+
+                def Mesh "mesh" (
+                    prepend references = @../assets/configuration/mobile_manipulator_v02_merged_base.usd@</meshes/left_outer_knuckle/mesh>
+                )
+                {
+                    rel material:binding = </car_with_xarm/Looks/DefaultMaterial>
+                }
+            }
+
+            def Xform "right_outer"
+            {
+                custom double3 visual:baseAnchor = (0, -0.03500000014901161, 0.059098001569509506)
+                custom double3 visual:closedTip = (5.551115123125783e-17, -0.027003206041975022, 0.10096146365068853)
+                custom string visual:jointName = "xarm_parallel_right_joint"
+                custom double3 visual:motionAxis = (0, -1, 0)
+                custom double3 visual:sourceTip = (0, -0.035464998334646225, 0.04203899949789047)
+                matrix4d xformOp:transform = ( (1, 6.542383581852849e-16, -7.789778880159455e-16, 0), (-6.525097608097185e-16, 0.996746024101816, -0.0005138508804858255, 0), (7.699967658087005e-16, 0.00823973443734023, 0.9953909193928194, 0), (0, -0.03500000014901161, 0.059098001569509506, 1) )
+                uniform token[] xformOpOrder = ["xformOp:transform"]
+
+                def Mesh "mesh" (
+                    prepend references = @../assets/configuration/mobile_manipulator_v02_merged_base.usd@</meshes/right_outer_knuckle/mesh>
+                )
+                {
+                    rel material:binding = </car_with_xarm/Looks/DefaultMaterial>
+                }
+            }
+        }
+    }
+
+    over "xarm_right_finger" (
+        prepend apiSchemas = ["PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0)
+        float3 physics:diagonalInertia = (0.000022135386, 0.000022153568, 0.000008225699)
+        float physics:mass = 0.048304
+        quatf physics:principalAxes = (1, 0, 0, 0)
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, -0.9999999999735607, 0.000007271766662411105, 0), (0, -0.000007271766662411105, -0.9999999999735607, 0), (0.2580000162124634, 0.05996318125324752, 0.10549953152938246, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+
+        over "collisions" (
+            active = false
+        )
+        {
+        }
+
+        over "visuals"
+        {
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (5.551115123125783e-17, -0.010038536041975021, -0.02753853634931147, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        def Mesh "parallel_shape" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]
+            prepend references = @../assets/configuration/mobile_manipulator_v02_merged_base.usd@</meshes/right_finger/mesh>
+        )
+        {
+            rel material:binding = None
+            uniform token physics:approximation = "convexHull"
+            bool physics:collisionEnabled = 1
+            uniform token purpose = "guide"
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, -0.010038536041975021, -0.02753853634931147, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+    }
+}

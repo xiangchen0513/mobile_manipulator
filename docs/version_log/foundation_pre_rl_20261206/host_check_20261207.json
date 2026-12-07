@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-07",
+  "gpu": "RTX 2060 6144 MiB",
+  "pci": "01:00.0",
+  "display_active": true,
+  "driver": "580.196.07",
+  "nvidia_smi": "PASS",
+  "free_vram_before_mib": 5640,
+  "memory_available_before_gib": 10,
+  "swap": 0,
+  "root": "/dev/sda2 rw ext4",
+  "home": "/dev/sda3 rw ext4",
+  "isaac_instances_before": [],
+  "selected_device": "cpu",
+  "cuda_visible_devices": null,
+  "previous_host": "2026-12-06 dual RTX 3070 Ti NVML mismatch retained separately",
+  "no_system_modifications": true
+}

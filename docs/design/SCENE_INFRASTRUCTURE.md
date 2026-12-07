@@ -1,5 +1,44 @@
 # 场景基础设施——C0
 
+## 2026-10-15：蓝色 Occluder 改为动态 Object
+
+本节描述当前工作区变更；下文 C0/C3/C3.7 的原始实现和验收记录保留为历史证据。其中“蓝块 static、不可推动”的描述已由本节取代，不追改历史 PASS。
+
+- 原因：`TabletopScene` 过去调用 `static_box`，只有 Collision、没有 RigidBody；Safety-2A 的 Object 角色仅决定接触语义，不会让固定 collider 自动变成动态物体。
+- 实现：蓝块复用红块的 `RigidObject + CuboidCfg` 路径，显式启用动态刚体和重力，保持 Collision。未新增机器人 body/joint，未更改夹爪、轮地支撑、Common Action、ContactSafety 或 GUI 稳定性断言。
+- 原有尺寸 `0.045×0.08×0.12 m`、XY `(0.95,0.04)`、蓝色外观、prim path 和 Object 角色不变。配置 `position` 仍表示原落桌布局；新增 `spawn_position` 仅在该位置上方加 2 mm 初始化净空。40 cm 场景的初始中心 z=0.462 m，`experiment1_table50` 为 0.562 m，沉降后的名义中心仍分别为 0.46/0.56 m。红块、桌板、桌腿几何和物体 XY 布局不变；无蓝块的 preset 不创建额外刚体。
+- 质量：以 **500 kg/m³ 轻木材等效密度**作为仿真假设，体积 0.000432 m³，质量 **0.216 kg**；不是实物标定。PhysX 根据均匀长方体自动计算主惯量，理论值为 `(0.0003744, 0.00029565, 0.00015165) kg·m²`。不手填零惯量或异常质量。
+- 材料：沿用场景静/动摩擦 **0.5/0.5**、恢复系数 **0**。机器人–Object 保留真实接触反力，角色策略继续允许此类接触；Table 仍为 Fixture。
+- Reset：`TabletopScene.reset()` 同时写回红蓝物体默认位置/姿态、清六维速度、重置并刷新缓冲；GUI 仍通过同一个 Whole-scene Reset 调用并 settle。普通 `update()` 只读取/刷新物理状态，不恢复物体位置。
+- 状态同步：`TabletopScene.collision_body_poses()` 提供红蓝物体实际 PhysX 缓冲 pose，GUI 合并到原机器人 pose map。RuntimeBaseSafety 原有 OBB/近距算法不变，蓝块的 OBB 现在随实际平移/旋转更新，不缓存初始世界位置。
+- 接触观测：CPU 的 `enable_contact_reporting` 在初始化前覆盖新增刚体；GPU 现有适配器按非 Robot dynamic body 注册 sensor 和 body filter，蓝块与红块均进入该路径，无需另写 adapter 或改接触策略。
+- 直接兼容：`occlusion_scene` 的动态刚体检查、Reset 检查及采集时蓝块 pose 来源改为实际状态；RGB-D/mask 算法和旧 G1 走廊函数保持原样。旧走廊仍只适用于原参考布局/旧夹爪，不能用它解释任意推动后的场景；当前 parallel 下的既有拒绝条件保留。`check_experiment1_scene` 的初始蓝块高度检查同步计入 2 mm 净空。
+
+定向单元测试：`test_dynamic_occluder.py`、`test_experiment1_scene.py`、`test_contact_policy.py` 共 **28 项通过**，涵盖双物体 Reset、更新不回写位姿、移动/转动后的 OBB、角色不变、GPU 双动态物体注册与无蓝块场景。结果见 [unit_tests.txt](../../generated/evidence/dynamic_occluder/20261015_141124_441836/unit_tests.txt)。
+
+物理检查使用 [check_dynamic_occluder.py](../../tools/diagnostics/check_dynamic_occluder.py)，复用正式 GUI、无相机、`experiment1_table50`、`cuda:1`、单渲染 GPU。检查记录以 `physics_report.json` 的 `pass_test` 为准，不能只看进程退出码（Kit 关闭可能覆盖未展开异常的退出码）。
+
+首次运行在初始化第 10 步由诊断额外 2° 门限停止（2.0617°，尚无移动/接触命令）；这不是 GUI 原有 5° 断言触发。质量、惯量、摩擦、GPU 注册已检查，前几步记录到蓝块从 2 mm 净空受重力下降。失败 [physics_report.json](../../generated/evidence/dynamic_occluder/20261015_141124_441836/physics_report.json)、[日志](../../generated/evidence/dynamic_occluder/20261015_141124_441836/physics.log) 原样保留。后续检查将额外 2° 保护限定于正常 settle 完成后的运动，初始化仍执行原 GUI 全部断言；没有提高既有阈值或改机器人参数。
+
+重试 **PASS**：仅一组完整物理实验，4735 个物理步，应用创建后约 201.95 s、含启动退出共约 220.53 s；在预设 240 s 应用内时限内完成。使用双 RTX 3070 Ti 的显示 GPU 1（PCI 67:00.0），启动前约 7188 MiB 可用显存；`CUDA_VISIBLE_DEVICES` 未设置。两次运行串行，前后均核对宿主进程完全退出。
+
+| 检查 | 实际结果 |
+| --- | --- |
+| 运行质量、惯量、材质 | 0.216000006 kg；惯量对角与上述均匀 box 理论值一致；摩擦/恢复 0.5/0.5/0 |
+| 重力与稳定放置 | 初始蓝块 z 从 0.562 m 下落，首次 vz≈−0.08175 m/s；沉降后蓝/红底面均约 0.500000 m，最后 1 s 位置范围分别约 0.000358/0.000179 mm，无持续漂移或翻倒 |
+| 低速实际接触 | 以 Arm base −Y jog 5 mm/s，获得蓝块约 **4.011 mm** 的 −Y 位移后结束；首次加载至停止不足 1 s，峰值反力 **1.433 N** |
+| 实际接触身份 | `/World/Robot/xarm_link6/collisions` 对 `/World/Scene/Occluder/geometry/mesh`，来源 `GPU_CONTACT_TENSOR`；这是腕部/夹爪外壳合并碰撞体，不能声称本次验证的是独立 finger collider |
+| 角色与反力 | `robot_object`，shared_stop/base_filter 均 false；真实反力保留，共享安全始终 NORMAL；原 Fixture 规则由定向单元测试覆盖 |
+| 撤离后 | 蓝块重新稳定落桌，仍保留约 **2.230 mm** −Y 位移；最后 1 s 无机器人接触反力。接触期有短暂轻微倾斜，未倾覆；没有任何正常步的位置恢复写入 |
+| 双物体 Reset | PhysX 直接回读红 `(1,0,0.527)`、蓝 `(0.95,0.04,0.562)`，identity 姿态、六维速度全零；缓冲一致；360 步后两块再次稳定落桌 |
+| 安全几何同步 | 每步蓝块 OBB 中心与实时 root pose 一致；平移/旋转后净空随动另由单元测试覆盖 |
+| Foundation 保持 | 9 个机器人 body、8 个 joints；stiffness/damping/max_force/limits 前后完全相同；原轮地 support audit 通过；GUI step 与旧走廊函数和任务前源码 AST 一致 |
+| 跟踪误差 | 侧推最大约 **0.306°**；全部正常运动阶段最大约 **0.354°**；初始化/Reset 落地瞬态最大约 **2.768°**，单独记录，不冒称全过程低于 2° |
+
+成功证据：[physics_report.json](../../generated/evidence/dynamic_occluder/20261015_142255_809701/physics_report.json)、[逐步 trace.json](../../generated/evidence/dynamic_occluder/20261015_142255_809701/trace.json)、[分阶段指标](../../generated/evidence/dynamic_occluder/20261015_142255_809701/phase_metrics.json)、[physics.log](../../generated/evidence/dynamic_occluder/20261015_142255_809701/physics.log)。启动日志存在 Kit/插件环境提示；检查结果由报告内断言与真实状态/接触决定，不声称日志完全无警告。
+
+CPU 实际物理运行、完整 Mission 01/02/03、RGB-D、长时间或高速推动不在本轮验证范围；CPU 接入经过源码/单元测试检查，不冒称 CPU 动态接触实测 PASS。
+
 ## Robot / Scene / Task 分层
 
 Robot 是完整 mobile manipulator（base、arm、gripper，以及模型中已有相机挂载结构）；其配置、action、mimic、physics 保持 Foundation Control 版本。Scene 只描述世界物体、几何、初始 pose、collision 与 rigid-body 属性。Task 未来负责目标、success、observation、grasp、reward；C0 不创建 Task。

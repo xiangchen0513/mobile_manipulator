@@ -1,0 +1,15 @@
+{
+  "status": "NOT RUN: startup timeout before Demo construction",
+  "device": "cpu",
+  "gpu": "RTX 2060",
+  "exit_code": 137,
+  "external_timeout_s": 180,
+  "grace_before_kill_s": 15,
+  "shutdown": "SIGINT deadline then timeout escalation SIGKILL; not graceful Demo cleanup",
+  "last_progress": "Waiting for RtPso async group async compilation",
+  "iommu": "enabled warning; P2P validation proceeded; no evidence of blocking modal cause",
+  "physics_regression": "NOT RUN",
+  "screenshots": "NOT PRODUCED (scene not initialized)",
+  "next_grasp_run": "NOT RUN (stopped after startup timeout per AGENTS)",
+  "cause": "Unresolved; cannot infer OOM, hardware fault, or gripper failure from startup wait alone"
+}

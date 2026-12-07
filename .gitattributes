@@ -1,0 +1,2 @@
+# Unified diff 的空白上下文行须保留前导空格，不能为格式检查改坏恢复补丁。
+docs/version_log/foundation_pre_rl_20261206/isaaclab_local.patch whitespace=-blank-at-eol

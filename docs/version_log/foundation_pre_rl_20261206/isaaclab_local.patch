@@ -1,0 +1,28 @@
+diff --git a/apps/isaaclab.python.kit b/apps/isaaclab.python.kit
+index 8829ad1..2dc1b2a 100644
+--- a/apps/isaaclab.python.kit
++++ b/apps/isaaclab.python.kit
+@@ -296,6 +296,6 @@ fabricUpdateJointStates = false
+ # set the S3 directory manually to the latest published S3
+ # note: this is done to ensure prior versions of Isaac Sim still use the latest assets
+ [settings]
+-persistent.isaac.asset_root.default = "http://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/4.5"
+-persistent.isaac.asset_root.cloud = "http://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/4.5"
+-persistent.isaac.asset_root.nvidia = "http://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/4.5"
++persistent.isaac.asset_root.default = "/media/xiangchen/Shared/isaacsim_assets/Assets/Isaac/4.5"
++persistent.isaac.asset_root.cloud = "/media/xiangchen/Shared/isaacsim_assets/Assets/Isaac/4.5"
++persistent.isaac.asset_root.nvidia = "/media/xiangchen/Shared/isaacsim_assets/Assets/Isaac/4.5"
+diff --git a/source/isaaclab/isaaclab/utils/assets.py b/source/isaaclab/isaaclab/utils/assets.py
+index 2318a9b..03963f0 100644
+--- a/source/isaaclab/isaaclab/utils/assets.py
++++ b/source/isaaclab/isaaclab/utils/assets.py
+@@ -21,7 +21,8 @@ from typing import Literal
+ import carb
+ import omni.client
+ 
+-NUCLEUS_ASSET_ROOT_DIR = carb.settings.get_settings().get("/persistent/isaac/asset_root/cloud")
++# NUCLEUS_ASSET_ROOT_DIR = carb.settings.get_settings().get("/persistent/isaac/asset_root/cloud")
++NUCLEUS_ASSET_ROOT_DIR = "/media/xiangchen/Shared/isaacsim_assets/Assets/Isaac/4.5"
+ """Path to the root directory on the Nucleus Server."""
+ 
+ NVIDIA_NUCLEUS_DIR = f"{NUCLEUS_ASSET_ROOT_DIR}/NVIDIA"

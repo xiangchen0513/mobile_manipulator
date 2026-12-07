@@ -8,6 +8,7 @@ class TabletopScene:
     def __init__(self, stage, cfg):
         self.cfg = cfg
         self.target = None
+        self.occluder = None
         if cfg is None:
             return  # Empty preserves the original stage exactly.
         UsdGeom.Xform.Define(stage, '/World/Scene')
@@ -41,13 +42,37 @@ class TabletopScene:
             init_state=RigidObjectCfg.InitialStateCfg(pos=cfg.target_position)))
         if cfg.occluder is not None:
             obstacle = cfg.occluder
-            static_box(obstacle.path, obstacle.size, obstacle.position, obstacle.diffuse_color)
+            self.occluder = RigidObject(RigidObjectCfg(prim_path=obstacle.path,
+                spawn=sim_utils.CuboidCfg(size=obstacle.size,
+                    rigid_props=sim_utils.RigidBodyPropertiesCfg(
+                        rigid_body_enabled=True, kinematic_enabled=False, disable_gravity=False),
+                    # PhysX 根据均匀 cuboid 的质量和几何计算惯量。
+                    mass_props=sim_utils.MassPropertiesCfg(mass=obstacle.mass),
+                    collision_props=sim_utils.CollisionPropertiesCfg(), physics_material=material,
+                    visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=obstacle.diffuse_color)),
+                init_state=RigidObjectCfg.InitialStateCfg(pos=obstacle.spawn_position)))
 
     def reset(self):
-        if self.target is not None:
-            self.target.write_root_state_to_sim(self.target.data.default_root_state.clone())
-            self.target.reset()
+        for obj in (self.target, self.occluder):
+            if obj is not None:
+                state = obj.data.default_root_state.clone()
+                state[:, 7:] = 0.
+                obj.write_root_state_to_sim(state)
+                obj.reset()
+                obj.update(0.)
 
     def update(self, dt):
-        if self.target is not None:
-            self.target.update(dt)
+        for obj in (self.target, self.occluder):
+            if obj is not None:
+                obj.update(dt)
+
+    def collision_body_poses(self):
+        """供既有 collider OBB 使用的实际刚体姿态；不读取可能滞后的 USD world pose。"""
+        from .collision_geometry import pose_matrix
+        poses = {}
+        for obj in (self.target, self.occluder):
+            if obj is not None:
+                state = obj.data.root_state_w[0].detach().cpu().numpy()
+                name = obj.cfg.prim_path.rsplit('/', 1)[-1]
+                poses[name] = pose_matrix(state[:3], state[3:7])
+        return poses

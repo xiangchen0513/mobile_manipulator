@@ -1,0 +1,5 @@
+# 保留历史软件默认；实际运行按 AGENTS.md 核对设备并由 CLI --device 覆盖。
+device: cpu  # cpu / cuda / cuda:N；不自动选择或重映射 GPU
+physics_dt_s: 0.008333333333333333  # s，原 1/120 的同一 float 值
+# performance / balanced / quality / xr；CLI 优先。
+rendering_mode: performance

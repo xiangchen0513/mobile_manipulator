@@ -1,0 +1,34 @@
+# Common Action g∈[0,1]，0 关闭 / 1 打开；不可通过本文件改接口语义。
+selection:
+  # legacy_g1 或 parallel；当前默认保持 parallel，重启才生效。
+  type: parallel
+legacy_g1:
+  # 角度 rad；开闭映射须与旧 USD 关节极限一致，不能只改 YAML。
+  q_min: 0.0
+  q_max: 0.85
+  closed_joint_position: 0.85
+  open_joint_position: 0.0
+  initial_opening: 1.0  # g，运行时 Reset
+  # 构建期 PhysX 工程耦合参数；GUI 不根据此处重新写 USD mimic。
+  mimic_natural_frequency: 400.0  # PhysX naturalFrequency 原工程值，不作为实测 Hz 标定
+  mimic_damping_ratio: 1.0  # 无量纲
+parallel:
+  # m；q_min/q_max 用于资产构建和运行范围检查。
+  # 开闭映射须与已生成 USDA 一致，改限位需要另行审阅并重建资产。
+  q_min: 0.0
+  q_max: 0.043
+  closed_joint_position: 0.0
+  open_joint_position: 0.043
+  initial_opening: 1.0  # g，运行时 Reset
+  open_tolerance: 0.001  # m，运行时到位判据
+  close_tolerance: 0.001  # m，运行时到位判据
+  max_target_speed: 0.04  # m/s，运行时 target 限速；不是资产 max_velocity
+  # 以下为资产构建期参数：编辑后仅重启 GUI 不会改变已生成 USDA。
+  minimum_gap: 0.002  # m，两夹面关闭时净空
+  finger_size: [0.032, 0.03192934, 0.06692934]  # m，xyz；与原 visual 包络校验
+  finger_center_z: 0.1285  # m，相对 xarm_link6 / 原夹爪基座
+  finger_mass: 0.048304  # kg，每根手指
+  stiffness: 2000.0  # force Drive，N/m
+  damping: 30.0  # N·s/m
+  max_force: 10.0  # N，主 Drive 总广义力上限，非每个指尖力
+  max_velocity: 0.05  # m/s，USDA 关节速度限制

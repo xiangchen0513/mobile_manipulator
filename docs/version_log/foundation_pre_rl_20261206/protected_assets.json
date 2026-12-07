@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "unchanged_files": 21,
+  "basis": "archive_manifest.json assets/description hashes; compared after tests and startup timeout",
+  "format_only_files": [
+    "description/parallel_gripper.usda",
+    "description/parallel_gripper_visual_baseline.usda"
+  ],
+  "format_change": "Only extra EOF blank line removed after archive; USD contents otherwise byte-identical, no properties changed"
+}

@@ -1,0 +1,294 @@
+{
+  "roots": [
+    {
+      "root": "description/parallel_gripper.usda",
+      "usd_version": [
+        0,
+        22,
+        11
+      ],
+      "layers": [
+        {
+          "path": "description/parallel_gripper.usda",
+          "sha256": "4f5148c34b8c9c599c90113c77b40d104af7f54b8b28d28af49322450bf997a3",
+          "bytes": 9015
+        },
+        {
+          "path": "assets/configuration/mobile_manipulator_v02_merged_base.usd",
+          "sha256": "1b3dd4f2fa373a2a910c4692cbbd057e533238ed45cb57eb64b267c94cd48cd3",
+          "bytes": 37675991
+        },
+        {
+          "path": "assets/mobile_manipulator_v02_collisionfix.usd",
+          "sha256": "bb87570ca76de3d5a05ee72b87e03789042ca63566164e9ef89be7af52b86564",
+          "bytes": 1619
+        },
+        {
+          "path": "assets/mobile_manipulator_v02_merged.usd",
+          "sha256": "81c74682dd4b926b9037bdecd3aab9eae91368b1d5ef41eb690a48ff668b3a5c",
+          "bytes": 1632
+        },
+        {
+          "path": "assets/configuration/mobile_manipulator_v02_merged_physics.usd",
+          "sha256": "c22364e93254d268655e5e5ea5f4be31fff99e3db51fcda89c673d919d2ec79b",
+          "bytes": 6391
+        },
+        {
+          "path": "assets/configuration/mobile_manipulator_v02_merged_sensor.usd",
+          "sha256": "d994a609218b1b0108a93d0817315da2655485c2f25b06c99278f49c34f01250",
+          "bytes": 653
+        }
+      ],
+      "other_assets": [],
+      "unresolved": [
+        "OmniPBR.mdl"
+      ],
+      "joint_types": [
+        [
+          "/car_with_xarm/joints/xarm_joint1",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint2",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint3",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint4",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint5",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint6",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_parallel_left_joint",
+          "PhysicsPrismaticJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_parallel_right_joint",
+          "PhysicsPrismaticJoint"
+        ]
+      ],
+      "rigid_bodies": [
+        "/car_with_xarm/base_footprint",
+        "/car_with_xarm/xarm_link1",
+        "/car_with_xarm/xarm_link2",
+        "/car_with_xarm/xarm_link3",
+        "/car_with_xarm/xarm_link4",
+        "/car_with_xarm/xarm_link5",
+        "/car_with_xarm/xarm_link6",
+        "/car_with_xarm/xarm_left_finger",
+        "/car_with_xarm/xarm_right_finger"
+      ],
+      "mesh_count": 33
+    },
+    {
+      "root": "description/parallel_gripper_visual_baseline.usda",
+      "usd_version": [
+        0,
+        22,
+        11
+      ],
+      "layers": [
+        {
+          "path": "description/parallel_gripper_visual_baseline.usda",
+          "sha256": "3657cda67d00bd67ded586ec792dc46a35f72898580bdf779231cc61387bd5ca",
+          "bytes": 6548
+        },
+        {
+          "path": "assets/configuration/mobile_manipulator_v02_merged_base.usd",
+          "sha256": "1b3dd4f2fa373a2a910c4692cbbd057e533238ed45cb57eb64b267c94cd48cd3",
+          "bytes": 37675991
+        },
+        {
+          "path": "assets/mobile_manipulator_v02_collisionfix.usd",
+          "sha256": "bb87570ca76de3d5a05ee72b87e03789042ca63566164e9ef89be7af52b86564",
+          "bytes": 1619
+        },
+        {
+          "path": "assets/mobile_manipulator_v02_merged.usd",
+          "sha256": "81c74682dd4b926b9037bdecd3aab9eae91368b1d5ef41eb690a48ff668b3a5c",
+          "bytes": 1632
+        },
+        {
+          "path": "assets/configuration/mobile_manipulator_v02_merged_physics.usd",
+          "sha256": "c22364e93254d268655e5e5ea5f4be31fff99e3db51fcda89c673d919d2ec79b",
+          "bytes": 6391
+        },
+        {
+          "path": "assets/configuration/mobile_manipulator_v02_merged_sensor.usd",
+          "sha256": "d994a609218b1b0108a93d0817315da2655485c2f25b06c99278f49c34f01250",
+          "bytes": 653
+        }
+      ],
+      "other_assets": [],
+      "unresolved": [
+        "OmniPBR.mdl"
+      ],
+      "joint_types": [
+        [
+          "/car_with_xarm/joints/xarm_joint1",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint2",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint3",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint4",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint5",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint6",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_parallel_left_joint",
+          "PhysicsPrismaticJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_parallel_right_joint",
+          "PhysicsPrismaticJoint"
+        ]
+      ],
+      "rigid_bodies": [
+        "/car_with_xarm/base_footprint",
+        "/car_with_xarm/xarm_link1",
+        "/car_with_xarm/xarm_link2",
+        "/car_with_xarm/xarm_link3",
+        "/car_with_xarm/xarm_link4",
+        "/car_with_xarm/xarm_link5",
+        "/car_with_xarm/xarm_link6",
+        "/car_with_xarm/xarm_left_finger",
+        "/car_with_xarm/xarm_right_finger"
+      ],
+      "mesh_count": 31
+    },
+    {
+      "root": "assets/mobile_manipulator_v02_collisionfix.usd",
+      "usd_version": [
+        0,
+        22,
+        11
+      ],
+      "layers": [
+        {
+          "path": "assets/mobile_manipulator_v02_collisionfix.usd",
+          "sha256": "bb87570ca76de3d5a05ee72b87e03789042ca63566164e9ef89be7af52b86564",
+          "bytes": 1619
+        },
+        {
+          "path": "assets/mobile_manipulator_v02_merged.usd",
+          "sha256": "81c74682dd4b926b9037bdecd3aab9eae91368b1d5ef41eb690a48ff668b3a5c",
+          "bytes": 1632
+        },
+        {
+          "path": "assets/configuration/mobile_manipulator_v02_merged_base.usd",
+          "sha256": "1b3dd4f2fa373a2a910c4692cbbd057e533238ed45cb57eb64b267c94cd48cd3",
+          "bytes": 37675991
+        },
+        {
+          "path": "assets/configuration/mobile_manipulator_v02_merged_physics.usd",
+          "sha256": "c22364e93254d268655e5e5ea5f4be31fff99e3db51fcda89c673d919d2ec79b",
+          "bytes": 6391
+        },
+        {
+          "path": "assets/configuration/mobile_manipulator_v02_merged_sensor.usd",
+          "sha256": "d994a609218b1b0108a93d0817315da2655485c2f25b06c99278f49c34f01250",
+          "bytes": 653
+        }
+      ],
+      "other_assets": [],
+      "unresolved": [
+        "OmniPBR.mdl"
+      ],
+      "joint_types": [
+        [
+          "/car_with_xarm/joints/xarm_joint1",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint2",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint3",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint4",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint5",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_joint6",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_drive_joint",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_left_finger_joint",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_left_inner_knuckle_joint",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_right_inner_knuckle_joint",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_right_outer_knuckle_joint",
+          "PhysicsRevoluteJoint"
+        ],
+        [
+          "/car_with_xarm/joints/xarm_right_finger_joint",
+          "PhysicsRevoluteJoint"
+        ]
+      ],
+      "rigid_bodies": [
+        "/car_with_xarm/base_footprint",
+        "/car_with_xarm/xarm_link1",
+        "/car_with_xarm/xarm_link2",
+        "/car_with_xarm/xarm_link3",
+        "/car_with_xarm/xarm_link4",
+        "/car_with_xarm/xarm_link5",
+        "/car_with_xarm/xarm_link6",
+        "/car_with_xarm/xarm_left_outer_knuckle",
+        "/car_with_xarm/xarm_left_finger",
+        "/car_with_xarm/xarm_left_inner_knuckle",
+        "/car_with_xarm/xarm_right_inner_knuckle",
+        "/car_with_xarm/xarm_right_outer_knuckle",
+        "/car_with_xarm/xarm_right_finger"
+      ],
+      "mesh_count": 39
+    }
+  ],
+  "kit_material": {
+    "path": "/home/xiangchen/miniconda3/envs/env_isaaclab/lib/python3.10/site-packages/omni/mdl/core/Base/OmniPBR.mdl",
+    "sha256": "685a82c18b381f1cd29831490e4c356e61dbeac2d86803babc115cd6a4a845db",
+    "note": "Kit search-path dependency; offline USD resolver does not resolve OmniPBR.mdl. Installed material exists; no GPU rendering tested."
+  }
+}

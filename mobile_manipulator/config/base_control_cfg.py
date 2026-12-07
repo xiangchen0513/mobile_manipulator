@@ -3,16 +3,18 @@
 Future normalized policy u in [-1,1]^3 should scale per axis by axis_maxima.
 No RL interface or real command-to-speed calibration is implemented here.
 """
+from .yaml_loader import yaml_defaults
 from dataclasses import dataclass
 import math
 
 
 @dataclass(frozen=True)
+@yaml_defaults('base.yaml')
 class BaseCommandLimits:
     """Body-frame per-axis bounds: vx/vy in m/s, wz in rad/s."""
-    vx_max: float = 1.5
-    vy_max: float = 2.0
-    wz_max: float = 1.5
+    vx_max: float
+    vy_max: float
+    wz_max: float
 
     def __post_init__(self):
         if not all(math.isfinite(v) and v > 0 for v in self.axis_maxima):
@@ -32,4 +34,4 @@ class BaseCommandLimits:
 
 
 BASE_COMMAND_LIMITS = BaseCommandLimits()
-CONFIGURATION_SOURCE = 'mobile_manipulator/config/base_control_cfg.py'
+CONFIGURATION_SOURCE = 'mobile_manipulator/config/values/base.yaml'

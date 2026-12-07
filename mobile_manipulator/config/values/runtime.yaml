@@ -1,0 +1,9 @@
+# 本机 TCP 服务与客户端共用；租期/超时按墙钟秒，不是仿真步数。
+host: 127.0.0.1
+port: 49321
+max_message_bytes: 4096  # byte
+io_timeout_s: 2.0
+max_pending_commands: 128  # 条命令
+base_command_lease_s: 0.5
+max_base_command_lease_s: 5.0
+server_poll_interval_s: 0.05

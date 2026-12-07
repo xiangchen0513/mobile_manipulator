@@ -10,6 +10,7 @@ from PIL import Image
 from scipy.spatial.transform import Rotation
 
 from mobile_manipulator.config.arm_control_cfg import ARM_CONTROL_CFG
+from mobile_manipulator.config.gripper_control_cfg import GRIPPER_CONTROL_CFG
 from mobile_manipulator.config.camera_demo_cfg import resolve_camera_observation_pose
 from mobile_manipulator.control.arm_target import validate_arm_target
 from mobile_manipulator.tasks.ground_truth_grasp import PREGRASP_CLEARANCE_M
@@ -102,6 +103,10 @@ def _mesh_surface_samples(stage, name):
 
 def direct_grasp_obstruction(demo, root):
     """离线放置 C2 已验证 finger mesh pose；绝不向 PhysX 写入这些 pose。"""
+    if demo.gripper.cfg.driver_joint_name != GRIPPER_CONTROL_CFG.driver_joint_name:
+        raise RuntimeError('C3 corridor reference contains legacy_g1 finger geometry/poses; '
+                           "set selection.type: legacy_g1 in config/values/gripper.yaml for this diagnostic. "
+                           'Parallel gripper corridor reference is not validated.')
     reference_path = GRASP_CORRIDOR_REFERENCE_PATH
     reference = json.loads(reference_path.read_text())
     if not reference['pass_test']:
@@ -149,7 +154,6 @@ def direct_grasp_obstruction(demo, root):
 
 
 def _capture(demo, app, out, label):
-    from pxr import UsdGeom
     # RGB、Depth、pose 同一 acquisition step。
     previous = demo.wrist_camera.last_frame
     while demo.wrist_camera.last_frame == previous:
@@ -161,9 +165,9 @@ def _capture(demo, app, out, label):
     T = _pose(data.pos_w[0].cpu().numpy(), data.quat_w_ros[0].cpu().numpy())
     target_state = demo.scene.target.data.root_state_w[0].cpu().numpy().copy()
     obstacle = demo.scene.cfg.occluder
-    obstacle_T = np.asarray(UsdGeom.XformCache().GetLocalToWorldTransform(
-        demo.sim.stage.GetPrimAtPath(obstacle.path))).T
-    obstacle_quat = Rotation.from_matrix(obstacle_T[:3, :3]).as_quat()[[3, 0, 1, 2]]
+    obstacle_state = demo.scene.occluder.data.root_state_w[0].cpu().numpy().copy()
+    obstacle_T = _pose(obstacle_state[:3], obstacle_state[3:7])
+    obstacle_quat = obstacle_state[3:7]
     yy, xx = np.mgrid[:depth.shape[0], :depth.shape[1]]
     rays = np.stack([(xx + .5 - K[0, 2]) / K[0, 0],
                      (yy + .5 - K[1, 2]) / K[1, 1], np.ones_like(xx)], axis=-1) @ T[:3, :3].T
@@ -225,7 +229,9 @@ def run(demo, app, root: Path, *, check=False):
         obstacle = cfg.occluder
         prim = demo.sim.stage.GetPrimAtPath(obstacle.path)
         children = list(Usd.PrimRange(prim))
-        assert not any(p.HasAPI(UsdPhysics.RigidBodyAPI) for p in children)
+        assert demo.scene.occluder is not None
+        assert prim.HasAPI(UsdPhysics.RigidBodyAPI)
+        assert not UsdPhysics.RigidBodyAPI(prim).GetKinematicEnabledAttr().Get()
         colliders = [p for p in children if p.HasAPI(UsdPhysics.CollisionAPI)]
         assert colliders and all(UsdPhysics.CollisionAPI(p).GetCollisionEnabledAttr().Get() for p in colliders)
         lo = np.asarray(obstacle.position) - np.asarray(obstacle.size)/2
@@ -240,7 +246,8 @@ def run(demo, app, root: Path, *, check=False):
         # 初始 robot runtime body bounds 与障碍物分离；不进行碰撞运动实验。
         robot_front, _ = demo._robot_planar_envelope()
         assert robot_front < lo[0], 'Initial robot/occluder bounds overlap'
-        report['geometry'] = dict(static=True, collision_paths=[str(p.GetPath()) for p in colliders],
+        report['geometry'] = dict(static=False, mass_kg=obstacle.mass,
+                                  collision_paths=[str(p.GetPath()) for p in colliders],
                                   target_axis_separation_m=separation.tolist(), table_penetration=False,
                                   initial_robot_front_x=robot_front, initial_robot_gap_x_m=float(lo[0]-robot_front))
         _advance(demo, app, 360)
@@ -263,17 +270,22 @@ def run(demo, app, root: Path, *, check=False):
                 reset_target = demo.scene.target.data.root_pos_w[0].cpu().numpy().copy()
                 assert np.allclose(reset_target, cfg.target_position, atol=1e-6), 'Target reset pose mismatch'
                 assert np.max(np.abs(demo.scene.target.data.root_state_w[0, 7:].cpu().numpy())) < 1e-6
+                reset_occluder = demo.scene.occluder.data.root_state_w[0].cpu().numpy().copy()
+                assert np.allclose(reset_occluder[:3], obstacle.spawn_position, atol=1e-6)
+                assert np.allclose(reset_occluder[3:7], [1., 0., 0., 0.], atol=1e-6)
+                assert np.max(np.abs(reset_occluder[7:])) < 1e-6
                 _advance(demo, app, 360)
                 _observe(demo, app)
                 label = f'reset_{i+1}'
                 row = _capture(demo, app, out, label)
                 report['captures'][label] = row
                 assert row['partial_occlusion']['pass_test']
-                assert np.allclose(row['occluder_pose']['position'], obstacle.position, atol=1e-7)
+                assert np.allclose(row['occluder_pose']['position'], obstacle.position, atol=.002)
                 assert demo.wrist_camera.sensor is sensor and demo.wrist_camera.epoch > epoch
                 assert abs(row['target_pose']['position'][2] - (cfg.table_height + cfg.target_size[2]/2)) < .002
                 report['resets'].append(dict(pass_test=True, restored_target_initial_position=reset_target.tolist(),
-                                             static_occluder_unchanged=True, same_camera_sensor=True))
+                                             restored_occluder_initial_position=reset_occluder[:3].tolist(),
+                                             dynamic_occluder_settled=True, same_camera_sensor=True))
         report['pass_test'] = True
     except SafetyStopError as exc:
         report.update(pass_test=False, failure_reason=exc.failure_reason, error=str(exc))

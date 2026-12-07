@@ -1,0 +1,31 @@
+{
+  "IsaacLab": {
+    "path": "/home/xiangchen/isaac/IsaacLab",
+    "head": "90b79bb2d44feb8d833f260f2bf37da3487180ba",
+    "describe": "v2.1.1",
+    "status": "M apps/isaaclab.python.kit\n M source/isaaclab/isaaclab/utils/assets.py\n?? apps/isaaclab.python.kit.bak\n?? scripts/tutorials/00_sim/spawn_prims_no_deformable.py",
+    "origin": "https://github.com/isaac-sim/IsaacLab.git"
+  },
+  "curobo": {
+    "path": "/home/xiangchen/isaac/third_party/curobo",
+    "head": "78fd485fa82d9b9a063fb4985e371814587e666a",
+    "describe": "v0.8.0-43-g78fd485",
+    "status": "",
+    "origin": "https://github.com/NVlabs/curobo.git"
+  },
+  "xarm_ros2": {
+    "path": "/home/xiangchen/isaac/reference/xarm_ros2",
+    "head": "62936f7ea1846a85f7350de2c4c18f39e6d19715",
+    "describe": "v2.0.0-humble-80-g62936f7",
+    "status": "",
+    "origin": "https://github.com/xArm-Developer/xarm_ros2.git"
+  },
+  "CarNavSim": {
+    "path": "/home/xiangchen/ws_ros2/CarNavSim",
+    "head": "10f12e45b309ce4a5d5bd37bb3aa4d9f18bf4f8d",
+    "describe": "10f12e4",
+    "status": "D src/robot/mycar_description/launch/mycar_display.launch.py\n M src/robot/mycar_description/meshes/back_left_link.STL\n D src/robot/mycar_description/meshes/back_left_link_err.STL\n M src/robot/mycar_description/meshes/back_right_link.STL\n M src/robot/mycar_description/meshes/base_link.STL\n M src/robot/mycar_description/meshes/front_left_link.STL\n M src/robot/mycar_description/meshes/front_right_link.STL\n M src/robot/mycar_description/package.xml\n D src/robot/mycar_description/rviz/real.rviz\n D \"src/robot/mycar_description/urdf/mycar copy.urdf\"\n D src/robot/mycar_description/urdf/mycar.urdf\n D src/robot/mycar_description/urdf/mycar_copy.urdf\n?? src/robot/mycar_description/launch/car_display.launch.py\n?? src/robot/mycar_description/launch/car_xarm_display.launch.py\n?? src/robot/mycar_description/meshes/board.STL\n?? src/robot/mycar_description/meshes/mid360.STL\n?? src/robot/mycar_description/meshes/support.STL\n?? src/robot/mycar_description/rviz/car_display.rviz\n?? src/robot/mycar_description/urdf/car.urdf\n?? src/robot/mycar_description/urdf/car_with_xarm.urdf.xacro\n?? src/robot/xarm_description/",
+    "origin": "NOT_AVAILABLE",
+    "status_note": "Dirty external model-source workspace; only model packages copied read-only, no external changes."
+  }
+}

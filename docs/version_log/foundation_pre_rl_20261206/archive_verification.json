@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "archive_path": "/home/xiangchen/isaac/projects/mobile_manipulator/generated/archives/foundation_pre_rl_20261206/assets_evidence_sources.tar.gz",
+  "archive_bytes": 88718089,
+  "archive_sha256": "7873e57486da569b100a05532ec46a555539452a73ae1d0e6387b45af04dc5ff",
+  "file_count": 983,
+  "uncompressed_bytes": 278928222,
+  "restoration_test_path": "/tmp/foundation_restore_yurk3wm9",
+  "restored_files_verified": 983,
+  "old_archive": {
+    "path": "/home/xiangchen/isaac/project_archives/mobile_manipulator_pre_v1.0_generated_20261003.tar.zst",
+    "sha256": "352d156b6d46bba181c1c6207d1b5458a6d86ef8151f53b834e9bf29d4e7159c",
+    "checksum_matches_record": true,
+    "manifest_members": 2419,
+    "new_project_members_not_in_old": 363,
+    "note": "Old archive checksum verified; historical full member verification retained; old archive not re-extracted this round."
+  },
+  "limits": [
+    "Same filesystem backup, not independent disaster recovery",
+    "Conda/Python packages not bundled except SB3 source snapshot; version inventories provided",
+    "Full shared Isaac asset library and full third-party repos not bundled; required robot USD closure and installed MDL core included",
+    "No GPU/PhysX rendering restoration test"
+  ]
+}

@@ -1,0 +1,28 @@
+# profile 名称、光学 frame 关联及 profile 派生逻辑留在 camera_cfg.py。
+sensor:
+  enable_camera_preview: false
+  width: 640  # pixel
+  height: 480  # pixel
+  update_period: 0.03333333333333333  # s，原 1/30 s
+  clipping_range: [0.02, 10.0]  # m，near/far
+  # 保留 PinholeCameraCfg 原始光学数值；本机 Isaac Lab 文档标为 cm。
+  # 直接传入 USD 光学属性，不作 SI 换算；不是实际 D435 镜头标定。
+  focal_length: 24.0
+  horizontal_aperture: 36.0
+  # 相对已有 optical frame 的偏移；ROS optical +x右、+y下、+z前。
+  offset_position: [0.0, 0.0, 0.0]  # m
+  offset_quaternion_wxyz: [1.0, 0.0, 0.0, 0.0]  # 单位四元数 wxyz
+calibration:
+  # 保留原标定数据与公开常量名称；不在启动时读取 CarNav 仓库。
+  # row-major 3×3 K，fx/fy/cx/cy 单位 pixel；仅 real_* profiles 使用。
+  REAL_D435_INTRINSICS: [610.180, 0.0, 314.694,
+                        0.0, 610.833, 247.336,
+                        0.0, 0.0, 1.0]
+  # 无量纲，仅记录；当前 pinhole 不渲染畸变。
+  REAL_D435_DISTORTION_COEFFICIENTS: [0.0, 0.0, 0.0, 0.0, 0.0]
+  # row-major 4×4 T_gripper_camera；平移 m，旋转无量纲。
+  # 仅 real_extrinsics_candidate 使用，由 Python 映射到 xarm_link6；未经本轮标定。
+  REAL_T_GRIPPER_CAMERA: [-0.02577103, -0.99823327, -0.05353683, 0.065698,
+                         0.99959993, -0.02510791, -0.01302222, -0.0329075,
+                         0.01165502, -0.05385101, 0.99848096, -0.15833409,
+                         0.0, 0.0, 0.0, 1.0]

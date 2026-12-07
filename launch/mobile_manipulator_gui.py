@@ -24,6 +24,7 @@ from mobile_manipulator.config.simulation_cfg import SIMULATION_CFG, validate_de
 from mobile_manipulator.config.camera_demo_cfg import OBSERVATION_POSE_NAMES
 from mobile_manipulator.config.camera_cfg import CAMERA_PROFILE_NAMES, SIM_DEFAULT, get_wrist_camera_config
 from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, get_scene_cfg
+from mobile_manipulator.config.gripper_cfg import get_gripper_cfg, resolve_gripper_type
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -85,6 +86,7 @@ parser.add_argument('--safety-2a-suite', choices=('roles', 'grasp'), default='ro
 AppLauncher.add_app_launcher_args(parser)
 parser.set_defaults(device=SIMULATION_CFG.device, rendering_mode=SIMULATION_CFG.rendering_mode, headless=False)
 args = parser.parse_args()
+GRIPPER_TYPE = resolve_gripper_type()  # 从统一配置读取一次，资产和控制使用相同选择。
 try:
     validate_device(args.device)
 except ValueError as exc:
@@ -189,7 +191,8 @@ from scipy.spatial.transform import Rotation
 from isaacsim.core.api.objects import GroundPlane
 from isaaclab.assets import Articulation
 import isaaclab.sim as sim_utils
-from mobile_manipulator.assets import MOBILE_MANIPULATOR_CFG, ARM_JOINT_NAMES
+from mobile_manipulator.assets import ARM_JOINT_NAMES
+from mobile_manipulator.assets.mobile_manipulator_cfg import get_robot_cfg
 from mobile_manipulator.control import PlanarBaseController, apply_configured_arm_initial_state
 from mobile_manipulator.scene import configure_planar_support, audit_planar_support
 from mobile_manipulator.scene.base_table_safety import BaseTableSafetyCfg, BaseTableSafetyGuard
@@ -222,7 +225,7 @@ class Demo:
         GroundPlane('/World/Ground', size=10., z_position=0.)
         light = sim_utils.DistantLightCfg(intensity=3000.)
         light.func('/World/Light', light)
-        self.robot = Articulation(MOBILE_MANIPULATOR_CFG.copy())
+        self.robot = Articulation(get_robot_cfg(GRIPPER_TYPE))
         self.scene = TabletopScene(self.sim.stage, get_scene_cfg(args.scene))
         self.wrist_camera = None
         if ENABLE_WRIST_CAMERA:
@@ -251,6 +254,8 @@ class Demo:
         assert set(self.wheels) == set(WHEELS)
         # ALL ground collision enable/material overrides remain in the frozen formal helper.
         configure_planar_support(self.sim.stage, self.wheels)
+        from mobile_manipulator.scene.wheel_visuals import MecanumWheelVisuals
+        self.wheel_visuals = MecanumWheelVisuals(self.sim.stage, self.wheels)
         print('[INIT] planar support configured', flush=True)
         self.old_contact_setting = carb.settings.get_settings().get('/physics/disableContactProcessing')
         carb.settings.get_settings().set_bool('/physics/disableContactProcessing', False)
@@ -289,9 +294,12 @@ class Demo:
             angular_speed_rad_s=args.arm_cartesian_angular_speed_rad_s,
             on_gripper_target=self.queue_keyboard_gripper_target,
             safety=self.contact_safety, on_recover=self.request_arm_recovery)
-        self.gripper = GripperTarget(self.robot)
+        self.gripper = GripperTarget(self.robot, get_gripper_cfg(GRIPPER_TYPE))
         self.gripper.reset()
         self.gripper.safety = self.contact_safety
+        from mobile_manipulator.scene.gripper_visuals import ParallelGripperVisuals
+        self.gripper_visuals = ParallelGripperVisuals(self.sim.stage, self.robot)
+        self.gripper_visuals.update()
         self.scene.reset()
         self.camera_preview_dock_task = None
         if self.wrist_camera is not None:
@@ -445,6 +453,8 @@ class Demo:
         applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
         self.arm_home = applied.position
         self.gripper.reset()
+        self.gripper_visuals.update()
+        self.wheel_visuals.reset()
         self.scene.reset()
         if self.wrist_camera is not None:
             self.wrist_camera.reset()
@@ -602,8 +612,10 @@ class Demo:
 
     def collision_body_poses(self):
         from mobile_manipulator.scene.collision_geometry import pose_matrix
-        return {name:pose_matrix(state[:3],state[3:7]) for name,state in
-                zip(self.robot.body_names,array(self.robot.data.body_state_w)[0])}
+        poses = {name:pose_matrix(state[:3],state[3:7]) for name,state in
+                 zip(self.robot.body_names,array(self.robot.data.body_state_w)[0])}
+        poses.update(self.scene.collision_body_poses())
+        return poses
 
     def snapshot(self):
         pose = array(self.robot.data.root_state_w)[0]
@@ -698,6 +710,8 @@ class Demo:
             return None
         self.robot.update(DT)
         self.steps += 1
+        self.gripper_visuals.update()
+        self.wheel_visuals.update(self.robot, DT)
         self.scene.update(DT)
         if self.wrist_camera is not None:
             self.wrist_camera.update(DT)

@@ -1,0 +1,46 @@
+{
+  "version": "2.9.0",
+  "cpu_import": "PASS (no model created/no training/no CUDA allocation)",
+  "dependencies": [
+    {
+      "requirement": "gymnasium<2.0,>=0.29.1",
+      "installed": "1.2.0",
+      "satisfied": true
+    },
+    {
+      "requirement": "numpy<3.0,>=1.20",
+      "installed": "1.26.4",
+      "satisfied": true
+    },
+    {
+      "requirement": "torch<3.0,>=2.8",
+      "installed": "2.7.0+cu128",
+      "satisfied": false
+    },
+    {
+      "requirement": "cloudpickle",
+      "installed": "3.1.2",
+      "satisfied": true
+    }
+  ],
+  "files": [
+    {
+      "path": "/home/xiangchen/miniconda3/envs/env_isaaclab/lib/python3.10/site-packages/stable_baselines3/ppo/ppo.py",
+      "sha256": "724a5f6324bd3c6160e6e3125147df597c0ea9d3c6f5cc0dbc1bcb8731cdb12a"
+    },
+    {
+      "path": "/home/xiangchen/miniconda3/envs/env_isaaclab/lib/python3.10/site-packages/stable_baselines3/__init__.py",
+      "sha256": "a8d5d1b88605932e9d03c6acc37eadc54319bb1b563faf00cd173fbfdf059cf6"
+    },
+    {
+      "path": "/home/xiangchen/isaac/IsaacLab/source/isaaclab_rl/isaaclab_rl/sb3.py",
+      "sha256": "762cd9dadb5bfac893a168e4ac65414aeca24cef17fce2d1190afa3f55ac125b"
+    },
+    {
+      "path": "/home/xiangchen/isaac/IsaacLab/scripts/reinforcement_learning/sb3/train.py",
+      "sha256": "0124fcef8073b0a0b5e61b7aed94ccffb281c6a68f8a07eef9bc1269186efd09"
+    }
+  ],
+  "training_status": "NOT RUN",
+  "compatible": false
+}

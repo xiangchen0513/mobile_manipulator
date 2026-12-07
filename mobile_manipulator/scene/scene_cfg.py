@@ -1,14 +1,25 @@
 """Deterministic scene presets. SI units; no task or controller parameters."""
 from dataclasses import dataclass, replace
+import math
 
 
 @dataclass(frozen=True)
 class OccluderCfg:
-    # x depth, y width, z height; occlusion presets add this fixed collider.
+    # x depth, y width, z height; position 为原有落桌布局，spawn 加微小净空。
     size: tuple[float, float, float] = (.045, .08, .12)
     position: tuple[float, float, float] = (.95, .04, .46)
     path: str = '/World/Scene/Occluder'
     diffuse_color: tuple[float, float, float] = (.08, .25, .65)
+    density_kg_m3: float = 500.  # 轻木材等效密度假设，非实物标定；现有尺寸为 0.216 kg。
+    initial_clearance: float = .002
+
+    @property
+    def mass(self):
+        return math.prod(self.size) * self.density_kg_m3
+
+    @property
+    def spawn_position(self):
+        return (*self.position[:2], self.position[2] + self.initial_clearance)
 
 
 @dataclass(frozen=True)
@@ -39,7 +50,7 @@ class TabletopSceneCfg:
 
     @property
     def entity_roles(self):
-        """任务语义声明；静态遮挡物仍为 Object，角色与颜色/动力学无关。"""
+        """任务语义声明；遮挡物为 Object，角色与颜色/动力学无关。"""
         entries = [(self.table_path, 'Fixture'), (self.target_path, 'Object')]
         if self.occluder is not None:
             entries.append((self.occluder.path, 'Object'))

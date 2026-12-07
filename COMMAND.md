@@ -1,12 +1,23 @@
 # 项目操作命令
 
+> 2026-12-07 换机补充：当前为 RTX 2060 笔记本，驱动/NVML 已能正常查询，按 AGENTS 使用 `--device cpu`；12 月 6 日双 3070 Ti 的 mismatch 属于前一宿主记录。本轮唯一启动在 RTX shader pipeline 编译阶段超时（退出码 137），物理回归 NOT RUN，详见 [收尾报告](docs/version_log/FOUNDATION_PRE_RL_FREEZE.md)。
+
 本文件只列用户直接启动和操作项目的 `launch/` 入口。开发诊断与自动验收入口保留在对应开发文档中。先启动并保持一个 GUI 实例运行，再从另一终端发送命令。控制入口只在 `launch/control/`：
+
+
+当前默认夹爪是 `mobile_manipulator/config/values/gripper.yaml` 的 `selection.type: parallel`；`gripper_cfg.py` 负责读取，不增加 GUI 夹爪参数。修改后重启；legacy_g1 仅保留为旧方案。参数入口见 [PROJECT_CONFIGURATION.md](docs/design/PROJECT_CONFIGURATION.md)。
+
+2026-12-06 双 3070 Ti 宿主 NVIDIA 内核驱动/NVML 不匹配，仍需在该服务器上由用户/管理员处理；12 月 7 日笔记本驱动正常，但启动超时，本轮没有完成物理回归。设备按 AGENTS：双 3070 Ti GUI 用 `cuda:1`，双 3090 默认 `cuda:0`，RTX 2060 笔记本用 `cpu`；服务器命令保留单 GPU 渲染参数。下文未另标注的 CUDA 示例针对双 3070 Ti，CPU 示例用于笔记本，不表示服务器驱动异常时可回退绕过。
 
 ## Terminal 1：先启动 GUI，并保持运行。
 
 ```bash
 cd ~/isaac/projects/mobile_manipulator
 conda activate env_isaaclab
+```
+
+```bash
+python launch/mobile_manipulator_gui.py --device cuda:1 --scene experiment1_table50 --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
 ### 默认空场景
@@ -16,7 +27,7 @@ python launch/mobile_manipulator_gui.py --device cpu
 
 ### 高40长80的桌面场景：
 ```bash
-python launch/mobile_manipulator_gui.py --device cpu --scene tabletop40
+python launch/mobile_manipulator_gui.py --device cuda:1 --scene tabletop40 --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
 ### 高40长160的桌面场景：
@@ -27,14 +38,14 @@ python launch/mobile_manipulator_gui.py --device cpu --scene tabletop40_wide --b
 ### 高40长160的带遮挡物桌面场景：
 ```bash
 python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview
-python launch/mobile_manipulator_gui.py --device cuda:0 --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview
-python launch/mobile_manipulator_gui.py --device cuda:0 --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cuda:1 --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --device cuda:1 --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
 ### 第一版论文实验场景（桌板上表面 50 cm）
 
 ```bash
-python launch/mobile_manipulator_gui.py --device cuda:0 --scene experiment1_table50 --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --device cuda:1 --scene experiment1_table50 --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
 桌板厚 2 cm，复用宽桌及红蓝物体的 XY 布局。此入口只加载场景，不自动执行观察或抓取；50 cm 高度下的姿态可行性尚待预实验。设备选择仍按实际硬件；笔记本可显式使用 `--device cpu`。
@@ -65,14 +76,15 @@ python launch/control/send_runtime_command.py stop
 ```bash
 cd ~/isaac/projects/mobile_manipulator
 conda activate env_isaaclab
-python launch/missions/01_ground_truth_grasp.py --device cpu
-python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device cpu
-python launch/missions/03_occlusion_scene.py --device cpu
+python launch/missions/01_ground_truth_grasp.py --device cuda:1 --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device cuda:1 --kit_args="--/renderer/multiGpu/enabled=false"
+# 仅在明确切换 YAML 为 legacy_g1 并重启时运行旧 C3，parallel 不运行：
+# python launch/missions/03_occlusion_scene.py --device cuda:1 --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
 `01_ground_truth_grasp.py` 是基础真值抓取；`02_ground_truth_grasp_rgbd.py` 默认使用 `real_intrinsics` wrist Camera 和推荐观察姿态，保持抬高的相机以 0.4 m/s 巡航前进、桌边减速，到位后直接从 observation 进入同一套真值抓取，不回 home。保存 before/after RGB、metric Depth、Camera 信息和共享抓取结果。推荐带 `--camera-preview` 运行；完成后保持窗口供观察。关闭窗口或 Ctrl+C 并确认进程完全退出，再启动下一个例程。Camera 全局默认仍为 `sim_default`。
 
-`03_occlusion_scene.py` 加载固定 `occlusion40`，自动启用 `real_intrinsics`、推荐观察姿态和现有 camera preview，保存 RGB/Depth 与场景几何检查结果后保留窗口供观察。它不移动底盘、不执行抓取或自动解决遮挡。详情见 [OCCLUSION_SCENE.md](docs/tasks/OCCLUSION_SCENE.md)。本机严格只运行一个 Isaac Sim；启动下一例程前确认上一进程完全退出。
+`03_occlusion_scene.py` 仅适用于 legacy_g1 的历史走廊检查，parallel 会拒绝，不绕过保护。它加载确定性 `occlusion40`（蓝块现为动态刚体），自动启用 `real_intrinsics`、推荐观察姿态和现有 camera preview，保存 RGB/Depth 与场景几何检查结果后保留窗口供观察。它不移动底盘、不执行抓取或自动解决遮挡。详情见 [OCCLUSION_SCENE.md](docs/tasks/OCCLUSION_SCENE.md)。本机严格只运行一个 Isaac Sim；启动下一例程前确认上一进程完全退出。
 
 
 ## 注：Terminal 1的启动参数说明
@@ -88,7 +100,7 @@ python launch/missions/03_occlusion_scene.py --device cpu
 | `--scene NAME` | `empty` | 选择场景，选项见下表。 |
 | `--base-safety-mode MODE` | `manual_safe` | 选择底盘安全策略，选项见下表。 |
 | `--camera-profile NAME` | `sim_default` | 选择相机配置，选项见下表；非默认 profile 需要同时启用相机。 |
-| `--camera-preview` | 关闭 | 不带值；启用 wrist Camera，并打开实时预览窗口，保留主 Perspective viewport。 |
+| `--camera-preview` | 关闭 | 不带值；启用 wrist Camera，并默认与右侧 Stage 共用标签；停靠失败保留浮动预览，保留主 Perspective viewport。 |
 | `--enable_cameras` | 关闭 | 不带值；启用 RGB/Depth sensor，不主动打开预览窗口。已有 `--camera-preview` 时可省略。 |
 | `--status-hz HZ` | `2` | 终端状态打印频率，允许 `2`～`5` Hz；例如 `--status-hz 3`。 |
 | `--arm-cartesian-speed VALUE` | `0.10` m/s（当前配置默认值） | Numpad 末端平移合速度，有限正数；桌边低速探索可显式设为 `0.03`。 |
@@ -103,16 +115,16 @@ python launch/missions/03_occlusion_scene.py --device cpu
 
 ```bash
 # 服务器或轻量 CUDA 验证：CUDA physics / tensors
-python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --device cuda:0
+python launch/mobile_manipulator_gui.py --scene occlusion40_wide --device cuda:1 --kit_args="--/renderer/multiGpu/enabled=false"
 
 # 当前笔记本日常开发推荐：CPU physics；RTX renderer 仍使用 GPU
-python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --device cpu
+python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide
 
 # 当前笔记本 Camera / manual teleop 推荐：CPU physics + GPU RTX rendering
-python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --device cpu
+python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics
 ```
 
-Mission 01/02/03 也可追加 `--device cuda:0`，沿用同一 GUI device 入口。
+Mission 沿用相同 device 入口；本机用 cuda:1 并关闭多 GPU 渲染。旧 C3 必须另选 legacy_g1，不为此修改 parallel 模型或测试条件。
 
 当前 RTX2060 6GB、约16GB RAM、无 Swap 的笔记本不推荐将 CUDA physics + GUI + Camera 作为日常交互工作流。已有轻量 CUDA 自动化通过不代表该组合在本机始终稳定；视觉异常/卡顿也不能直接判为 OOM。服务器 CUDA 路线保留，详见 [CONFIGURATION.md](docs/design/CONFIGURATION.md)。
 
@@ -122,9 +134,10 @@ Mission 01/02/03 也可追加 `--device cuda:0`，沿用同一 GUI device 入口
 | --- | --- |
 | `empty` | 空场景，保留 robot 与 ground。 |
 | `tabletop40` | 桌面 X 深度 0.60 m、Y 长度 0.80 m、顶面高度 0.40 m，包含 target cube。 |
-| `occlusion40` | 与 `tabletop40` 相同，增加固定 occluder。 |
+| `occlusion40` | 与 `tabletop40` 相同，增加动态 occluder（0.216 kg、重力与碰撞）。 |
 | `tabletop40_wide` | 桌面 X 深度 0.60 m、Y 长度 1.60 m、顶面高度 0.40 m，包含 target cube；四腿随桌面外移。 |
-| `occlusion40_wide` | 与 `tabletop40_wide` 相同，增加固定 occluder。 |
+| `occlusion40_wide` | 与 `tabletop40_wide` 相同，增加动态 occluder（0.216 kg、重力与碰撞）。 |
+| `experiment1_table50` | X 深度 0.60 m、Y 长度 1.60 m；桌板上表面 0.50 m、厚度 0.02 m；红蓝动态物体随桌高放置。 |
 
 #### `--base-safety-mode`：安全策略选项
 
@@ -251,4 +264,4 @@ python launch/control/send_runtime_command.py stop
 python launch/mobile_manipulator_gui.py --device cpu --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --arm-cartesian-speed 0.03 --arm-cartesian-angular-speed-deg-s 10
 ```
 
-永久默认值可修改 `mobile_manipulator/config/arm_control_cfg.py` 的 `arm_cartesian_teleop_speed_m_s`（m/s）和 `arm_cartesian_teleop_angular_speed_rad_s`（rad/s），重启 GUI 生效。配置是请求速度；实际运动仍受关节命令速度、IK 跟踪和碰撞停止约束，较高速度可能触发 IK reject。
+永久默认值可修改 `mobile_manipulator/config/values/arm.yaml` 的 `arm_cartesian_teleop_speed_m_s`（m/s）和 `arm_cartesian_teleop_angular_speed_rad_s`（rad/s），重启 GUI 生效。配置是请求速度；实际运动仍受关节命令速度、IK 跟踪和碰撞停止约束，较高速度可能触发 IK reject。

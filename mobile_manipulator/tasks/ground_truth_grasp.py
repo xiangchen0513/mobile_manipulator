@@ -20,7 +20,6 @@ from mobile_manipulator.control.arm_target import (
 )
 from mobile_manipulator.tasks.safety import task_step
 from mobile_manipulator.config.arm_control_cfg import ARM_CONTROL_CFG
-from mobile_manipulator.config.gripper_control_cfg import GRIPPER_CONTROL_CFG
 from mobile_manipulator.config.simulation_cfg import SIMULATION_CFG
 
 
@@ -318,7 +317,7 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
         # Ground-truth cube pose is read only after dynamic settling above.
         demo.gripper.set_target(1., source='mission_grasp_open')
         open_steps = 0
-        while open_steps < 360 and abs(float(demo.robot.data.joint_pos[0, demo.gripper.joint_ids[0]]) - demo.gripper.joint_target) > .015:
+        while open_steps < 360 and abs(float(demo.robot.data.joint_pos[0, demo.gripper.joint_ids[0]]) - demo.gripper.joint_target) > getattr(demo.gripper.cfg, 'open_tolerance', .015):
             task_step(demo); record_cube_z(); open_steps += 1
         row['stages'].append(dict(name='open_gripper', target_g=1., steps=open_steps))
         move = _execute_arm_target(demo, app, plan['solved']['pregrasp']['q'], DEFAULT_ARM_TARGET_SPEED_RAD_S, record_cube_z)
@@ -388,7 +387,7 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
             stable_contact_steps = stable_contact_steps + 1 if bilateral else 0
             if stable_contact_close:
                 if stable_contact_steps >= HOLD_STEPS and close_steps >= 60: break
-            elif abs(driver - demo.gripper.joint_target) < .01 and close_steps >= 60:
+            elif abs(driver - demo.gripper.joint_target) < getattr(demo.gripper.cfg, 'close_tolerance', .01) and close_steps >= 60:
                 break
         extra_hold_steps = 0 if stable_contact_close else HOLD_STEPS
         for _ in range(extra_hold_steps): task_step(demo); record_cube_z()
@@ -404,10 +403,10 @@ def execute_trial(demo, app, root, trial_index, chain, ik_types, *, out_dir, gra
         row['post_close_diagnostic'] = dict(
             target_root_state=_object_state(demo.scene.target).tolist(),
             gripper_q={name: float(demo.robot.data.joint_pos[0, demo.robot.joint_names.index(name)])
-                       for name in (GRIPPER_CONTROL_CFG.driver_joint_name, *GRIPPER_CONTROL_CFG.follower_joint_names)},
+                       for name in (demo.gripper.cfg.driver_joint_name, *demo.gripper.cfg.follower_joint_names)},
             gripper_target_q=float(demo.gripper.joint_target),
             authored_position_targets=demo.robot.root_physx_view.get_dof_position_targets()[0,
-                [demo.robot.joint_names.index(name) for name in (GRIPPER_CONTROL_CFG.driver_joint_name,*GRIPPER_CONTROL_CFG.follower_joint_names)]].detach().cpu().tolist(),
+                [demo.robot.joint_names.index(name) for name in (demo.gripper.cfg.driver_joint_name,*demo.gripper.cfg.follower_joint_names)]].detach().cpu().tolist(),
             finger_body_states={name: _body_state(demo, name).tolist()
                                 for name in ('xarm_left_finger','xarm_right_finger')},
             finger_mesh_world_bounds={name:_jsonable(_finger_mesh_world_bounds(demo,name))

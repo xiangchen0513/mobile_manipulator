@@ -1,0 +1,5 @@
+{
+  "host_process_check": true,
+  "isaac_processes": [],
+  "shutdown": "timeout forced stop; no next instance started"
+}

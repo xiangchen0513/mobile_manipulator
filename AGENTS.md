@@ -203,20 +203,27 @@ COMMAND.md 只记录用户直接操作项目所需的命令，命令入口应位
 本项目使用可移动 Ubuntu，可能运行在笔记本或不同的实验室服务器。**每个新的 Codex 会话，首次启动 Isaac 前**，在实际宿主机上做一次轻量只读检查；同一会话内不必每次重复，换机、重启或资源异常时再检查：
 
 ```bash
-nvidia-smi --query-gpu=index,name,memory.total,memory.free,utilization.gpu --format=csv,noheader,nounits
+nvidia-smi --query-gpu=index,name,pci.bus_id,display_active,memory.total,memory.free,utilization.gpu --format=csv,noheader,nounits
 free -h
 swapon --show
 printf 'CUDA_VISIBLE_DEVICES=%s\n' "${CUDA_VISIBLE_DEVICES:-<not set>}"
 ```
 
-- RTX 2060 Laptop 6GB：日常 GUI、Camera、人工遥控和场景开发，推荐显式 `--device cpu`；轻量、无 Camera 的 headless CUDA 诊断可按任务要求显式启用。
-- 实验室 RTX 3070 Ti 8GB：优先使用有足够余量的 CUDA 设备；重负载任务先做小规模资源验证。
-- 实验室 RTX 3090 24GB：优先使用 CUDA，后续训练时尽量让仿真与策略运行在选定的同一设备。
-- 其他/未识别硬件：按实际驱动、可见设备、显存余量和任务需求决定，不根据主机名猜测，也不以 GPU 型号代替实测。
-- 启动参数明确写出 `--device cpu` 或 `--device cuda:N`；核对 `CUDA_VISIBLE_DEVICES` 导致的索引重映射，不要继承另一台机器的 CPU 示例命令。
-- CPU Physics 仍可能使用 GPU 进行 RTX/Camera 渲染。多 GPU 服务器 GUI 启动保留已验证的 `--kit_args="--/renderer/multiGpu/enabled=false"`，该设置不等于禁用 CUDA Physics。
-- CUDA 初始化失败或资源不足时先报告，不得静默回退 CPU 后宣称 CUDA 验收通过；不自动改驱动、系统 Swap 或全局 Device 默认值。
-- 开始任务时简要说明当前 GPU、可用显存、本轮推荐/实际 Device。硬件检查不等于运行性能基准测试。
+**三台已知设备的默认选择（核对实际显卡、编号与可用资源后执行，不按主机名或上次会话推断）：**
+
+| 设备 | 本项目默认 Physics Device | 已知注意事项 |
+| --- | --- | --- |
+| 用户笔记本：RTX 2060 Laptop 6GB | 显式 `--device cpu` | GUI、Camera、人工遥控和场景开发按 CPU Physics 启动；CPU Physics 不代表禁用 GPU 渲染。轻量无 Camera headless CUDA 诊断仅在任务明确要求时另行授权。 |
+| 实验室较弱服务器：双 RTX 3070 Ti，每张 8GB | **GUI 默认 `--device cuda:1`** | 已实测 GPU 1（PCI 67:00.0）承担活动显示输出，`cuda:1` GUI 视觉验收 PASS；`cuda:0` 曾在 Vulkan presenting queue/swapchain 初始化时退出码 139，场景尚未加载。不能因为 GPU 0 空闲显存更多就自动选它。 |
+| 实验室较强服务器：双 RTX 3090，每张 24GB | 默认 `--device cuda:0` | 这是已验证的本机默认选择；换显示接线、驱动、显卡枚举顺序或运行条件后，重新核对，不能盲目套用。 |
+
+- 上表是**当前已知机器的默认选择，而不是对所有计算机或任务的永久硬编码**。若设备识别、显卡索引、显示输出或资源状态与记录不符，先报告并核实再启动；其他/未识别硬件根据实际情况决定。
+- 这版 GUI 启动接口的 AppLauncher 根据 `--device` 同时设置 `active_gpu` 与 `physics_gpu`。因此双 3070 Ti 机器 GUI 默认选显示活动的 `cuda:1`；GPU 0 的上述失败是呈现队列/swapchain 初始化问题，**不等于已证明 GPU 0 的 CUDA 计算能力故障**。若 `display_active` 无法可靠判断，结合 `nvidia-smi` 总览、实际显示连接或现有 Kit/Vulkan 日志核对；不为检测而擅自修改驱动或安装系统包。
+- 启动参数明确写 `--device cpu` 或 `--device cuda:N`；核对 `CUDA_VISIBLE_DEVICES` 是否造成索引重映射，避免将 PCI/物理编号与进程可见 CUDA 编号混淆。不得静默更改该环境变量绕过设备选择规则。
+- 多 GPU 服务器 GUI 保留已验证的单渲染 GPU 参数：`--kit_args="--/renderer/multiGpu/enabled=false"`（整个 `--/renderer/...` 保持同一参数）。这不等于关闭 CUDA Physics，也不能关闭系统 IOMMU。
+- 双 RTX 3070 Ti 服务器已在 BIOS 关闭 VT-d，后续 Kit 日志实测 `IOMMU is disabled.` 且无原模态弹窗；换机或 BIOS 再变更时应重新核实。即使只出现 ACPI `DMAR` 表信息，也不能据此直接断言 IOMMU 正在工作。Codex 不得自行修改 BIOS、GRUB、驱动或内核启动参数。
+- CPU/CUDA 初始化失败、GUI Vulkan 初始化失败或资源不足时，先保存日志并报告，不得静默切换 GPU、退回 CPU 后声称原设备验收通过，也不要反复重跑高负载任务。
+- 开始任务时简要说明当前设备、GPU 与可用显存、本轮推荐/实际 Device。硬件检查不等于运行性能基准测试。
 
 **宿主机异常保护：** 若最近发生重复黑屏、强制关机、USB 枚举错误或磁盘 I/O 异常，先只读核对系统盘挂载和相关日志，确认外置启动盘不存在可疑断连风险后再启动 Isaac。不得在系统运行时拔插、重置或解绑正在承载 `/`、`/home` 的设备；不得自行通过高负载测试复现故障。
 

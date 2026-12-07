@@ -53,10 +53,10 @@ try:
         for j, y in enumerate((-.74, .74)):
             report['legs'].append(check_box(f'{cfg.table_path}/Leg_{i}_{j}',
                 [x-.02, y-.02, 0.], [x+.02, y+.02, .48]))
-    center = np.asarray(cfg.occluder.position)
+    center = np.asarray(cfg.occluder.spawn_position)
     half = np.asarray(cfg.occluder.size) / 2
     report['occluder'] = check_box(cfg.occluder.path, center-half, center+half)
-    assert abs(report['occluder']['min'][2] - .50) < 1e-6
+    assert abs(report['occluder']['min'][2] - (.50 + cfg.occluder.initial_clearance)) < 1e-6
     center = np.asarray(cfg.target_position)
     half = np.asarray(cfg.target_size) / 2
     report['target_initial'] = check_box(cfg.target_path, center-half, center+half)

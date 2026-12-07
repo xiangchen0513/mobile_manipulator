@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-06",
+  "gpus": [
+    "RTX 3070 Ti PCI 1a:00.0 minor 0",
+    "RTX 3070 Ti PCI 67:00.0 minor 1"
+  ],
+  "kernel_driver": "580.178.04",
+  "nvml": "580.196",
+  "nvidia_smi": "Failed to initialize NVML: Driver/library version mismatch",
+  "free_vram": "UNAVAILABLE",
+  "memory_available_gib": 54,
+  "swap": 0,
+  "cuda_visible_devices": null,
+  "isaac_processes": [],
+  "device_when_recovered": "cuda:1; recheck display/index before starting",
+  "isaac_started": false
+}
