@@ -132,7 +132,7 @@ def capture_camera_frame(demo, app, out, label):
 def move_camera_arm(demo, app, target, label):
     from mobile_manipulator.tasks.safety import task_step
     ticket = demo.safety_ticket()
-    validated = validate_arm_target(list(target), demo.runtime_server.limits)
+    validated = validate_arm_target(list(target), demo.arm_joint_limits)
     demo.arm_command.move(validated, demo.sim.cfg.dt, ARM_CONTROL_CFG.development_motion_speed_rad_s, source='camera_'+label)
     deadline = time.monotonic() + 120.
     while app.is_running() and demo.sim.is_playing() and demo.arm_command.state != 'HOLD':
@@ -195,7 +195,7 @@ def run_wrist_camera_visual_mission(demo, app, root: Path, observation_pose=None
         observation = home.copy()
         observation[4] = np.deg2rad(observation_joint5_deg)
         observation = np.asarray(
-            validate_arm_target(observation.tolist(), demo.runtime_server.limits), dtype=float)
+            validate_arm_target(observation.tolist(), demo.arm_joint_limits), dtype=float)
         original_observation = home.copy()
         original_observation[4] = np.deg2rad(40.)
         report['observation_pose'] = {

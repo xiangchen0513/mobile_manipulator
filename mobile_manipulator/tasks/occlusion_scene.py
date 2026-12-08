@@ -54,7 +54,7 @@ def _observe(demo, app):
     _, joint5 = resolve_camera_observation_pose('real_intrinsics')
     q = demo.arm_home[0].cpu().numpy().copy()
     q[4] = np.deg2rad(joint5)
-    q = validate_arm_target(q.tolist(), demo.runtime_server.limits)
+    q = validate_arm_target(q.tolist(), demo.arm_joint_limits)
     demo.arm_command.move(q, demo.sim.cfg.dt, ARM_CONTROL_CFG.development_motion_speed_rad_s, source='mission03_observation')
     deadline = time.monotonic() + 120.
     while demo.arm_command.state != 'HOLD':

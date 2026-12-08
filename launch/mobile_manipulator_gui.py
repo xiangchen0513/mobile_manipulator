@@ -219,97 +219,28 @@ def array(tensor):
     return tensor.detach().cpu().numpy().copy()
 
 
-class Demo:
+from mobile_manipulator.sim.runtime import SimulationRuntime, RuntimeOptions
+
+
+class Demo(SimulationRuntime):
     def __init__(self):
-        self.sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=DT, device=args.device))
-        self.device_report = report_runtime_devices(launch_request, self.sim)
-        # Same verified local Lab 2.1.1 shutdown workaround as existing viewers/tests.
-        if self.sim._app_control_on_stop_handle is not None:
-            self.sim._app_control_on_stop_handle.unsubscribe()
-            self.sim._app_control_on_stop_handle = None
-        self.sim.set_camera_view([-2., -2., 1.6], [0., 0., .35])
-        GroundPlane('/World/Ground', size=10., z_position=0.)
-        light = sim_utils.DistantLightCfg(intensity=3000.)
-        light.func('/World/Light', light)
-        self.robot = Articulation(get_robot_cfg(GRIPPER_TYPE))
-        self.scene = TabletopScene(self.sim.stage, get_scene_cfg(args.scene))
-        self.wrist_camera = None
-        if ENABLE_WRIST_CAMERA:
-            from mobile_manipulator.sensors.wrist_camera import WristCamera
-            self.wrist_camera = WristCamera(self.sim.stage, CAMERA_CFG)
-            print('[CAMERA] wrist RGB + optical Z-depth enabled', flush=True)
-        print(f'[SCENE] {args.scene}; robot spawn and planar support unchanged', flush=True)
-        if args.scene_check or args.ground_truth_grasp_mission or args.ground_truth_grasp_check or args.ground_truth_grasp_rgbd_mission:
-            PhysxSchema.PhysxContactReportAPI.Apply(
-                self.sim.stage.GetPrimAtPath(self.scene.cfg.target_path)).CreateThresholdAttr(0.)
-        if self.scene.cfg is not None:
-            self.sim.set_camera_view([2., -2., 1.6], [.55, 0., .30])
-        print('[INIT] robot spawned', flush=True)
-        prims = list(Usd.PrimRange(self.sim.stage.GetPrimAtPath('/World/Robot'), Usd.TraverseInstanceProxies()))
-        root = next(p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI))
-        frames = {f['frame']: f for f in json.loads(MERGED_FRAMES_PATH.read_text())['frames']}
-        cache = UsdGeom.XformCache()
-        root_matrix = np.asarray(cache.GetLocalToWorldTransform(root))
-        self.wheels = {}
-        for p in prims:
-            if p.IsA(UsdGeom.Cylinder) and p.HasAPI(UsdPhysics.CollisionAPI):
-                position = (np.asarray(cache.GetLocalToWorldTransform(p)) @ np.linalg.inv(root_matrix))[3,:3]
-                names = [w for w in WHEELS if np.allclose(position, frames[w]['merged_transform']['translation'], atol=1e-5)]
-                assert len(names) == 1
-                self.wheels[names[0]] = str(p.GetPath())
-        assert set(self.wheels) == set(WHEELS)
-        # ALL ground collision enable/material overrides remain in the frozen formal helper.
-        configure_planar_support(self.sim.stage, self.wheels)
-        from mobile_manipulator.scene.wheel_visuals import MecanumWheelVisuals
-        self.wheel_visuals = MecanumWheelVisuals(self.sim.stage, self.wheels)
-        print('[INIT] planar support configured', flush=True)
-        self.old_contact_setting = carb.settings.get_settings().get('/physics/disableContactProcessing')
-        carb.settings.get_settings().set_bool('/physics/disableContactProcessing', False)
-        from mobile_manipulator.scene.contact_observation import enable_contact_reporting
-        enable_contact_reporting(self.sim.stage)
-        PhysxSchema.PhysxContactReportAPI.Apply(root).CreateThresholdAttr(0.)
-        self.pairs = set()
-        self.ground_identities = {}
-        self.contact_sub = omni.physx.get_physx_simulation_interface().subscribe_contact_report_events(self.on_contact)
-        self.sim.reset()
-        self.robot.update(DT)
-        print('[INIT] articulation initialized', flush=True)
-        assert not self.robot.is_fixed_base
-        self.ids, names = self.robot.find_joints(ARM_JOINT_NAMES, preserve_order=True)
-        assert names == ARM_JOINT_NAMES
-        view = self.robot.root_physx_view
-        self.position_targets = view.get_dof_position_targets().clone()
-        self.velocity_targets = view.get_dof_velocity_targets().clone()
-        self.robot.set_joint_position_target(self.position_targets[:,self.ids],joint_ids=self.ids)
-        self.robot.set_joint_velocity_target(self.velocity_targets[:,self.ids],joint_ids=self.ids)
-        applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
-        self.ids = applied.joint_ids
-        self.arm_home = applied.position
-        self.arm_command = ArmTargetState(array(self.arm_home)[0].tolist())
-        from mobile_manipulator.control.contact_safety import ContactSafety
-        from mobile_manipulator.scene.contact_policy import ContactPolicy, EntityRoleResolver
-        self.contact_policy = ContactPolicy(EntityRoleResolver.for_scene(self.scene.cfg), self.wheels.values())
-        self.contact_safety = ContactSafety(policy=self.contact_policy)
-        self.arm_command.safety = self.contact_safety
+        super().__init__(RuntimeOptions(
+            device=args.device, gripper_type=GRIPPER_TYPE, scene=args.scene,
+            enable_camera=ENABLE_WRIST_CAMERA, camera_cfg=CAMERA_CFG, render=not args.headless,
+            base_safety_mode=args.base_safety_mode,
+            legacy_guard_enabled=args.base_safety_mode=='legacy' or args.base_safety_check or args.scene_check or args.collision_workspace_check,
+            report_target_contacts=args.scene_check or args.ground_truth_grasp_mission or args.ground_truth_grasp_check or args.ground_truth_grasp_rgbd_mission),
+            launch_request=launch_request)
         self.keyboard_gripper_target = None
-        self.runtime_arm_command = None
-        self.runtime_gripper_command = None
+        self.runtime_arm_command = self.runtime_gripper_command = None
         self.arm_teleop = ArmCartesianTeleop(self.robot, self.ids, self.arm_command,
             KINEMATICS_URDF,
             speed_m_s=args.arm_cartesian_speed,
             angular_speed_rad_s=args.arm_cartesian_angular_speed_rad_s,
             on_gripper_target=self.queue_keyboard_gripper_target,
             safety=self.contact_safety, on_recover=self.request_arm_recovery)
-        self.gripper = GripperTarget(self.robot, get_gripper_cfg(GRIPPER_TYPE))
-        self.gripper.reset()
-        self.gripper.safety = self.contact_safety
-        from mobile_manipulator.scene.gripper_visuals import ParallelGripperVisuals
-        self.gripper_visuals = ParallelGripperVisuals(self.sim.stage, self.robot)
-        self.gripper_visuals.update()
-        self.scene.reset()
         self.camera_preview_dock_task = None
         if self.wrist_camera is not None:
-            self.wrist_camera.reset()
             if self.wrist_camera.cfg.enable_camera_preview:
                 from omni.kit.viewport.window import ViewportWindow
                 self.camera_preview_window = ViewportWindow(
@@ -324,165 +255,75 @@ class Demo:
                 self.camera_preview_window = None
         else:
             self.camera_preview_window = None
-        self.initial_arm_verification = applied.verification
-        self.home = self.robot.data.joint_pos.clone()
-        self.other_ids = [i for i in range(self.robot.num_joints) if i not in self.ids]
-        self.arm_reset_verifications = []
-        print('[INIT] configured arm state and hold applied', json.dumps(applied.verification), flush=True)
-        self.controller = PlanarBaseController(self.robot, cfg=BASE_COMMAND_LIMITS)
-        self.safety_guard = (BaseTableSafetyGuard(BaseTableSafetyCfg(
-            table_front_edge_x=self.scene.cfg.table_front_edge_x)) if self.scene.cfg is not None else None)
-        self.legacy_guard_enabled = args.base_safety_mode=='legacy' or args.base_safety_check or args.scene_check or args.collision_workspace_check
-        self.legacy_base_staging = False
-        self.collision_observer = None
-        self.runtime_base_safety = None
-        from mobile_manipulator.scene.contact_observation import ContactObservation
-        self.collision_observer = ContactObservation(self.sim.stage,self.wheels.values(),robot=self.robot,
-                                                    policy=self.contact_policy)
-        if self.collision_observer.gpu_reports is not None:
-            self.contact_sub = self.collision_observer.subscribe(self.on_contact)
-        if self.scene.cfg is not None:
-            from mobile_manipulator.scene.runtime_base_safety import RuntimeBaseSafety
-            self.runtime_base_safety = RuntimeBaseSafety(self.sim.stage,self.collision_observer,
-                                                        profile=args.base_safety_mode)
-            print(f'[COLLISION] profile={args.base_safety_mode}; first contact allowed; retreat allowed',flush=True)
-        self.external_base_command = None
-        self.external_base_until = 0.
-        self.last_base_command = [0.,0.,0.]
-        self.collision_state = self.collision_observer.snapshot() if self.collision_observer is not None else {}
-        self.last_safety = dict(triggered=False)
-        self.last_safety_log = None
-        self.body_local_bounds = self._collect_body_bounds()
-        self.audit = audit_planar_support(self.sim.stage, self.wheels)
         self.keyboard = DemoKeyboard(args.linear_speed_min, args.yaw_speed_min, limits=BASE_COMMAND_LIMITS,
                                      debug_input=args.debug_input,on_clear=self.clear_external_base_command,
                                      arm_teleop=self.arm_teleop, headless=args.headless)
         print('[INIT] keyboard subscribed', flush=True)
-        self.settle_steps = 240
-        self.reset_count = 0
-        self.steps = 0
-        self.max_arm_deg = 0.
-        self.max_rp_deg = np.zeros(2)
-        self.max_nonplanar = np.zeros(3)
-        self.max_preserved_error = 0.
-        self.reset_checks = []
+        self.external_base_command = None
+        self.external_base_until = 0.
         self.last_status = time.monotonic()
-        self.last_clamp_notice = None
+        self.runtime_server = RuntimeCommandServer(self.arm_joint_limits, self.arm_velocity_limits,
+                                                    ARM_CONTROL_CFG.initial_joint_pos)
+        self.runtime_server.publish_safety(self.contact_safety.snapshot())
         print(HELP, flush=True)
         print(ARM_HELP, flush=True)
-        print(f'[ARM] Cartesian teleop speed: {self.arm_teleop.speed:g} m/s', flush=True)
-        print(f'[ARM] Angular teleop speed: {self.arm_teleop.angular_speed:g} rad/s '
-              f'({math.degrees(self.arm_teleop.angular_speed):g} deg/s)', flush=True)
-        limits = self.controller.cfg
-        print(f'Nominal base command limits:\nvx : ±{limits.vx_max:.2f} m/s\n'
-              f'vy : ±{limits.vy_max:.2f} m/s\nwz : ±{limits.wz_max:.2f} rad/s\n'
-              f'Maximum teleop setting: linear={limits.linear_speed_setting_max:.2f} m/s '
-              f'yaw={limits.yaw_speed_setting_max:.2f} rad/s', flush=True)
-        print('DEMO_CONTACT_CONFIG', json.dumps(self.audit), flush=True)
-        # Only plain immutable limits cross into the transport; no robot/view handles.
-        self.runtime_server = RuntimeCommandServer(
-            array(view.get_dof_limits())[0,self.ids].tolist(),
-            array(view.get_dof_max_velocities())[0,self.ids].tolist(),
-            ARM_CONTROL_CFG.initial_joint_pos)
-        self.runtime_server.publish_safety(self.contact_safety.snapshot())
-        print(f'[RUNTIME] listening on {ADDRESS[0]}:{ADDRESS[1]} (localhost debug only)',flush=True)
-
-    def _collect_body_bounds(self):
-        """Conservative authored USD body bounds used only by tabletop approach guard."""
-        if self.safety_guard is None:
-            return None
-        cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(),
-            [UsdGeom.Tokens.default_, UsdGeom.Tokens.render, UsdGeom.Tokens.proxy])
-        bounds = {}
-        for prim in Usd.PrimRange(self.sim.stage.GetPrimAtPath('/World/Robot')):
-            if prim.HasAPI(UsdPhysics.RigidBodyAPI):
-                value = cache.ComputeUntransformedBound(prim).ComputeAlignedRange()
-                bounds[prim.GetName()] = (np.asarray(value.GetMin()), np.asarray(value.GetMax()))
-        if set(bounds) != set(self.robot.body_names):
-            raise RuntimeError('Cannot build complete robot geometry bounds for tabletop safety guard')
-        return bounds
-
-    def _robot_planar_envelope(self):
-        """Return world +X robot envelope and planar radius from live rigid-body poses."""
-        from itertools import product
-        body_state = array(self.robot.data.body_state_w)[0]
-        root_xy = array(self.robot.data.root_pos_w)[0,:2]
-        front, radius = -float('inf'), 0.
-        for index, name in enumerate(self.robot.body_names):
-            lo, hi = self.body_local_bounds[name]
-            corners = np.asarray(list(product(*zip(lo, hi))))
-            state = body_state[index]
-            rotation = Rotation.from_quat(state[[4,5,6,3]])
-            world = rotation.apply(corners) + state[:3]
-            front = max(front, float(world[:,0].max()))
-            radius = max(radius, float(np.linalg.norm(world[:,:2]-root_xy, axis=1).max()))
-        return front, radius
-
-    def on_contact(self, headers, data):
-        for h in headers:
-            paths = [str(PhysicsSchemaTools.intToSdfPath(v)) for v in (h.collider0,h.collider1)]
-            for i,path in enumerate(paths):
-                if not path.startswith('/World/Ground/'):
-                    continue
-                if h.num_contact_data:
-                    actor = (h.actor0,h.actor1)[i]
-                    self.ground_identities[path] = dict(collider=int((h.collider0,h.collider1)[i]),
-                        actor=int(actor), actor_path=str(PhysicsSchemaTools.intToSdfPath(actor)), stage=int(h.stage_id))
-                for wheel,collider in self.wheels.items():
-                    if collider in paths:
-                        if 'LOST' in str(h.type): self.pairs.discard((wheel,path))
-                        elif h.num_contact_data: self.pairs.add((wheel,path))
 
     def reset(self):
-        # Official Lab run_articulation reset pattern; one-time state restore only.
-        print('[RUNTIME] reset requested',flush=True)
         self.runtime_server.clear()
-        for c in (self.runtime_arm_command, self.runtime_gripper_command):
-            if c is not None:
-                self.runtime_server.record_result(c, 'cancelled', 'whole_scene_reset')
-        self.runtime_arm_command = self.runtime_gripper_command = None
-        self.contact_safety.reset()
-        self.runtime_server.publish_safety(self.contact_safety.snapshot())
-        self.arm_command.reset(ARM_CONTROL_CFG.initial_joint_pos)
+        self._on_commands_cancelled('whole_scene_reset')
         self.keyboard.clear()
         self.keyboard.enabled = False
         self.keyboard.reset_requested = False
-        state = self.robot.data.default_root_state.clone()
-        state[:,7:] = 0.
-        self.robot.write_root_pose_to_sim(state[:,:7])
-        self.robot.write_root_velocity_to_sim(state[:,7:])
-        self.robot.write_joint_state_to_sim(self.home[:,self.other_ids],
-            torch.zeros_like(self.home[:,self.other_ids]), joint_ids=self.other_ids)
-        self.robot.reset()
-        self.robot.set_joint_position_target(self.position_targets[:,self.ids],joint_ids=self.ids)
-        self.robot.set_joint_velocity_target(self.velocity_targets[:,self.ids],joint_ids=self.ids)
-        applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
-        self.arm_home = applied.position
-        self.gripper.reset()
-        self.gripper_visuals.update()
-        self.wheel_visuals.reset()
-        self.scene.reset()
-        if self.wrist_camera is not None:
-            self.wrist_camera.reset()
+        super().reset()
         self.arm_teleop.recover_requested = False
         self.arm_teleop.recover_down = False
         self.arm_teleop.mode_switch_requests = 0
         self.arm_teleop.action_keys_down.clear()
         self.keyboard_gripper_target = None
         self.arm_teleop.sync(clear_error=True)
-        self.arm_reset_verifications.append(applied.verification)
-        self.robot.update(DT)
-        assert torch.equal(self.robot.data.root_vel_w, torch.zeros_like(self.robot.data.root_vel_w))
-        self.pairs.clear()
-        if self.collision_observer is not None:
-            self.collision_observer.clear()
-            if self.runtime_base_safety is not None:
-                self.runtime_base_safety.clear()
-        self.collision_state = self.collision_observer.snapshot() if self.collision_observer is not None else {}
-        self.settle_steps = 240
-        self.reset_count += 1
-        print('DEMO_RESET: command/state cleared; settling under gravity', flush=True)
-        print('[RUNTIME] reset complete; arm HOLD(home); gripper HOLD(open)',flush=True)
+        self.runtime_server.publish_safety(self.contact_safety.snapshot())
+
+    def _on_commands_cancelled(self, reason):
+        for c in (self.runtime_arm_command, self.runtime_gripper_command):
+            if c is not None:
+                self.runtime_server.record_result(c, 'cancelled', reason)
+        self.runtime_arm_command = self.runtime_gripper_command = None
+        self.keyboard_gripper_target = None
+        self.clear_external_base_command()
+
+    def _on_contact_stop(self):
+        self.arm_teleop.sync()
+        self.arm_teleop.latch = 'collision'
+        # ContactSafety is shared by arm/gripper; Base retains its independent safety.
+        for c in (self.runtime_arm_command, self.runtime_gripper_command):
+            if c is not None:
+                self.runtime_server.record_result(c, 'cancelled', 'COLLISION_FAILURE')
+        self.runtime_arm_command = self.runtime_gripper_command = None
+        self.keyboard_gripper_target = None
+
+    def _on_arm_complete(self):
+        if self.runtime_arm_command is not None:
+            self.runtime_server.record_result(self.runtime_arm_command, 'command_complete')
+            self.runtime_arm_command = None
+
+    def update_contact_safety(self):
+        super().update_contact_safety()
+        self.runtime_server.publish_safety(self.contact_safety.snapshot())
+
+    def _on_ready(self):
+        self.keyboard.clear()
+        self.keyboard.enabled = True
+
+    def _base_input(self):
+        command = self.keyboard.command()
+        if any(command):
+            self.clear_external_base_command()
+            return command
+        if self.external_base_command is not None and self.keyboard.enabled:
+            if time.monotonic() < self.external_base_until:
+                return self.external_base_command
+            self.clear_external_base_command()
+        return super()._base_input()
 
     def queue_keyboard_gripper_target(self, value):
         from mobile_manipulator.control.contact_safety import SafetyStopError
@@ -493,6 +334,7 @@ class Demo:
             return
         self.keyboard_gripper_target = value  # PRESS-edge only; latest keyboard target wins.
 
+
     def request_arm_recovery(self):
         normal_before = self.contact_safety.state == 'NORMAL'
         cleared = self.contact_safety.request_recovery(self.steps * DT)
@@ -500,48 +342,13 @@ class Demo:
             # Normal operator stop holds the last accepted q; repeated Num5 is idempotent.
             self.contact_safety.cancel_operation('operator_hold')
             self.arm_command.cancel(self.arm_command.command)
+            self._cancel_records('operator_hold', kinds=('arm',))
             if self.runtime_arm_command is not None:
                 self.runtime_server.record_result(self.runtime_arm_command, 'cancelled', 'operator_hold')
                 self.runtime_arm_command = None
         self.runtime_server.publish_safety(self.contact_safety.snapshot())
         module_log('SAFETY', 'Num5 '+('NORMAL' if cleared else 'RECOVERY_PENDING'))
 
-    def check_operation_safety(self, ticket=None):
-        generation, epoch = ticket if ticket is not None else (None, None)
-        self.contact_safety.check_operation(generation, epoch)
-
-    def safety_ticket(self):
-        return (self.contact_safety.generation, self.contact_safety.command_epoch)
-
-    def update_contact_safety(self):
-        if self.collision_observer is None:
-            return
-        first = self.contact_safety.observe(self.collision_observer.snapshot(), self.steps * DT,
-            self.arm_teleop.actual_q().tolist(),
-            float(self.robot.data.joint_pos[0, self.gripper.joint_ids[0]]),
-            array(self.robot.data.joint_vel)[0, self.ids].tolist())
-        if first:
-            self.arm_command.cancel(self.contact_safety.hold_q)
-            self.arm_teleop.sync()
-            self.arm_teleop.latch = 'collision'
-            self.keyboard_gripper_target = None
-            for c in (self.runtime_arm_command, self.runtime_gripper_command):
-                if c is not None:
-                    self.runtime_server.record_result(c, 'cancelled', 'COLLISION_FAILURE')
-            self.runtime_arm_command = self.runtime_gripper_command = None
-            # Discard requested gripper intent as well as its old actuator target.
-            cfg = self.gripper.cfg
-            self.gripper.opening = float(np.clip(
-                (self.contact_safety.gripper_hold_q-cfg.closed_joint_position)
-                / (cfg.open_joint_position-cfg.closed_joint_position), 0., 1.))
-            hold = torch.tensor([self.contact_safety.hold_q], device=self.robot.device,
-                                dtype=self.arm_home.dtype)
-            self.robot.set_joint_position_target(hold, joint_ids=self.ids)
-            self.robot.set_joint_velocity_target(torch.zeros_like(hold), joint_ids=self.ids)
-            self.gripper.apply()
-            self.robot.write_data_to_sim()
-            module_log('COLLISION', 'SHARED CONTACT STOP '+str(self.contact_safety.last_collision_event))
-        self.runtime_server.publish_safety(self.contact_safety.snapshot())
 
     def process_runtime_commands(self):
         # Called ONLY by the GUI simulation thread. Reset discards the entire batch.
@@ -577,6 +384,7 @@ class Demo:
             target = ARM_CONTROL_CFG.initial_joint_pos if home else command['q']
             speed = DEFAULT_ARM_TARGET_SPEED_RAD_S if home else command['max_speed_rad_s']
             self.arm_teleop.sync(clear_error=True)
+            self._cancel_records('socket_target', kinds=('arm',), status='superseded')
             self.arm_command.move(target,DT,speed, source='runtime_'+command['type'])
             self.runtime_server.record_result(command, 'executing')
             label = 'home command accepted' if home else 'accepted'
@@ -585,6 +393,7 @@ class Demo:
             keyboard_target = self.keyboard_gripper_target
             self.keyboard_gripper_target = None
             try:
+                self._cancel_records('interactive_target', kinds=('gripper',), status='superseded')
                 self.gripper.set_target(keyboard_target if keyboard_target is not None else gripper_batch[-1]['value'],
                                         source='keyboard_gripper' if keyboard_target is not None else 'runtime_gripper')
             except SafetyStopError as exc:
@@ -612,22 +421,13 @@ class Demo:
                 self.external_base_command=command['command']
                 self.external_base_until=time.monotonic()+command['duration_s']
 
+
     def clear_external_base_command(self):
         self.external_base_command = None
         self.external_base_until = 0.
+        self.base_command = [0., 0., 0.]
+        self._cancel_records('input_cleared', kinds=('base',))
 
-    def collision_body_poses(self):
-        from mobile_manipulator.scene.collision_geometry import pose_matrix
-        poses = {name:pose_matrix(state[:3],state[3:7]) for name,state in
-                 zip(self.robot.body_names,array(self.robot.data.body_state_w)[0])}
-        poses.update(self.scene.collision_body_poses())
-        return poses
-
-    def snapshot(self):
-        pose = array(self.robot.data.root_state_w)[0]
-        rpy = Rotation.from_quat(pose[[4,5,6,3]]).as_euler('xyz')
-        return dict(position=pose[:3].tolist(), rpy=rpy.tolist(), velocity=pose[7:].tolist(),
-                    wheels=[any(w == name for w,_ in self.pairs) for name in WHEELS])
 
     def arm_recover_context(self):
         """Read-only evidence of states that Num5 must preserve before physics advances."""
@@ -640,125 +440,6 @@ class Demo:
             camera_time_s=self.wrist_camera.time_s if self.wrist_camera is not None else None,
             camera_frame=self.wrist_camera.last_frame if self.wrist_camera is not None else None)
 
-    def step(self):
-        start = time.monotonic()
-        self.process_runtime_commands()
-        recover_before = self.arm_recover_context() if self.arm_teleop.recover_requested else None
-        self.arm_teleop.step(DT, self.keyboard.enabled)
-        if recover_before is not None:
-            recover_after = self.arm_recover_context()
-            self.arm_teleop.events[-1]['preserved_states'] = dict(
-                before=recover_before, after=recover_after, unchanged=recover_before == recover_after)
-            self.arm_teleop.save()
-        was_moving = self.arm_command.state == 'MOVING'
-        current_arm_command = torch.tensor(self.contact_safety.arm_target(self.arm_command.advance()),device=self.robot.device,
-                                          dtype=self.arm_home.dtype)[None,:]
-        if was_moving and self.arm_command.state == 'HOLD':
-            module_log('ARM','command complete; holding target')
-            if self.runtime_arm_command is not None:
-                self.runtime_server.record_result(self.runtime_arm_command, 'command_complete')
-                self.runtime_arm_command = None
-        before = self.robot.data.root_vel_w.clone()
-        command = self.keyboard.command()
-        if any(command):
-            self.clear_external_base_command()  # keyboard motion supersedes remote lease。
-        elif self.external_base_command is not None and self.keyboard.enabled:
-            if time.monotonic() < self.external_base_until:
-                command=self.external_base_command
-            else:
-                self.clear_external_base_command()
-        requested, _ = self.controller.compute(command)
-        safe_command = array(requested)[0]
-        if self.safety_guard is not None and (self.legacy_guard_enabled or self.legacy_base_staging):
-            root = array(self.robot.data.root_state_w)[0]
-            front, radius = self._robot_planar_envelope()
-            safe_command, self.last_safety = self.safety_guard.apply(
-                safe_command, float(Rotation.from_quat(root[[4,5,6,3]]).as_euler('xyz')[2]), front, radius)
-            self.last_safety['requested_body_command'] = np.asarray(command, dtype=float).tolist()
-            self.last_safety['applied_body_command'] = np.asarray(safe_command, dtype=float).tolist()
-            if self.last_safety['triggered']:
-                if self.last_safety_log is None:
-                    module_log('BASE',f'SAFETY GUARD reason={self.last_safety["reason"]} '
-                        f'front_x={front:.3f} requested={np.asarray(command).round(3).tolist()} '
-                        f'applied={np.asarray(safe_command).round(3).tolist()}')
-                self.last_safety_log = 'active'
-            else:
-                self.last_safety_log = None
-        else:
-            self.last_safety = dict(triggered=False)
-        if self.runtime_base_safety is not None:
-            root=array(self.robot.data.root_state_w)[0]
-            safe_command,self.last_runtime_safety=self.runtime_base_safety.apply(safe_command,
-                float(Rotation.from_quat(root[[4,5,6,3]]).as_euler('xyz')[2]),self.collision_body_poses(),
-                array(self.robot.data.root_com_pos_w)[0,:2])
-        final, written = self.controller.apply(safe_command)
-        final_command = array(final)[0]
-        self.last_base_command = final_command.tolist()
-        if not np.allclose(command, final_command):
-            notice = tuple(command)
-            if notice != self.last_clamp_notice:
-                module_log('BASE',f'COMMAND CLAMP: requested body={command}, final body={final_command.tolist()}')
-            self.last_clamp_notice = notice
-        else:
-            self.last_clamp_notice = None
-        error = float(torch.abs(written[:,2:5]-before[:,2:5]).max())
-        self.max_preserved_error = max(self.max_preserved_error, error)
-        assert error == 0.
-        self.max_nonplanar = np.maximum(self.max_nonplanar, np.abs(array(before)[0,2:5]))
-        self.robot.set_joint_position_target(current_arm_command, joint_ids=self.ids)
-        self.gripper.apply()
-        self.robot.write_data_to_sim()
-        if self.steps == 0:
-            print('[RUN] arm target written; first physics step reached', flush=True)
-        self.sim.step(render=not args.headless or ENABLE_WRIST_CAMERA)
-        # 窗口关闭可在 render 中停止 timeline 并释放 PhysX view。
-        if not app.is_running() or not self.sim.is_playing() or not self.robot.is_initialized:
-            return None
-        self.robot.update(DT)
-        self.steps += 1
-        self.gripper_visuals.update()
-        self.wheel_visuals.update(self.robot, DT)
-        self.scene.update(DT)
-        if self.wrist_camera is not None:
-            self.wrist_camera.update(DT)
-        if self.collision_observer is not None:
-            self.collision_observer.update(DT, self.collision_body_poses())
-        snap = self.snapshot()
-        if self.runtime_base_safety is not None:
-            first=self.runtime_base_safety.observe(self.collision_body_poses(),self.last_base_command,
-                                                  dict(position=snap['position'],rpy=snap['rpy']))
-            self.collision_state=self.collision_observer.snapshot()
-            if first:
-                self.controller.apply([0.,0.,0.])  # 报告发生后、下一 physics step 前立即停。
-                self.last_runtime_safety['immediate_stop_after_contact'] = True
-        self.update_contact_safety()
-        assert np.isfinite(array(self.robot.data.root_state_w)).all() and np.isfinite(array(self.robot.data.joint_pos)).all()
-        self.max_rp_deg = np.maximum(self.max_rp_deg, np.abs(np.rad2deg(snap['rpy'][:2])))
-        arm_deg = float(torch.abs(self.robot.data.joint_pos[:,self.ids]-current_arm_command).max())*180/np.pi
-        self.max_arm_deg = max(self.max_arm_deg, arm_deg)
-        assert max(self.max_rp_deg) < 10 and arm_deg < 5, 'Demo attitude/arm hold abnormal'
-        assert snap['position'][2] < .15, 'Unexpected root lift'
-        if self.settle_steps:
-            self.settle_steps -= 1
-            if self.settle_steps == 0:
-                assert all(snap['wheels']), 'Normal support missing after settling'
-                assert set(self.ground_identities) == {'/World/Ground/collisionPlane'}
-                self.keyboard.clear()
-                self.keyboard.enabled = True
-                self.reset_checks.append(dict(reset_count=self.reset_count, **snap, arm_deviation_deg=arm_deg))
-                print('DEMO_READY: physical ground=1; effective friction=0; all four wheels supported', flush=True)
-        if time.monotonic()-self.last_status >= 1/args.status_hz:
-            self.last_status = time.monotonic()
-            v=snap['velocity']; p=snap['position']
-            module_log('BASE',f'SPEED     : linear={self.keyboard.linear_speed:.3f} m/s yaw={self.keyboard.yaw_speed:.3f} rad/s\n'
-                  f'REQ body  : {np.array(command).round(3)}\n'
-                  f'CMD body  : {final_command.round(3)}\n'
-                  f'VEL world : {np.array([v[0],v[1],v[5]]).round(3)}\n'
-                  f'POSE      : x={p[0]:.3f} y={p[1]:.3f} yaw={np.rad2deg(snap["rpy"][2]):.1f} deg')
-        # Wall-clock pacing only; physics dt/substeps/solver remain beta2 values.
-        if not (args.safety_1_check or args.safety_2a_check or args.config_device_check or args.smoke or args.scene_check or args.camera_check or args.arm_cartesian_check or args.arm_orientation_check or args.arm_orientation_recovery_check):
-            time.sleep(max(0., DT-(time.monotonic()-start)))
-        return snap
 
     async def _dock_camera_preview(self):
         """等 UI 创建并完成布局后，将现有预览停靠到 Stage 的标签区域。"""
@@ -783,6 +464,36 @@ class Demo:
             # 停靠只是可选布局；失败不能阻断相机或仿真启动。
             carb.log_warn(f'[CAMERA] preview docking failed; keeping floating preview: {exc}')
 
+
+    def step(self):
+        start = time.monotonic()
+        self.process_runtime_commands()
+        recover_before = self.arm_recover_context() if self.arm_teleop.recover_requested else None
+        self.arm_teleop.step(DT, self.keyboard.enabled)
+        if recover_before is not None:
+            recover_after = self.arm_recover_context()
+            self.arm_teleop.events[-1]['preserved_states'] = dict(
+                before=recover_before, after=recover_after, unchanged=recover_before == recover_after)
+            self.arm_teleop.save()
+        snap = super().step()
+        if snap is None:
+            return None
+        command = self.last_requested_base_command
+        final_command = np.asarray(self.last_base_command)
+        if time.monotonic()-self.last_status >= 1/args.status_hz:
+            self.last_status = time.monotonic()
+            v=snap['velocity']; p=snap['position']
+            module_log('BASE',f'SPEED     : linear={self.keyboard.linear_speed:.3f} m/s yaw={self.keyboard.yaw_speed:.3f} rad/s\n'
+                  f'REQ body  : {np.array(command).round(3)}\n'
+                  f'CMD body  : {final_command.round(3)}\n'
+                  f'VEL world : {np.array([v[0],v[1],v[5]]).round(3)}\n'
+                  f'POSE      : x={p[0]:.3f} y={p[1]:.3f} yaw={np.rad2deg(snap["rpy"][2]):.1f} deg')
+        # Wall-clock pacing only; physics dt/substeps/solver remain beta2 values.
+        if not (args.safety_1_check or args.safety_2a_check or args.config_device_check or args.smoke or args.scene_check or args.camera_check or args.arm_cartesian_check or args.arm_orientation_check or args.arm_orientation_recovery_check):
+            time.sleep(max(0., DT-(time.monotonic()-start)))
+        return snap
+
+
     def close(self):
         self.arm_teleop.save()
         self.runtime_server.close()
@@ -793,14 +504,8 @@ class Demo:
             self.camera_preview_window.destroy()
             self.camera_preview_window = None
         self.keyboard.clear()
-        if self.sim.is_playing() and self.robot.is_initialized:
-            self.controller.apply([0.,0.,0.])
         self.keyboard.close()
-        self.contact_sub = None
-        if self.collision_observer is not None:
-            self.collision_observer.close()
-        if self.old_contact_setting is not None:
-            carb.settings.get_settings().set_bool('/physics/disableContactProcessing', self.old_contact_setting)
+        super().close()
 
 
 def main():

@@ -143,10 +143,9 @@ def stage_base_at_table(demo, app, *, cruise_speed_m_s=.08):
                 guard_cfg = demo.safety_guard.cfg
                 if guard_cfg.safe_robot_front_x - front <= speed * guard_cfg.prediction_horizon_s + .025:
                     speed = .08
-            demo.keyboard.linear_speed = speed
-            # 只在开始时设置方向；焦点/stop 清除后不自动重新启动。
-            if cruise_steps + approach_steps == 0:
-                demo.keyboard.direction = (1, 0, 0)
+            # 开始时提交进程内意图；GUI 焦点/stop 清除后不得自动重新启动。
+            if cruise_steps + approach_steps == 0 or (any(demo.base_command) and demo.base_command[0] != speed):
+                demo.submit_base_velocity([speed, 0., 0.])
             task_step(demo)
             cruise_steps += int(speed > .08)
             approach_steps += int(speed == .08)
@@ -155,7 +154,7 @@ def stage_base_at_table(demo, app, *, cruise_speed_m_s=.08):
         else:
             raise RuntimeError('BASE_UNREACHABLE: staging did not reach the scene safety boundary')
     finally:
-        demo.keyboard.clear()
+        demo.stop_base()
         demo.legacy_base_staging = saved_staging
     return dict(initial=initial, staged=demo.snapshot()['position'], safety_guard=dict(demo.last_safety),
                 action_body=[cruise_speed_m_s,0.,0.], approach_speed_m_s=.08,
@@ -203,7 +202,7 @@ def _plan(demo, target_position, chain, torch, DifferentialIKController, Differe
     lift_world_p = grasp_world_p - down_world * LIFT_DISTANCE_M
     targets_world = {'pregrasp': pre_world_p, 'grasp': grasp_world_p, 'lift': lift_world_p}
     q_now = demo.robot.data.joint_pos[0, demo.ids].detach().cpu().numpy().copy()
-    limits = np.asarray(demo.runtime_server.limits, dtype=float)
+    limits = np.asarray(demo.arm_joint_limits, dtype=float)
     solved = {}
     seeds = [q_now]
     # Two deterministic, nearby branch seeds only; no pose candidate sampling.
@@ -257,7 +256,7 @@ def _finger_mesh_world_bounds(demo, name):
 
 
 def _execute_arm_target(demo, app, q, speed, on_step=None):
-    q = validate_arm_target(list(q), demo.runtime_server.limits)
+    q = validate_arm_target(list(q), demo.arm_joint_limits)
     demo.arm_command.move(q, DT, speed=speed, mode='linear', source='mission_grasp')
     ticks = 0
     while demo.arm_command.state != 'HOLD':

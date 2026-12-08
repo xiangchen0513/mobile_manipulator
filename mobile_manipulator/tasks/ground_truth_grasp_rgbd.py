@@ -29,13 +29,6 @@ def run(demo, app, root, *, observation_pose=None):
     bid = demo.robot.body_names.index(cfg.mount_body_name)
     expected = camera.mount_to_authored_optical @ _pose_matrix(cfg.offset_position, cfg.offset_quaternion_wxyz)
     previous = None
-    # 现有键盘安全规则会在窗口焦点变化时清除 staging 命令；只记录，不自动恢复运动。
-    def record_focus_change(event):
-        print('[RGBD] window focus changed; existing keyboard safety clears base command', flush=True)
-
-    focus_subscription = (demo.keyboard.window.get_window_focus_event_stream().create_subscription_to_pop(
-        record_focus_change) if demo.keyboard.window is not None else None)
-
     def observed_step():
         nonlocal previous
         result = original_step()
@@ -104,7 +97,6 @@ def run(demo, app, root, *, observation_pose=None):
         info.update(pass_test=False, failure_reason=exc.failure_reason, error=str(exc))
         return info
     finally:
-        focus_subscription = None
         demo.step = original_step
         np.save(out / 'camera_frames.npy', np.asarray(frames))
         (out / 'camera_info.json').write_text(json.dumps(info, indent=2, allow_nan=False) + '\n')

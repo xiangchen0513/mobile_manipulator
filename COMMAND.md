@@ -73,6 +73,18 @@ python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene e
 
 桌板厚 2 cm，复用宽桌及红蓝物体的 XY 布局。此入口只加载场景，不自动执行观察或抓取；50 cm 高度下的姿态可行性尚待预实验。设备选择仍按实际硬件；笔记本可显式使用 `--device cpu`。
 
+## 独立 RGB-D 观察演示（RL-1b，无键盘/Socket）
+
+```bash
+conda activate env_isaaclab
+cd ~/isaac/projects/mobile_manipulator
+python launch/experiments/active_view_preview.py --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
+```
+
+双 RTX 3070 Ti 的以上组合已验证。程序加载 experiment1_table50/parallel，保持原位，保存 RGB、米制深度、相机外参和实际状态，验证原目标 Hold 与一次 Reset 后自动退出。输出位于 `generated/experiments/rl1_runtime/<时间戳>/`，详见 [运行核心说明](docs/design/RL1_RUNTIME_IMPLEMENTATION.md)。这不是目标观察、主动视点策略或抓取演示；不会启动 PPO。
+
+启动前确认没有其他 Isaac 实例。单 GPU 笔记本按设备规则改为 `--device cpu --render-gpu 0`；该新入口本轮未在笔记本验证。不指定 `--out` 可避免覆盖已有实验目录。
+
 ## Terminal 2：人工发送控制指令
 
 ```bash
