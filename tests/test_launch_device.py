@@ -58,12 +58,17 @@ class LaunchDeviceTests(unittest.TestCase):
         self.assertEqual(args.kit_args, repeated.kit_args)
 
     def test_gui_passes_physics_to_simulation_cfg(self):
-        path = Path(__file__).resolve().parents[1]/'launch/mobile_manipulator_gui.py'
-        tree = ast.parse(path.read_text())
-        cfgs = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+        root = Path(__file__).resolve().parents[1]
+        gui_tree = ast.parse((root/'launch/mobile_manipulator_gui.py').read_text())
+        opts = [n for n in ast.walk(gui_tree) if isinstance(n, ast.Call)
+                and isinstance(n.func, ast.Name) and n.func.id == 'RuntimeOptions']
+        self.assertEqual(len(opts), 1)
+        self.assertEqual(ast.unparse(next(k.value for k in opts[0].keywords if k.arg == 'device')), 'args.device')
+        rt_tree = ast.parse((root/'mobile_manipulator/sim/runtime.py').read_text())
+        cfgs = [n for n in ast.walk(rt_tree) if isinstance(n, ast.Call)
                 and isinstance(n.func, ast.Attribute) and n.func.attr == 'SimulationCfg']
         self.assertEqual(len(cfgs), 1)
-        self.assertEqual(ast.unparse(next(k.value for k in cfgs[0].keywords if k.arg == 'device')), 'args.device')
+        self.assertEqual(ast.unparse(next(k.value for k in cfgs[0].keywords if k.arg == 'device')), 'options.device')
 
     def test_missions_forward_physics_render_and_kit_arguments(self):
         root = Path(__file__).resolve().parents[1]

@@ -198,7 +198,8 @@ class ContactSafetyTests(unittest.TestCase):
         accepted = self.arm.command
         transport = server()
         demo = SimpleNamespace(contact_safety=self.safety, steps=120, arm_command=self.arm,
-                               runtime_server=transport, runtime_arm_command=None)
+                               runtime_server=transport, runtime_arm_command=None,
+                               _cancel_records=lambda *a, **kw: None)
         for _ in range(10):
             gui_method('request_arm_recovery')(demo)
             self.assertEqual(self.arm.command, accepted)
@@ -250,7 +251,8 @@ class ContactSafetyTests(unittest.TestCase):
         demo = SimpleNamespace(runtime_server=transport, contact_safety=self.safety,
             keyboard=SimpleNamespace(reset_requested=False, clear=lambda: cleared.append(True)),
             keyboard_gripper_target=0., gripper=gripper,
-            arm_teleop=SimpleNamespace(save=lambda: None))
+            arm_teleop=SimpleNamespace(save=lambda: None),
+            _cancel_records=lambda *a, **kw: None)
         gui_method('process_runtime_commands')(demo)
         self.assertEqual(cleared, [True])
 

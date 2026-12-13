@@ -52,10 +52,20 @@ class TabletopScene:
                     visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=obstacle.diffuse_color)),
                 init_state=RigidObjectCfg.InitialStateCfg(pos=obstacle.spawn_position)))
 
-    def reset(self):
-        for obj in (self.target, self.occluder):
+    def reset(self, *, target_pose=None, occluder_pose=None):
+        overrides = ((self.target, target_pose), (self.occluder, occluder_pose))
+        for obj, pose in overrides:
             if obj is not None:
                 state = obj.data.default_root_state.clone()
+                if pose is not None:
+                    vals = list(pose)
+                    if len(vals) == 3:
+                        state[:, :3] = state.new_tensor([vals])
+                        state[:, 3:7] = state.new_tensor([[1., 0., 0., 0.]])
+                    elif len(vals) == 7:
+                        state[:, :7] = state.new_tensor([vals])
+                    else:
+                        raise ValueError(f'Expected 3D pos or 7D [x,y,z,qw,qx,qy,qz], got len={len(vals)}')
                 state[:, 7:] = 0.
                 obj.write_root_state_to_sim(state)
                 obj.reset()

@@ -85,6 +85,18 @@ python launch/experiments/active_view_preview.py --device cuda:1 --render-gpu 1 
 
 启动前确认没有其他 Isaac 实例。单 GPU 笔记本按设备规则改为 `--device cpu --render-gpu 0`；该新入口本轮未在笔记本验证。不指定 `--out` 可避免覆盖已有实验目录。
 
+## 主动观察与 RGB-D 感知实验（RL-2，当前 PARTIAL）
+
+```bash
+conda activate env_isaaclab
+cd ~/isaac/projects/mobile_manipulator
+python launch/experiments/active_view_rgbd.py --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
+```
+
+这是独立科研入口，使用 experiment1_table50/parallel，计划固定底盘执行三个观察视点，不抓取、不训练。参数针对双 RTX 3070 Ti；其他设备按 AGENTS 选择，本入口尚未在其他设备验证。每次创建 `generated/experiments/rl2_active_view/<时间戳>/`，有限步数并自动退出，总运行预算不超过 600 秒；启动前确认无其他 Isaac 实例。
+
+**当前不能作为成功演示使用**：2026-12-08 唯一一次运行在 Home→观察中间姿态的执行前筛查被拒绝，未执行观察运动。未放宽门槛，原配置预计仍会拒绝；应先处理初始路径问题，不盲目反复运行。具体原因、已有代码及实际证据见 [RL-2 实验记录](docs/design/RL2_ACTIVE_VIEW_RGBD.md)。历史 RL-1b 入口保持原用途。
+
 ## Terminal 2：人工发送控制指令
 
 ```bash

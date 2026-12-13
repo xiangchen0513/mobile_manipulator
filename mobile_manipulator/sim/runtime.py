@@ -50,6 +50,8 @@ class RuntimeOptions:
     base_safety_mode: str = 'manual_safe'
     legacy_guard_enabled: bool = False
     report_target_contacts: bool = False
+    settle_steps: int = 240
+    strict_demo_asserts: bool = True
 
 
 class SimulationRuntime(InProcessCommands):
@@ -165,7 +167,7 @@ class SimulationRuntime(InProcessCommands):
         self.last_safety_log = None
         self.body_local_bounds = self._collect_body_bounds()
         self.audit = audit_planar_support(self.sim.stage, self.wheels)
-        self.settle_steps = 240
+        self.settle_steps = int(options.settle_steps)
         self.reset_count = 0
         self.steps = 0
         self.max_arm_deg = 0.
@@ -178,6 +180,7 @@ class SimulationRuntime(InProcessCommands):
         self.arm_velocity_limits = array(view.get_dof_max_velocities())[0,self.ids].tolist()
         self._init_commands()
         self._camera_frame = None
+        self._camera_accum_dt = 0.
         print('RUNTIME_CONTACT_CONFIG', json.dumps(self.audit), flush=True)
 
     def _collect_body_bounds(self):
@@ -229,7 +232,7 @@ class SimulationRuntime(InProcessCommands):
                         elif h.num_contact_data: self.pairs.add((wheel,path))
 
 
-    def reset(self):
+    def reset(self, *, base_pose=None, target_pose=None, occluder_pose=None):
         if self._closed:
             raise RuntimeError('runtime closed')
         # Official Lab run_articulation reset pattern; one-time state restore only.
@@ -237,9 +240,17 @@ class SimulationRuntime(InProcessCommands):
         self._cancel_records('whole_scene_reset')
         self.base_command = [0., 0., 0.]
         self._camera_frame = None
+        self._camera_accum_dt = 0.
         self.contact_safety.reset()
         self.arm_command.reset(ARM_CONTROL_CFG.initial_joint_pos)
         state = self.robot.data.default_root_state.clone()
+        if base_pose is not None:
+            # base_pose = (x, y, yaw_rad) in world frame; keep default z.
+            bx, by, byaw = base_pose
+            q_xyzw = Rotation.from_euler('z', float(byaw)).as_quat()
+            state[:, 0] = float(bx)
+            state[:, 1] = float(by)
+            state[:, 3:7] = state.new_tensor([[q_xyzw[3], q_xyzw[0], q_xyzw[1], q_xyzw[2]]])
         state[:,7:] = 0.
         self.robot.write_root_pose_to_sim(state[:,:7])
         self.robot.write_root_velocity_to_sim(state[:,7:])
@@ -253,7 +264,7 @@ class SimulationRuntime(InProcessCommands):
         self.gripper.reset()
         self.gripper_visuals.update()
         self.wheel_visuals.reset()
-        self.scene.reset()
+        self.scene.reset(target_pose=target_pose, occluder_pose=occluder_pose)
         if self.wrist_camera is not None:
             self.wrist_camera.reset()
         self.arm_reset_verifications.append(applied.verification)
@@ -265,7 +276,7 @@ class SimulationRuntime(InProcessCommands):
             if self.runtime_base_safety is not None:
                 self.runtime_base_safety.clear()
         self.collision_state = self.collision_observer.snapshot() if self.collision_observer is not None else {}
-        self.settle_steps = 240
+        self.settle_steps = int(self.options.settle_steps)
         self.reset_count += 1
         print('DEMO_RESET: command/state cleared; settling under gravity', flush=True)
         print('[RUNTIME] reset complete; arm HOLD(home); gripper HOLD(open)',flush=True)
@@ -320,9 +331,10 @@ class SimulationRuntime(InProcessCommands):
                     wheels=[any(w == name for w,_ in self.pairs) for name in WHEELS])
 
 
-    def step(self):
+    def step(self, *, render=None):
         if self._closed:
             raise RuntimeError('runtime closed')
+        do_render = (self.options.render or self.options.enable_camera) if render is None else bool(render)
         was_moving = self.arm_command.state == 'MOVING'
         current_arm_command = torch.tensor(self.contact_safety.arm_target(self.arm_command.advance()),device=self.robot.device,
                                           dtype=self.arm_home.dtype)[None,:]
@@ -375,18 +387,22 @@ class SimulationRuntime(InProcessCommands):
         self.robot.write_data_to_sim()
         if self.steps == 0:
             print('[RUN] arm target written; first physics step reached', flush=True)
-        self.sim.step(render=self.options.render or self.options.enable_camera)
+        self.sim.step(render=do_render)
         # 窗口关闭可在 render 中停止 timeline 并释放 PhysX view。
         if not self.sim.is_playing() or not self.robot.is_initialized:
             return None
         self.robot.update(DT)
         self.steps += 1
-        self.gripper_visuals.update()
-        self.wheel_visuals.update(self.robot, DT)
+        if do_render:
+            self.gripper_visuals.update()
+            self.wheel_visuals.update(self.robot, DT)
         self.scene.update(DT)
         if self.wrist_camera is not None:
-            self.wrist_camera.update(DT)
-            self._capture_camera_frame()
+            self._camera_accum_dt += DT
+            if do_render:
+                self.wrist_camera.update(self._camera_accum_dt)
+                self._camera_accum_dt = 0.
+                self._capture_camera_frame()
         if self.collision_observer is not None:
             self.collision_observer.update(DT, self.collision_body_poses())
         snap = self.snapshot()
@@ -399,17 +415,29 @@ class SimulationRuntime(InProcessCommands):
                 self.last_runtime_safety['immediate_stop_after_contact'] = True
         self.update_contact_safety()
         self._update_command_results()
-        assert np.isfinite(array(self.robot.data.root_state_w)).all() and np.isfinite(array(self.robot.data.joint_pos)).all()
+        finite = bool(np.isfinite(array(self.robot.data.root_state_w)).all()
+                      and np.isfinite(array(self.robot.data.joint_pos)).all())
         self.max_rp_deg = np.maximum(self.max_rp_deg, np.abs(np.rad2deg(snap['rpy'][:2])))
         arm_deg = float(torch.abs(self.robot.data.joint_pos[:,self.ids]-current_arm_command).max())*180/np.pi
         self.max_arm_deg = max(self.max_arm_deg, arm_deg)
-        assert max(self.max_rp_deg) < 10 and arm_deg < 5, 'Demo attitude/arm hold abnormal'
-        assert snap['position'][2] < .15, 'Unexpected root lift'
+        anomaly = None
+        if not finite:
+            anomaly = 'non_finite_state'
+        elif max(self.max_rp_deg) >= 10 or arm_deg >= 5:
+            anomaly = f'attitude_or_arm_abnormal(rp_deg={self.max_rp_deg.tolist()},arm_deg={arm_deg:.2f})'
+        elif snap['position'][2] >= .15:
+            anomaly = f'unexpected_root_lift(z={snap["position"][2]:.4f})'
+        snap['anomaly'] = anomaly
+        if self.options.strict_demo_asserts:
+            assert finite
+            assert max(self.max_rp_deg) < 10 and arm_deg < 5, 'Demo attitude/arm hold abnormal'
+            assert snap['position'][2] < .15, 'Unexpected root lift'
         if self.settle_steps:
             self.settle_steps -= 1
             if self.settle_steps == 0:
-                assert all(snap['wheels']), 'Normal support missing after settling'
-                assert set(self.ground_identities) == {'/World/Ground/collisionPlane'}
+                if self.options.strict_demo_asserts:
+                    assert all(snap['wheels']), 'Normal support missing after settling'
+                    assert set(self.ground_identities) == {'/World/Ground/collisionPlane'}
                 self._on_ready()
                 self.reset_checks.append(dict(reset_count=self.reset_count, **snap, arm_deviation_deg=arm_deg))
                 print('DEMO_READY: physical ground=1; effective friction=0; all four wheels supported', flush=True)
@@ -424,6 +452,23 @@ class SimulationRuntime(InProcessCommands):
 
     def actual_arm_q(self):
         return array(self.robot.data.joint_pos)[0, self.ids].tolist()
+
+    def snap_arm_q(self, q, *, settle_steps=4):
+        """快速训练档专用：直接将机械臂关节写入已验证的无碰观察位姿并保持（不跳过后续真相机渲染）。"""
+        q_list = [float(v) for v in q]
+        q_tensor = torch.tensor([q_list], device=self.robot.device, dtype=self.arm_home.dtype)
+        zeros = torch.zeros_like(q_tensor)
+        self.arm_command.reset(q_list)
+        self.robot.write_joint_state_to_sim(q_tensor, zeros, joint_ids=self.ids)
+        self.robot.set_joint_position_target(q_tensor, joint_ids=self.ids)
+        self.robot.set_joint_velocity_target(zeros, joint_ids=self.ids)
+        self.robot.write_data_to_sim()
+        self.robot.update(DT)
+        self._camera_frame = None
+        for _ in range(int(settle_steps)):
+            if self.step(render=False) is None:
+                return False
+        return True
 
     def actual_gripper_opening(self):
         q = float(self.robot.data.joint_pos[0, self.gripper.joint_ids[0]])
@@ -488,6 +533,21 @@ class SimulationRuntime(InProcessCommands):
         if self._closed or self._camera_frame is None or self._camera_frame.key == after_key:
             return None
         return deepcopy(self._camera_frame)
+
+    def capture_rgbd(self, *, max_render_steps=8):
+        """按需渲染：在 render=False 运动后，仅用极少数渲染步拿到当前位姿下的新鲜 RGB-D 帧。"""
+        if self.wrist_camera is None:
+            raise RuntimeError('wrist camera is not enabled')
+        old_key = self._camera_frame.key if self._camera_frame is not None else None
+        # 先渲染 1 步确保 Hydra 同步最新刚体/相机变换，再等到新帧 key 产出。
+        for i in range(max_render_steps):
+            if self.step(render=True) is None:
+                return None
+            if i >= 1:
+                frame = self.read_rgbd(after_key=old_key)
+                if frame is not None:
+                    return frame
+        return self.read_rgbd(after_key=old_key)
 
     # GUI 仅覆盖交互通知，核心中不持有任何窗口、键盘或通信服务。
     def _on_contact_stop(self):

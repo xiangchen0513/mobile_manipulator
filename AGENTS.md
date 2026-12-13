@@ -1,439 +1,58 @@
 # AGENTS.md
 
-本文件定义 mobile_manipulator 项目的长期开发规则。
-除非用户在当前任务中明确要求修改，否则默认遵守。
+本文件定义 `mobile_manipulator` 硕士课题仿真与强化学习工程的长期协作规则（精简科研版）。新会话开始时，请先阅读 [docs/research/PLATFORM_PROGRESS.md](docs/research/PLATFORM_PROGRESS.md) 对齐当前里程碑与最新决策。
 
 ---
 
-## 1. 当前 Codex 会话的权限边界
+## 1. 仓库权限与课题边界
 
-当前会话负责 **mobile_manipulator 仿真工程**。
-
-长期工作区布局（CarNav 整理完成后按此布局使用；每次以实际目录为准）：
-
-```text
-~/isaac/projects/
-├── mobile_manipulator/
-└── CarNav/
-```
-
-Codex 可以读取：
-
-```text
-~/isaac/projects/
-```
-
-下的所有文件，以便理解仿真工程、实车工程以及二者之间的 sim-to-real 接口。
-
-但默认情况下，**只允许修改：**
-
-```text
-~/isaac/projects/mobile_manipulator
-```
-
-未经用户明确要求，不得修改：
-
-```text
-~/isaac/projects/CarNav
-```
-
-`CarNav` 可以作为只读参考，用于核对：
-
-- Observation
-- Action
-- 坐标系
-- 单位
-- 机器人模型与真实安装关系
-- 真机控制接口
-- sim-to-real 接口
-- 策略部署条件
-
-如果某项任务确实需要同时修改两个仓库，必须由用户明确指定为“跨仓库联动修改”。
-
-两个仓库分别进行 Git 管理，修改和提交也应分别处理。不得将 CarNav 嵌入 mobile_manipulator 仓库、建立隐式跨仓 import 依赖，或为了复用代码而复制整套实车工程。
+- **允许修改**：`~/isaac/projects/mobile_manipulator`（Isaac Sim / Isaac Lab 仿真与学习工程）。
+- **只读参考**：`~/isaac/projects/CarNav`（实车 ROS 2 工程，含 MID360、IMU + Cartographer、Nav2、D435、xArm、NUC 部署）。未经用户明确授权不得修改 `CarNav`，不得建立隐式跨仓 import 依赖。
+- **问题范围**：默认从“机器人已到达桌边/货架局部工作区，且初始帧至少可见目标局部”开始；聚焦局部遮挡下的主动感知、底盘局部重定位与构型优化抓取，不在仿真中重复搭建全局 SLAM/Nav2。
 
 ---
 
-## 2. 项目定位
+## 2. 科研效率优先与真实性底线
 
-`mobile_manipulator` 是移动机械臂课题中的 **Isaac Sim / Isaac Lab 仿真与学习工程**。
-
-主要运行环境是开发机上的 Isaac 仿真环境。
-
-本项目主要负责：
-
-- 移动机械臂仿真模型与场景
-- 桌边局部操作任务
-- state / observation 设计
-- action 接口
-- 强化学习训练所需基础设施
-- 仿真实验
-- 策略训练与导出
-- sim-to-real 接口设计与验证
-
-同级的：
-
-```text
-~/isaac/projects/CarNav
-```
-
-是真实机器人 ROS 2 工程。
-
-需要了解真实硬件接口时，可以读取 CarNav 源码作为依据，但默认不得修改。
-
-**科研工程定位：** 本项目服务于硕士课题，而非商业级通用仿真软件。优先实现当前研究任务所需的可运行闭环、可观察的实验现象和可信的研究结果；基础设施达到支撑实验的程度即可。不要主动追求全功能覆盖、完美架构、完整工业级回归或与课题无关的工程优化。科研结果真实性、必要安全约束和关键实验的可复现性不能因此省略。
+- **效率优先**：本项目服务于硕士课题，不是企业级商业软件。优先跑通清晰、可复现的研究闭环，**禁止**过度防御性编程、无意义的全量单元测试/历史 Beta 回归或反复重启 Isaac 刷 PASS 报告。能离线/静态验证的改动不启动 Isaac。
+- **真实性红线**：严禁通过瞬移被抓物、把物体强行绑定（parent/fixed constraint）到夹爪、关闭重力或必要碰撞来制造假成功。训练期使用的合理代理加速（如 `fast_view_snap`、`geometry_eval`）必须明确标注，且关键结论必须通过完整物理轨迹验收（`full_physics`）。
 
 ---
 
-## 3. 与 CarNav 实车工程的职责边界
+## 3. 硬件与 Isaac Sim 运行硬规范
 
-两个工程承担不同阶段和不同环境中的职责。
-
-### `mobile_manipulator`
-
-负责：
-
-```text
-Isaac Sim / Isaac Lab
-    ↓
-桌边局部操作场景
-    ↓
-策略训练与仿真实验
-    ↓
-模型 / 策略导出
-```
-
-仿真默认从：
-
-> 机器人已经到达桌边操作区域
-
-开始。
-
-当前不要求在 Isaac 中重新完整实现：
-
-- MID360
-- Cartographer
-- Nav2
-- 实验室范围内的全局导航
-
-### `CarNav`
-
-负责真实机器人上的：
-
-- 硬件 bring-up
-- MID360
-- Cartographer
-- Nav2
-- D435
-- xArm
-- 底盘控制
-- 策略部署
-- 真机抓取任务
-
-两个工程后续真正需要对齐的是 sim-to-real 接口，包括：
-
-- Observation
-- Action
-- 坐标系
-- 单位
-- 时序与控制频率
-- 终止条件
-- 机器人几何和安装关系
-
-不要为了让仿真系统在软件组件上与实车完全一致，而主动复制与当前研究问题无关的真实机器人基础设施。
-
-### CarNav 三端 Git 同步（长期工作流）
-
-CarNav 整理完成后，采用一个独立 Git 仓库、一个云端 Git 远程仓库和两个工作副本的管理方式：
-
-```text
-实车 NUC 上的 CarNav 工作副本
-          ↕ Git push / pull
-       云端 CarNav Git 远程仓库
-          ↕ Git push / pull
-~/isaac/projects/CarNav 开发侧工作副本
-          ↑ 只读参考
-~/isaac/projects/mobile_manipulator
-```
-
-- 三端同步的是 CarNav 源码、受版本管理的配置和文档；本机环境、编译产物、运行日志、设备私有配置等按 CarNav 自身规则管理，不默认纳入 Git。
-- 任一工作副本的改进经检查、提交并 push 后，另一端通过 pull 获取对应分支的变更。Git 不自动保证不同机器的运行环境、硬件配置或当前工作区完全一致。
-- 默认从当前开发侧 CarNav 工作副本读取真机接口。涉及 sim-to-real 时，必要时核对其分支、commit 和工作区状态，在结论中标明参考版本；不能假定本地副本就是云端最新版本或实车正在运行的版本。
-- CarNav 尚未放到同级目录、未同步或接口资料不完整时，应说明限制，不自行编造接口、不主动 clone、pull、push 或修改 CarNav。
-- 仿真端和实车端通过明确的 Observation / Action、坐标系、单位、时序、配置及模型部署契约对齐。保持独立运行，不要求仿真训练时依赖 CarNav 仓库存在。
-- 如用户明确授权跨仓库联动，应先分别检查两个仓库的状态和影响范围，分别修改、测试和提交。同步远程仓库仍需遵守各自 Git 规则和用户授权。
-
-以上为目标工作流，实际部署完成度、远程地址、分支和同步状态以用户提供的信息及本机检查为准。
+- **严禁双开 Isaac Sim**：启动前确认无残留 Isaac 进程。
+- **常见设备启动默认参数**（以实际 `nvidia-smi` 为准，不静默切换设备掩盖故障）：
+  - **实验室 8 GB 服务器（双 RTX 3070 Ti，当前主力）**：`--device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"`（GPU 1 承载显示，`cuda:0` 曾出现 Vulkan swapchain 崩溃）。
+  - **实验室 24 GB 服务器（双 RTX 3090）**：默认 `--device cuda:0`（换机时核对显示输出）。
+  - **个人笔记本（RTX 2060 6 GB）**：`--device cpu`（CPU Physics + GPU 渲染）。
+- **实车算力与定位约束**：机载端为无独显 Intel NUC（规避 `MinkowskiEngine`/重型 3D CNN）；底盘使用 **IMU + Cartographer** 定位（不开打滑麦轮里程计），仿真按需注入轻度位姿噪声（`±1.5 cm, ±1.5°`）。
 
 ---
 
-## 4. 文档规则
+## 4. 冻结的底层接口与 Foundation 保护
 
-项目自建说明文档默认使用中文。
-
-以下内容可以保留英文：
-- API、类名、函数名、变量名
-- 文件名
-- CLI 命令
-- JSON key
-- frame / joint 名称
-- 标准技术术语
-
-已有中文文档继续使用中文。
-新建项目文档不要默认写成英文。
-
-项目根目录的项目说明文档只保留：
-
-- README.md
-- COMMAND.md
-
-AGENTS.md 作为 Codex 项目规则文件保留在根目录。
-
-其他项目文档统一放入：
-
-docs/
-
-其中：
-
-docs/version_log/
-
-专门保存开发历史、阶段记录和历史验收文档。
-
-其他文档根据实际类型在 docs/ 下建立最少量的分类目录。
-不要为了目录结构提前创建大量空目录。
-
-移动文档后必须同步更新仓库内相关 Markdown 链接和路径引用。
+未经用户批准，不得改变以下公共动作语义及已冻结的 URDF/USD 物理基线：
+- **Base**：`[vx, vy, wz]`（body frame，`m/s, m/s, rad/s`）
+- **Arm**：`q_cmd[6]`（绝对关节角 `rad`，`xarm_joint1..6`；观察与抓取均须遵守前向肘上防线束缠绕软限位）
+- **Gripper**：`g_cmd ∈ [0, 1]`（`0 = closed`，`1 = open`）
 
 ---
 
-## 5. 先检查现有实现
+## 5. 代码、实验与文档管理规范
 
-本机严格禁止同时运行多个 Isaac Sim 实例。启动前必须在宿主进程空间确认没有已有实例；停止后必须确认进程完全退出，才可启动下一次。沙箱内的进程检查或停止结果不能作为宿主 GUI 已退出的证据。
-
-修改代码前先阅读相关代码和已有文档。
-
-不要根据文件名、经验或假设直接重写已有功能。
-
-如果代码与文档存在冲突：
-先确认实际运行行为，再进行最小修改。
-
-### COMMAND.md 与用户入口
-
-COMMAND.md 只记录用户直接操作项目所需的命令，命令入口应位于 `launch/`。
-`tools/` 和 `tests/` 属于开发、诊断和自动验收，默认不写入 COMMAND.md；用户明确要求的独立 Isaac 运行环境诊断可作为排障入口例外列出。
-人工操作型 entry script 应优先放在 `launch/` 下合适的子目录。
-
-### 新会话主机检查与 Physics Device 选择
-
-本项目使用可移动 Ubuntu，可能运行在笔记本或不同的实验室服务器。**每个新的 Codex 会话，首次启动 Isaac 前**，在实际宿主机上做一次轻量只读检查；同一会话内不必每次重复，换机、重启或资源异常时再检查：
-
-```bash
-nvidia-smi --query-gpu=index,name,pci.bus_id,display_active,memory.total,memory.free,utilization.gpu --format=csv,noheader,nounits
-free -h
-swapon --show
-printf 'CUDA_VISIBLE_DEVICES=%s\n' "${CUDA_VISIBLE_DEVICES:-<not set>}"
-```
-
-**三台已知设备的默认选择（核对实际显卡、编号与可用资源后执行，不按主机名或上次会话推断）：**
-
-| 设备 | 本项目默认 Physics Device | 已知注意事项 |
-| --- | --- | --- |
-| 用户笔记本：RTX 2060 Laptop 6GB | 显式 `--device cpu` | GUI、Camera、人工遥控和场景开发按 CPU Physics 启动；CPU Physics 不代表禁用 GPU 渲染。轻量无 Camera headless CUDA 诊断仅在任务明确要求时另行授权。 |
-| 实验室较弱服务器：双 RTX 3070 Ti，每张 8GB | **GUI 默认 `--device cuda:1`** | 已实测 GPU 1（PCI 67:00.0）承担活动显示输出，`cuda:1` GUI 视觉验收 PASS；`cuda:0` 曾在 Vulkan presenting queue/swapchain 初始化时退出码 139，场景尚未加载。不能因为 GPU 0 空闲显存更多就自动选它。 |
-| 实验室较强服务器：双 RTX 3090，每张 24GB | 默认 `--device cuda:0` | 这是已验证的本机默认选择；换显示接线、驱动、显卡枚举顺序或运行条件后，重新核对，不能盲目套用。 |
-
-- 上表是**当前已知机器的默认选择，而不是对所有计算机或任务的永久硬编码**。若设备识别、显卡索引、显示输出或资源状态与记录不符，先报告并核实再启动；其他/未识别硬件根据实际情况决定。
-- 明确区分 Physics 与 RTX/Vulkan 设备：`--device cpu/cuda:N` 传到实际 SimulationCfg；`--render-gpu N` 独立选择渲染设备，经公共启动层转为 Kit activeGpu。底层 AppLauncher 默认把两者设为同一编号，因此多 GPU GUI 应显式配置渲染卡。不要从 PyTorch 编号直接推断显示 GPU，须核对 PCI/显示与 Kit 枚举。历史 GPU 0 GUI 失败不证明 CUDA 计算故障。
-- 启动参数明确写 `--device cpu` 或 `--device cuda:N`；核对 `CUDA_VISIBLE_DEVICES` 是否造成索引重映射，避免将 PCI/物理编号与进程可见 CUDA 编号混淆。不得静默更改该环境变量绕过设备选择规则。
-- 多 GPU 服务器 GUI 保留已验证的单渲染 GPU 参数：`--device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"`（双 3070 Ti 已验证组合；单 GPU 不套用编号 1）。CPU Physics + GPU 1 渲染用 `--device cpu --render-gpu 1`。公共启动层缺省补充 single-GPU，保留已有 Kit 参数，冲突报错；也接受原 `--/renderer/activeGpu=1` 显式形式。这不等于关闭 CUDA Physics，也不能关闭系统 IOMMU。
-- 双 RTX 3070 Ti 服务器已在 BIOS 关闭 VT-d，后续 Kit 日志实测 `IOMMU is disabled.` 且无原模态弹窗；换机或 BIOS 再变更时应重新核实。即使只出现 ACPI `DMAR` 表信息，也不能据此直接断言 IOMMU 正在工作。Codex 不得自行修改 BIOS、GRUB、驱动或内核启动参数。
-- CPU/CUDA 初始化失败、GUI Vulkan 初始化失败或资源不足时，先保存日志并报告，不得静默切换 GPU、退回 CPU 后声称原设备验收通过，也不要反复重跑高负载任务。
-- 开始任务时简要说明当前设备、GPU 与可用显存、本轮推荐/实际 Device。硬件检查不等于运行性能基准测试。
-
-**宿主机异常保护：** 若最近发生重复黑屏、强制关机、USB 枚举错误或磁盘 I/O 异常，先只读核对系统盘挂载和相关日志，确认外置启动盘不存在可疑断连风险后再启动 Isaac。不得在系统运行时拔插、重置或解绑正在承载 `/`、`/home` 的设备；不得自行通过高负载测试复现故障。
-
-- 启动异常先用 `tools/diagnostics/check_isaac_runtime.py` 隔离 App、SimulationContext、Reset、刚体步进，记录退出状态；不反复盲启机器人任务，不擅自升级驱动、CUDA、PyTorch 或 Isaac。未确认的 shader 等待原因不得写成永久硬件限制。
-- 可视化验收应保留实际可查看的场景/RGB/深度图片及对应数据，明确人工确认与自动检查的范围；不能仅凭日志声称画面正常。
-
-### 最小充分测试（Minimum Sufficient Testing）——强制执行
-
-**本项目是科研工程，不是商业软件。默认禁止广度测试、全量回归和不必要的 Isaac 重复启动。** 测试的目的仅是确认本轮改动能够支撑当前实验，不以测试数量、覆盖率、完整验收报告或 PASS 数量衡量开发成果。
-
-#### 测试范围与默认预算
-
-测试范围以当前任务明确要求、实际修改及直接受影响的调用链为限。任务未要求仿真验证时，不得自动扩大为运行验收。
-
-| 任务类型 | 默认验证范围 | 默认 Isaac 启动预算 |
-| --- | --- | --- |
-| 文档、注释、Git 整理、静态审计 | 相关内容和路径检查；必要时 `git diff --check` | 0 次 |
-| 局部代码、配置、接口、纯算法修改 | 相关静态检查、少量定向单元测试；能离线验证就不启动 Isaac | 0 次；只有确实需要运行时才做 1 次 |
-| 新增仿真功能或影响实际运行的修改 | 选择一个能覆盖本轮核心改动的代表性场景，完成最小闭环烟测 | 1 次 |
-| 新研究任务、训练及正式科研实验 | 按明确的实验目标、配置、次数或训练预算执行 | 以用户授权的实验范围为准 |
-| 跨模块重大重构、Foundation 修改或阶段验收 | 先说明直接影响范围及必要测试集合；仅执行明确授权的扩展测试 | 不自动获得额外启动预算 |
-
-- 默认每轮开发任务最多启动 Isaac 一次（包括新进程运行的 GUI、headless、Mission、诊断脚本和仿真测试）。能在一个实例中合理完成验证时，不重复启动；不得为凑满预算而启动。
-- 用户在当前任务明确规定的测试次数、场景、训练预算及验收要求优先；未明确授权时，不得以“阶段收尾”“正式基线”“保险起见”等理由自行扩展范围。
-- 不默认运行全部单元测试、`unittest discover` 等可能触发全量测试的命令、全部 Mission、全部场景、全部设备组合、CPU/CUDA 双端回归或历史 Beta/Safety 验收。确有必要时，先说明原因并获得用户同意。
-
-#### 执行与停止规则
-
-- 开始测试前简要说明要验证的改动、具体测试项、预计 Isaac 启动次数及运行时限；如果无需运行 Isaac，明确写明不启动。不要把测试计划扩展为额外工程建设。
-- 优先复用现有测试、诊断工具、历史有效证据和用户人工确认；明确区分静态分析、历史 PASS、用户人工验证、本轮自动验证。旧证据只有在相关代码、条件和验收口径未发生实质变化时才可复用。
-- 未修改的场景几何、夹爪、麦轮、底盘、机械臂控制、相机、物理参数和安全机制不进行逐项回归，不为这些功能新建专项测试脚本。代表场景正常运行不代表所有旧功能已重新验收。
-- 单次集成测试只需确认本轮目标相关的必要功能，例如场景正常加载、仿真步进、新接口生效、取得有效观测或完成指定动作；满足验收条件后立即正常退出，不继续搜集与任务无关的截图、指标或测试结果。
-- 测试失败先保存日志、判断是否与本轮改动有关，并优先使用离线检查定位。超时、资源异常、宿主不稳定、非本轮故障或达到启动预算时停止，不自动重试或切换其他场景/设备；需额外启动或扩大测试范围时，先征求用户同意。
-- 如无法完成验证，如实标注 PARTIAL / FAIL / NOT RUN 及限制，不能将未测内容写成 PASS。不要为了获得 PASS 而更改无关业务代码、物理参数、阈值或安全条件。
-- 用户要求观察算法行为时，尽量在已授权的实验过程中保留实际可查看的可视化结果；不为补截图、完善报告或自动化取证而反复启动完整 Isaac。
-
-以上规则限制的是不必要的工程回归，不限制用户明确要求的科研实验、必要的任务真实性验证和安全检查。正式论文实验的独立测试集、基线、消融、多种子等按该实验设计执行，不用日常软件测试代替科研验证。
----
-
-## 6. 不要主动扩大任务范围
-
-优先完成当前任务要求。
-
-Foundation 已进入收尾及向强化学习研究过渡阶段。具体研究任务、算法、训练框架、观测、动作及 reward 按用户当前授权逐步实现，不将历史阶段的 RL-ready infrastructure 终点当成永久限制，也不自动开始下一阶段。
-
-课外导师方案和已有设计文档作为研究参考，可以根据实际实验结果调整，不默认视为必须逐项实现的最终方案。优先采用能够建立直观认识的最小可运行原型，再逐步迭代；简化假设和原型局限须明确记录。
-
-不要因为当前功能可以继续扩展，就自动加入：
-
-- ROS2
-- cuRobo
-- MoveIt
-- RL
-- domain randomization
-- 复杂框架
-- 高保真碰撞仿真
-
-除非当前任务明确需要。
+1. **核心复用模块**（`mobile_manipulator/`）：按底层能力组织（`perception/`、`tasks/`、`scene/`、`envs/`、`sim/`、`control/`），通用模块不反向依赖具体实验脚本；**不同研究阶段的 RL 环境必须分文件独立存放**，不破坏已归档里程碑。
+2. **实验入口**（`launch/experiments/<exp_id>/`）：按实验编号建独立子目录；`COMMAND.md` 仅记录常用启动命令。
+3. **原始运行产物**（`generated/experiments/<exp_id>/<YYYYMMDD_HHMMSS>_<tag>/`，Git 忽略）：存放模型权重 `.zip`、原始 `summary.json`、图表 `.png` 与日志。
+4. **科研进度与实验结论**（`docs/research/`，Git 跟踪，默认中文）：
+   - 总账：[docs/research/PLATFORM_PROGRESS.md](docs/research/PLATFORM_PROGRESS.md)（阶段推进后同步更新）；
+   - 文献：[docs/research/literature/](docs/research/literature/)；
+   - 结论：`docs/research/experiments/<exp_id>/<YYYYMMDD_HHMM>_<topic>.md`（按实验分目录、按时间排序，写清目的、配置、指标表、现象分析与原始产物路径）。
+   - 底层硬件参考见 `docs/reference/`；历史 Codex 文档均已归档至 `docs/archive_legacy_codex/`，默认无需改动。
 
 ---
 
-## 7. 保持已冻结的 Common Action
+## 6. Git 安全与回复风格
 
-未经用户明确批准，不得修改：
-
-Base:
-[vx, vy, wz]
-body frame
-m/s, m/s, rad/s
-
-Arm:
-q_cmd[6]
-absolute joint position
-rad
-xarm_joint1 ... xarm_joint6
-
-Gripper:
-g_cmd ∈ [0,1]
-0 = closed
-1 = open
-
-Backend 实现不得改变这些公共接口语义。
-
----
-
-## 8. 保护 Foundation
-
-Base、Arm、Gripper 及已有 Beta 验收已经形成基础基线。
-
-新任务出现问题时，不要为了让测试通过而随意修改：
-
-- actuator 参数
-- joint limits
-- gripper mimic
-- robot URDF / USD
-- physics tuning
-- 已有 Beta acceptance 条件
-
-如果确认 Foundation 本身存在 blocker，
-先报告原因和证据，再决定是否修改。
-
----
-
-## 9. 采用最小工程实现
-
-本课题优先考虑：
-
-- 稳定
-- 可验证
-- 简单
-- 能支持后续实验
-
-不要为了“更真实”或“架构更完整”主动复杂化。
-
-保持职责分离：仿真基础设施、控制、传感器、感知、规划、任务规则、强化学习环境、算法适配和实验配置按实际需要逐步建设。通用基础模块不反向依赖具体研究任务；不为目录美观批量搬迁或预建空目录。优先使用成熟算法库，不为使用 PPO 重写算法本身。仿真真值评价与策略实际可用观测必须分离，简化原型不能冒充正式实验。
-
-尤其碰撞问题：
-只做到当前课题所需的安全约束和必要物理接触。
-
-不要主动建设完整高保真碰撞系统。
-
-任务真正需要的接触，例如：
-
-- gripper 与物体
-- 物体与桌面
-
-应保留正常物理接触。
-
----
-
-## 10. 禁止为了 PASS 制造假结果
-
-除非任务明确要求，否则不要通过以下方式制造成功：
-
-- teleport manipulated object
-- 把物体 parent 到 gripper
-- 临时 fixed constraint
-- 每帧同步物体位置
-- 关闭物体重力
-- 关闭任务必要 collision
-- 偷偷移动目标到更简单的位置
-
-如果使用简化方法，必须明确说明。
-
----
-
-## 11. Git 安全
-
-开始任务时检查：
-
-git status
-git diff --check
-
-不得未经用户允许执行：
-
-git reset
-git restore
-git checkout .
-git clean
-git stash
-
-不得丢失现有工作区修改。
-
-默认不要自动执行：
-
-git add
-git commit
-git tag
-git pull
-git push
-
-未经授权不得自动同步云端或实车，也不得强制 push、覆盖远端分支或重写历史。若用户明确授权提交或同步，只在指定仓库和分支执行；遇到冲突先报告，不擅自覆盖另一端成果。
-
-任务结束时再次执行：
-
-git diff --check
-git status
-
----
-
-## 12. 最终回复
-
-Codex 最终回复默认使用中文。
-
-如果用户提供了固定的最终报告格式，
-必须按该格式输出，不要自行改成自由格式总结。
-
-默认简洁说明实际完成内容、修改文件、必要测试及结果、Isaac 实际启动次数、复用的历史/人工证据、未验证事项及下一步使用方式。无须为普通修改单独生成长篇验收报告或重复记录未变更的全部基础设施；用户明确要求阶段文档或科研记录时除外。
+- 未经用户明确要求，不执行 `git reset / restore / checkout . / clean / stash / commit / push / pull`。
+- 默认使用简洁中文回复；修改或实验结束后简明列出改动文件、验证结果与下一步建议，不写冗长企业式验收八股文。
