@@ -69,10 +69,18 @@ class TabletopSceneCfg:
 
 
 SCENE_NAMES = ('empty', 'tabletop40', 'occlusion40', 'tabletop40_wide', 'occlusion40_wide',
-               'experiment1_table50')
+               'experiment1_table50', 'exp03a_table50',
+               'exp03a5_shelf25', 'exp03a5_shelf30', 'exp03a5_shelf35', 'exp03a5_shelf40', 'exp03a5_shelf45')
 
 
 def get_scene_cfg(name):
+    if name == 'exp03a_table50':
+        from mobile_manipulator.scene.multi_object_scene import MultiObjectTableSceneCfg
+        return MultiObjectTableSceneCfg()
+    if name.startswith('exp03a5_shelf') and name[len('exp03a5_shelf'):].isdigit():
+        from mobile_manipulator.scene.multi_object_scene import MultiObjectTableSceneCfg
+        clr_cm = int(name[len('exp03a5_shelf'):])
+        return MultiObjectTableSceneCfg(shelf_clearance_m=clr_cm / 100.0)
     if name == 'experiment1_table50':
         # 独立 immutable preset；50 表示桌板上表面高度，复用 wide 构造逻辑。
         cfg = replace(get_scene_cfg('occlusion40_wide'), table_height=.50, tabletop_thickness=.02)

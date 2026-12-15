@@ -1,0 +1,398 @@
+{
+  "source": "description/parallel_gripper.usda",
+  "robot_shapes": [
+    {
+      "path": "/World/Robot/base_footprint/collisions",
+      "type": "Xform",
+      "enabled": true,
+      "body": "base_footprint",
+      "body_path": "/World/Robot/base_footprint",
+      "group": "base",
+      "merged_meshes": [
+        "/car_with_xarm/base_footprint/collisions/mid360/mesh",
+        "/car_with_xarm/base_footprint/collisions/link_base/mesh"
+      ],
+      "approximation": "convexHull",
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.04130994528532028,
+        -0.06300000101327896,
+        0.12199986151983921
+      ],
+      "local_max": [
+        0.30716505791414633,
+        0.06300000101327896,
+        0.27680009603500366
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/base_footprint/collisions/mesh_0/box",
+      "type": "Cube",
+      "enabled": true,
+      "body": "base_footprint",
+      "body_path": "/World/Robot/base_footprint",
+      "group": "base",
+      "merged_meshes": [],
+      "approximation": null,
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.23499999742489308,
+        -0.20900000433903188,
+        0.027863994240760803
+      ],
+      "local_max": [
+        0.23299999732989818,
+        0.20700000424403697,
+        0.15386399626731873
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/base_footprint/collisions/mesh_1/cylinder",
+      "type": "Cylinder",
+      "enabled": true,
+      "body": "base_footprint",
+      "body_path": "/World/Robot/base_footprint",
+      "group": "base",
+      "merged_meshes": [],
+      "approximation": null,
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.261664349521589,
+        0.2179999903022659,
+        -0.00010034879938644603
+      ],
+      "local_max": [
+        -0.1103356592998984,
+        0.2599999949157822,
+        0.1512283428599028
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/base_footprint/collisions/mesh_2/cylinder",
+      "type": "Cylinder",
+      "enabled": true,
+      "body": "base_footprint",
+      "body_path": "/World/Robot/base_footprint",
+      "group": "base",
+      "merged_meshes": [],
+      "approximation": null,
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.261664349521589,
+        -0.2599999949157822,
+        -0.00010034879938644603
+      ],
+      "local_max": [
+        -0.1103356592998984,
+        -0.2179999903022659,
+        0.1512283428599028
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/base_footprint/collisions/mesh_3/cylinder",
+      "type": "Cylinder",
+      "enabled": true,
+      "body": "base_footprint",
+      "body_path": "/World/Robot/base_footprint",
+      "group": "base",
+      "merged_meshes": [],
+      "approximation": null,
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        0.1103356592998984,
+        0.2179999903022659,
+        -0.00010034879938644603
+      ],
+      "local_max": [
+        0.261664349521589,
+        0.2599999949157822,
+        0.1512283428599028
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/base_footprint/collisions/mesh_4/cylinder",
+      "type": "Cylinder",
+      "enabled": true,
+      "body": "base_footprint",
+      "body_path": "/World/Robot/base_footprint",
+      "group": "base",
+      "merged_meshes": [],
+      "approximation": null,
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        0.1103356592998984,
+        -0.2599999949157822,
+        -0.00010034879938644603
+      ],
+      "local_max": [
+        0.261664349521589,
+        -0.2179999903022659,
+        0.1512283428599028
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/xarm_link1/collisions",
+      "type": "Xform",
+      "enabled": true,
+      "body": "xarm_link1",
+      "body_path": "/World/Robot/xarm_link1",
+      "group": "arm",
+      "merged_meshes": [
+        "/car_with_xarm/xarm_link1/collisions/link1/mesh"
+      ],
+      "approximation": "convexHull",
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.048487234860658646,
+        -0.05654558539390564,
+        -0.11200010776519775
+      ],
+      "local_max": [
+        0.048370610922575,
+        0.07529540359973907,
+        0.04808898642659187
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/xarm_link2/collisions",
+      "type": "Xform",
+      "enabled": true,
+      "body": "xarm_link2",
+      "body_path": "/World/Robot/xarm_link2",
+      "group": "arm",
+      "merged_meshes": [
+        "/car_with_xarm/xarm_link2/collisions/link2/mesh"
+      ],
+      "approximation": "convexHull",
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.04757554456591606,
+        -0.3273806869983674,
+        -0.0690930038690567
+      ],
+      "local_max": [
+        0.09558103233575821,
+        0.0472834929823875,
+        0.11900698393583298
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/xarm_link3/collisions",
+      "type": "Xform",
+      "enabled": true,
+      "body": "xarm_link3",
+      "body_path": "/World/Robot/xarm_link3",
+      "group": "arm",
+      "merged_meshes": [
+        "/car_with_xarm/xarm_link3/collisions/link3/mesh"
+      ],
+      "approximation": "convexHull",
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.04231584817171097,
+        -0.04232980310916901,
+        -0.04207141697406769
+      ],
+      "local_max": [
+        0.1200324073433876,
+        0.16911497712135318,
+        0.10687047243118286
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/xarm_link4/collisions",
+      "type": "Xform",
+      "enabled": true,
+      "body": "xarm_link4",
+      "body_path": "/World/Robot/xarm_link4",
+      "group": "arm",
+      "merged_meshes": [
+        "/car_with_xarm/xarm_link4/collisions/link4/mesh"
+      ],
+      "approximation": "convexHull",
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.04246596246957779,
+        -0.042746588587760925,
+        -0.17301566898822784
+      ],
+      "local_max": [
+        0.042389702051877975,
+        0.08623884618282318,
+        0.03749901056289673
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/xarm_link5/collisions",
+      "type": "Xform",
+      "enabled": true,
+      "body": "xarm_link5",
+      "body_path": "/World/Robot/xarm_link5",
+      "group": "arm",
+      "merged_meshes": [
+        "/car_with_xarm/xarm_link5/collisions/link5/mesh"
+      ],
+      "approximation": "convexHull",
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.037515975534915924,
+        -0.03749844804406167,
+        -0.03746578469872475
+      ],
+      "local_max": [
+        0.11347363144159317,
+        0.06852494180202486,
+        0.05799858644604683
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/xarm_link6/collisions",
+      "type": "Xform",
+      "enabled": true,
+      "body": "xarm_link6",
+      "body_path": "/World/Robot/xarm_link6",
+      "group": "arm",
+      "merged_meshes": [
+        "/car_with_xarm/xarm_link6/collisions/end_tool/mesh",
+        "/car_with_xarm/xarm_link6/collisions/d435_with_cam_stand/mesh",
+        "/car_with_xarm/xarm_link6/collisions/base_link/mesh"
+      ],
+      "approximation": "convexHull",
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.03773576766252518,
+        -0.052000001072883606,
+        -0.027000000700354576
+      ],
+      "local_max": [
+        0.08044604957103729,
+        0.05106932669878006,
+        0.10314744710922241
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/xarm_left_finger/parallel_shape",
+      "type": "Mesh",
+      "enabled": true,
+      "body": "xarm_left_finger",
+      "body_path": "/World/Robot/xarm_left_finger",
+      "group": "gripper",
+      "merged_meshes": [],
+      "approximation": "convexHull",
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.01600000075995922,
+        -0.015964666381478303,
+        -0.03346466808579861
+      ],
+      "local_max": [
+        0.01600000075995922,
+        0.015964666381478317,
+        0.033464668085798635
+      ],
+      "bounds_frame": "rigid_body"
+    },
+    {
+      "path": "/World/Robot/xarm_right_finger/parallel_shape",
+      "type": "Mesh",
+      "enabled": true,
+      "body": "xarm_right_finger",
+      "body_path": "/World/Robot/xarm_right_finger",
+      "group": "gripper",
+      "merged_meshes": [],
+      "approximation": "convexHull",
+      "contact_offset_m": null,
+      "rest_offset_m": null,
+      "local_min": [
+        -0.01600000075995922,
+        -0.01596466638147831,
+        -0.03346466808579862
+      ],
+      "local_max": [
+        0.01600000075995922,
+        0.01596466638147831,
+        0.03346466808579862
+      ],
+      "bounds_frame": "rigid_body"
+    }
+  ],
+  "authored_finger_offsets_open": {
+    "xarm_left_finger": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        -4.932287093553555e-27,
+        0.05996466999999999
+      ],
+      [
+        0.0,
+        -4.932287093553555e-27,
+        1.0,
+        0.1285
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "xarm_right_finger": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        -4.932287093553555e-27,
+        -0.05996467
+      ],
+      [
+        0.0,
+        -4.932287093553555e-27,
+        1.0,
+        0.1285
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  }
+}

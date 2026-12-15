@@ -66,7 +66,7 @@ class RM4DConfig:
 
 @dataclass(frozen=True)
 class TableEnvelope50:
-    """50 cm 桌面 + 实测底盘（0.468 x 0.416 m）及 xArm6 臂柱的保守平面避碰包络。"""
+    """50 cm 桌面 + 实测完整车体含车轮外缘（0.523 x 0.520 m）及 xArm6 臂柱的保守平面避碰包络。"""
     table_front_edge_x: float = 0.90
     table_depth: float = 0.60
     table_width: float = 1.60
@@ -75,10 +75,10 @@ class TableEnvelope50:
     tabletop_thickness: float = 0.02     # 桌板下表面 z = 0.48 m，底盘高 ~0.18 m 可安全探入
     leg_width: float = 0.04
     leg_inset: float = 0.04
-    chassis_half_x: float = 0.234        # 实测 0.468 / 2
-    chassis_half_y: float = 0.208        # 实测 0.416 / 2
+    chassis_half_x: float = 0.262        # 含前后轮外缘 (wheelbase/2 + wheel_r = 0.186 + 0.0753)
+    chassis_half_y: float = 0.260        # 含左右麦轮外缘 (outside_wheel_width/2 = 0.520/2)
     arm_column_clearance_x: float = 0.15 # xarm_link1/2 肩部距桌前沿安全裕度（含 3 cm 缓冲）
-    leg_margin: float = 0.03             # 底盘与桌腿间水平安全裕度
+    leg_margin: float = 0.03             # 底盘/车轮与桌腿间水平安全裕度
 
     def valid_base_mask(
         self,

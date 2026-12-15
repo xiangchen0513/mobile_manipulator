@@ -70,7 +70,12 @@ class SimulationRuntime(InProcessCommands):
         light = sim_utils.DistantLightCfg(intensity=3000.)
         light.func('/World/Light', light)
         self.robot = Articulation(get_robot_cfg(options.gripper_type))
-        self.scene = TabletopScene(self.sim.stage, get_scene_cfg(options.scene))
+        scene_cfg = get_scene_cfg(options.scene)
+        from mobile_manipulator.scene.multi_object_scene import MultiObjectTableScene, MultiObjectTableSceneCfg
+        if isinstance(scene_cfg, MultiObjectTableSceneCfg):
+            self.scene = MultiObjectTableScene(self.sim.stage, scene_cfg)
+        else:
+            self.scene = TabletopScene(self.sim.stage, scene_cfg)
         self.wrist_camera = None
         if options.enable_camera:
             from mobile_manipulator.sensors.wrist_camera import WristCamera
@@ -232,7 +237,7 @@ class SimulationRuntime(InProcessCommands):
                         elif h.num_contact_data: self.pairs.add((wheel,path))
 
 
-    def reset(self, *, base_pose=None, target_pose=None, occluder_pose=None):
+    def reset(self, *, base_pose=None, target_pose=None, occluder_pose=None, active_target=None, object_poses=None):
         if self._closed:
             raise RuntimeError('runtime closed')
         # Official Lab run_articulation reset pattern; one-time state restore only.
@@ -264,7 +269,16 @@ class SimulationRuntime(InProcessCommands):
         self.gripper.reset()
         self.gripper_visuals.update()
         self.wheel_visuals.reset()
-        self.scene.reset(target_pose=target_pose, occluder_pose=occluder_pose)
+        from mobile_manipulator.scene.multi_object_scene import MultiObjectTableScene
+        if isinstance(self.scene, MultiObjectTableScene):
+            self.scene.reset(
+                target_pose=target_pose,
+                occluder_pose=occluder_pose,
+                active_target=active_target,
+                object_poses=object_poses,
+            )
+        else:
+            self.scene.reset(target_pose=target_pose, occluder_pose=occluder_pose)
         if self.wrist_camera is not None:
             self.wrist_camera.reset()
         self.arm_reset_verifications.append(applied.verification)
