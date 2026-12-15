@@ -11,8 +11,8 @@
 | 里程碑 | 独立实验目录 (`exp_id`) | 核心目标与交付物 | 状态 | 对应实验结论文档 |
 | :--- | :--- | :--- | :---: | :--- |
 | **M0** | `exp01_stage1_fixed_base` | 固定底盘 50 cm 桌面 + 4 类遮挡 + 舒适肘上约束 + PPO 闭环与真物理验收 | **已完成 ✓** | [20261212_1210_ppo_4096_report.md](experiments/exp01_stage1_fixed_base/20261212_1210_ppo_4096_report.md) |
-| **M1** | `exp02_rm4d_comfort_map` | 离线构建 xArm6 舒适约束扩展可操作度 **RM4D** 4D 逆可达图（支持 0°–90° 顶抓/侧抓）+ 50 cm 桌沿包络融合可视化 | **待启动（下一项）** | — |
-| **M2** | `exp03_scene_a_perception_grasp` | 搭建**场景 A**（YCB 6–8 种常见刚体 + 多障碍/深桌位）+ 脱离颜色通用分割（去桌面 + 噪声掩膜）+ 轻量 **2.5D BEV 局部地图** + **纯几何 6-DoF 反跖抓取采样器** | 待启动 | — |
+| **M1** | `exp02_rm4d_comfort_map` | 离线构建 xArm6 舒适约束扩展可操作度 **RM4D** 4D 逆可达图（支持 0°–90° 顶抓/侧抓）+ 50 cm 桌沿包络融合可视化 | **已完成 ✓** | [20261213_1422_xarm6_comfort_rm4d_report.md](experiments/exp02_rm4d_comfort_map/20261213_1422_xarm6_comfort_rm4d_report.md) |
+| **M2** | `exp03_scene_a_perception_grasp` | 搭建**场景 A**（YCB 6–8 种常见刚体 + 多障碍/深桌位）+ 脱离颜色通用分割（去桌面 + 噪声掩膜）+ 轻量 **2.5D BEV 局部地图** + **纯几何 6-DoF 反跖抓取采样器** | **待启动（下一项）** | — |
 | **M3** | `exp04_scene_a_mobile_rl` | 场景 A 下**底盘 + 连续相对视点 + 自主停机**分层协同 RL（RM4D 先验引导 + Asymmetric Actor-Critic + 降分辨率提速管线 + 真物理验收） | 待启动 | — |
 | **M4** | `exp05_baselines_and_ablations` | 场景 A 同条件对比基线（被动直抓、Breyer 几何 NBV、RM4D+NBV 解耦）与消融矩阵（无先验 / 二值 RM4D / 舒适 RM4D / 固定底盘 / 无 $\Delta G$ 塑形） | 待启动 | — |
 | **M5** | `exp06_scene_b_shelf_and_sim2real` | 升级**场景 B**（加装 30–35 cm 货架顶板，封死越顶并验证 6-DoF 侧抓协同）+ 实车 NUC（OpenVINO 轻量分割 + Cartographer 位姿）Sim-to-Real 闭环 | 待启动 | — |
@@ -36,9 +36,9 @@
 
 ## 三、平台当前状态与已确认设计决策
 
-- **已验证能力（M0 结束时）**：
-  - 独立无 GUI 仿真闭环 `SimulationRuntime` + 快速视点切换 `snap_arm_q()` + 1.5 s 夹爪建力 + 严格肘上防线束缠绕软限位；
-  - 阶段一 PPO 在 4096 步（41 分钟）收敛至 97%，12 局真实 PhysX 物理验收 `100% (12/12)`、0 碰撞。
+- **已验证能力（M0 + M1 完成）**：
+  - **M0**：独立无 GUI 仿真闭环 `SimulationRuntime` + 快速视点切换 `snap_arm_q()` + 1.5 s 夹爪建力 + 严格肘上软限位；阶段一 PPO 4096 步（41 分钟）收敛至 97%，12 局真实 PhysX 验收 `100% (12/12)`、0 碰撞；
+  - **M1**：纯 NumPy 向量化 `ComfortRM4D`（`mobile_manipulator/kinematics/rm4d.py`），24.5 s 构建 300 万样本 4D 图（4.63 MB 内存 / 0.74 MB 磁盘），支持 0°–90° 全角度舒适抓取（更新 `q5 ∈ [-65°, +150°]` 解锁水平侧抓），独立 IK 抽检 93.3%（28/30），32×32 BEV 单次 CPU 查询仅 **0.438 ms**，量化证明 50 cm 桌底前探可将 0° 顶抓舒适深度扩展 **+19 cm**。
 - **关键架构共识（2026-12-13 锁定）**：
   1. **定位方式**：实车使用 IMU + Cartographer（不用麦轮里程计），仿真底盘位姿注入轻度高斯噪声（`±1.5 cm, ±1.5°`）并采用“停稳后拍摄”节拍即可平滑迁移；
   2. **冷启动假设**：聚焦局部遮挡主动感知与构型优化，假定初始停靠后**至少可见目标局部**（不混入全局 0 像素目标搜索课题）；
@@ -49,5 +49,6 @@
 
 ## 四、更新日志
 
-- **2026-12-13**：完成顶会文献调研消化与课题总路线锁定；归档完整文献综述至 [20261213_gemini_deep_research_survey.md](literature/20261213_gemini_deep_research_survey.md)；建立 `docs/research/` 进度总账与实验结论归档体系；归档 M0（`exp01_stage1_fixed_base`）第二轮正式训练报告。
+- **2026-12-13（M1 完成）**：完成 M0 提交（`c88786b`）、旧 Codex 文档归档与 `AGENTS.md` 瘦身；完成 M1 `ComfortRM4D` 模块开发、300 万样本建图、独立 IK 一致性验证（28/30）、NUC 级 CPU 测速（0.438 ms/图）与论文级热图生成，报告归档至 [20261213_1422_xarm6_comfort_rm4d_report.md](experiments/exp02_rm4d_comfort_map/20261213_1422_xarm6_comfort_rm4d_report.md)。
+- **2026-12-13（规划与建账）**：完成顶会文献调研消化与课题总路线锁定；归档完整文献综述至 [20261213_gemini_deep_research_survey.md](literature/20261213_gemini_deep_research_survey.md)；建立 `docs/research/` 进度总账与实验结论归档体系；归档 M0（`exp01_stage1_fixed_base`）第二轮正式训练报告。
 - **2026-12-12**：完成 M0 第二轮 4096 步 PPO 训练与 12 局真物理验收（100% 成功、0 碰撞），验证严格肘上舒适约束并定位“矮障碍越顶”与“观察/抓取舒适区互斥”两大核心动机。
