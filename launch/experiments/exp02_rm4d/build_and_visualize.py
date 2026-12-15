@@ -136,7 +136,8 @@ def verify_ik_consistency(rm4d: ComfortRM4D, table_env: TableEnvelope50) -> dict
             hit_high += int(solved)
         per_case.append(dict(
             case=name,
-            best_base_xy=[round(res['best_x'], 3), round(res['best_y'], 3)],
+            valid=bool(res['valid']),
+            best_base_xy=[round(res['best_x'], 3), round(res['best_y'], 3)] if res['valid'] else None,
             best_score=round(res['best_score'], 3),
             ik_verified=f'{ok_cnt}/{len(chosen)}',
         ))

@@ -1,54 +1,67 @@
 # 移动机械臂主动感知与构型优化抓取 —— 课题平台推进总账
 
-> **课题定位**：面向局部遮挡（桌边杂物 / 货架半封闭空间）的眼在手上移动机械臂（xArm6 + 平行夹爪 + 腕部 D435i + 平面移动底盘），以**三维耦合可抓取性（视觉置信度 × 运动学舒适度 × 无碰撞走廊）**为纽带，通过分层强化学习联合优化主动观察视点与底盘局部重定位。
+> **课题定位**：面向局部遮挡环境（桌边杂物 / 货架半封闭空间）的眼在手上移动机械臂（xArm6 + 平行夹爪 + 腕部 D435i + 平面移动底盘），研究**给定目标物体类别（单实例）下的主动感知、底盘局部重定位与抓取构型协同决策**。
 >
-> **核心硬约束**：单卡 8 GB 显存仿真训练（Isaac Lab / Isaac Sim）；实车无独显 Intel NUC 实时推理；底盘定位采用 **IMU + Cartographer**（关闭打滑严重的麦轮里程计）；初始假设为**部分可见（至少可见目标局部）**。
+> **毕业约束与边界**：剩余周期约 1 年，优先保证高质量硕士毕业论文与实验可信度（无强制顶会发论文指标）；以协同决策机制创新为主、RL 为工具；泛化要求**保同物体新布局/新深度/新遮挡、争同类别新实例**（不研究未知类别开放集）；遵循**保场景 A → 争场景 B → 争实车**三层递进。
+>
+> **硬件硬约束**：单卡 8 GB 显存（RTX 3070 Ti）仿真训练；实车无独显 Intel NUC 推理；底盘定位采用 **2D LiDAR + IMU + Cartographer**（关闭打滑麦轮里程计）；初始假设为**局部可见**（不混入 0 像素盲搜 / 灵巧手 / 推挤重排 / VLA 大模型）。
 
 ---
 
-## 一、总里程碑进度表
+## 一、总里程碑进度表（严格区分：已完成 / 拟定方案 / 待验证假设）
 
 | 里程碑 | 独立实验目录 (`exp_id`) | 核心目标与交付物 | 状态 | 对应实验结论文档 |
 | :--- | :--- | :--- | :---: | :--- |
-| **M0** | `exp01_stage1_fixed_base` | 固定底盘 50 cm 桌面 + 4 类遮挡 + 舒适肘上约束 + PPO 闭环与真物理验收 | **已完成 ✓** | [20261212_1210_ppo_4096_report.md](experiments/exp01_stage1_fixed_base/20261212_1210_ppo_4096_report.md) |
-| **M1** | `exp02_rm4d_comfort_map` | 离线构建 xArm6 舒适约束扩展可操作度 **RM4D** 4D 逆可达图（支持 0°–90° 顶抓/侧抓）+ 50 cm 桌沿包络融合可视化 | **已完成 ✓** | [20261213_1422_xarm6_comfort_rm4d_report.md](experiments/exp02_rm4d_comfort_map/20261213_1422_xarm6_comfort_rm4d_report.md) |
-| **M2** | `exp03_scene_a_perception_grasp` | 搭建**场景 A**（YCB 6–8 种常见刚体 + 多障碍/深桌位）+ 脱离颜色通用分割（去桌面 + 噪声掩膜）+ 轻量 **2.5D BEV 局部地图** + **纯几何 6-DoF 反跖抓取采样器** | **待启动（下一项）** | — |
-| **M3** | `exp04_scene_a_mobile_rl` | 场景 A 下**底盘 + 连续相对视点 + 自主停机**分层协同 RL（RM4D 先验引导 + Asymmetric Actor-Critic + 降分辨率提速管线 + 真物理验收） | 待启动 | — |
-| **M4** | `exp05_baselines_and_ablations` | 场景 A 同条件对比基线（被动直抓、Breyer 几何 NBV、RM4D+NBV 解耦）与消融矩阵（无先验 / 二值 RM4D / 舒适 RM4D / 固定底盘 / 无 $\Delta G$ 塑形） | 待启动 | — |
-| **M5** | `exp06_scene_b_shelf_and_sim2real` | 升级**场景 B**（加装 30–35 cm 货架顶板，封死越顶并验证 6-DoF 侧抓协同）+ 实车 NUC（OpenVINO 轻量分割 + Cartographer 位姿）Sim-to-Real 闭环 | 待启动 | — |
+| **M0** | `exp01_stage1_fixed_base` | 固定底盘 50 cm 桌面 + 4 类遮挡 + 舒适肘上软限位 + 离散 PPO 闭环与 12 局真物理验收 | **已完成 ✓** | [20261212_1210_ppo_4096_report.md](experiments/exp01_stage1_fixed_base/20261212_1210_ppo_4096_report.md) |
+| **M1** | `exp02_rm4d_comfort_map` | 离线构建 xArm6 舒适约束扩展可操作度 **RM4D**（0°–90° 全角度）+ 50 cm 桌沿包络 + 源码 Bug 修复与勘误 | **已完成 ✓** | [20261213_1422_xarm6_comfort_rm4d_report.md](experiments/exp02_rm4d_comfort_map/20261213_1422_xarm6_comfort_rm4d_report.md) |
+| **M1.5** | `exp02_5_rm4d_diagnostics` | RM4D 误差边界（P0）、4 cm vs 2 cm 分辨率权衡、20 万已知解反向查询、Top-K 保留率与三层公平消融 | **已完成 ✓** | [20261215_1341_m1_5_diagnostics_report.md](experiments/exp02_rm4d_comfort_map/20261215_1341_m1_5_diagnostics_report.md) |
+| **M2A** | `exp03a_multiangle_physics_grasp` | **下一项**：基于已知几何（纸盒/罐头/水瓶）打通多形状多方向（顶/斜/侧抓）真实 PhysX 抓取后端与 7 层失败漏斗 | **待启动（下一项）** | — |
+| **M2B** | `exp03b_observed_grasp_candidates` | 去除真值位姿，实现多来源 6-DoF 候选生成（圆柱拟合 + OBB + 局部反跖），实测各模块 CPU 耗时与单/多视角成功率 | 拟定方案 | — |
+| **M2C** | `exp03c_occlusion_fusion_maps` | 场景 A 高/多障碍遮挡 + 双轨空间表达（工作区 2.5D BEV + 目标局部小 3D 栅格，严格区分未知/空闲/占用）+ 定位与分割噪声 | 拟定方案 | — |
+| **M2D** | `exp03d_mobile_joint_greedy` | 释放底盘移动（含“移底盘+恢复观察”复合动作与局部系重确认）+ 动态候选动作 + **同候选联合贪心基线与多顺序决策需求诊断** | 拟定方案 | — |
+| **M3** | `exp04_scene_a_mobile_rl` | **动态候选动作 + Masked PPO**（共享候选评分头、buffer 候选一致性单测、多维特征 $f_g$ + 任务/抓取信息收益奖励、必要时加 Asymmetric Critic） | 拟定方案 | — |
+| **M4** | `exp05_baselines_and_ablations` | 场景 A 四象限（A1–A4）配对测试集、多种子对照基线（直抓 / 固定底盘 / 改编几何 NBV / 解耦 RM4D+NBV / **联合贪心** / 本文策略）与消融 | 拟定方案 | — |
+| **M5** | `exp06_scene_b_shelf_and_sim2real` | 进阶目标：场景 B（加装 30–35 cm 货架顶板，受限空间低位侧看与侧抓）+ 实车 D435i/手眼/NUC 延迟标定与简化真机闭环 | 进阶目标 | — |
 
 ---
 
-## 二、仓库与实验文件管理规范
+## 二、已验证事实 vs 拟采用路线 vs 待验证假设（严格区分）
 
-为保证科研迭代清晰、实验互不污染、结论随时可查，本仓库统一遵循以下 4 层隔离规范：
+### 1. 已验证事实（仓库源码 + 实测证据）
+- **M0**：`SimulationRuntime` 独立无 GUI 闭环与 1.5 s 夹爪建力跑通；阶段一固定底盘 PPO 4096 步收敛至 97%，12 局真物理 `12/12` 成功（仅为初步工程验证，不作为论文最终泛化统计）。
+- **M1 + M1.5**：
+  - `ComfortRM4D` (`4 cm / 5°`，总内存 `8.11 MiB`，32×32 CPU 查表 `0.28 ms`) 确定作为**快速运动学先验与 Top-K 排序器**；
+  - 边界正分格假阳性率达 `52.9%`（外扩约 2 cm），因此**严禁直接将 RM4D 分数当成可达性证明或提交抓取判据**，高分候选必须经由精确受限 IK + 桌板碰撞 + 预抓取精筛；
+  - 公平三层消融（50 任务 × 100 站位）证明：相比同支撑域 `Comfort Binary`，连续舒适扩展可操作度将 **Top-1 精确 IK 从 `76%` 提至 `100%`**、**Top-1 桌板无碰+预抓取从 `64%` 提至 `86%`**、并将真实达成最小关节裕度从 **`30.0°` 提至 `48.0°`（+60%）**；
+  - 0° 顶抓精确预抓取深度由 `Fixed(0.50)` 的 `1.06 m` 扩至 `Mobile Outside(≤0.666)` 的 `1.22 m (+16 cm)` 与 `Mobile Under-50(≤0.690)` 的 `1.24 m (+18 cm)`；
+  - `2 cm / 5°` 在 300 万样本下原始漏检飙升至 `10.8%` 且 Top-1 反而略低于 4 cm（84% vs 86%），确认保留 `4 cm / 5°`。
 
-1. **核心可复用代码库**（`mobile_manipulator/`）：按底层能力分模块，不堆砌一次性实验逻辑
-   - `perception/`：深度反投影、RANSAC 去桌面、2.5D BEV 多通道地图、遮挡阴影估计
-   - `tasks/`：RM4D 运动学先验、纯几何 6-DoF 反跖抓取采样、三维耦合可抓取性评分、物理抓取执行器
-   - `scene/`：基础桌面及各场景定义（保持老场景兼容，新场景独立模块如 `scene_a_clutter.py` / `scene_b_shelf.py`）
-   - `envs/`：每个 RL 实验阶段拥有**独立环境文件**，不破坏已归档里程碑的复现性
-2. **实验入口脚本**（`launch/experiments/<exp_id>/`）：按实验编号建独立子目录（保留 `launch/experiments/train_active_view_ppo.py` 等 M0 原入口不变）
-3. **原始运行产物**（`generated/experiments/<exp_id>/<YYYYMMDD_HHMMSS>_<tag>/`，Git 忽略）：存放模型权重 `.zip`、原始 `summary.json`、自动生成图表 `.png` 与日志
-4. **实验结论与汇报文档**（`docs/research/experiments/<exp_id>/<YYYYMMDD_HHMM>_<topic>.md`，Git 跟踪）：每次有效实验后沉淀一份精简 Markdown 结论（实验目的、配置、核心指标表、现象分析、原始产物路径），直接服务组会汇报与论文写作
+### 2. 当前拟采用的架构共识（吸收 Gemini + Codex 交叉评审）
+- **感知与空间表达**：工作区 2.5D BEV（`32×32`，~3 cm）管高层决策与底盘避障 + 目标周围局部小 3D 栅格（40–60 cm，5–10 mm）管接近走廊，严格区分**已知占用 / 已知空闲 / 未知空间**；底盘移动后采用**局部坐标系重新确认**防点云错位；
+- **6-DoF 候选生成**：多来源融合（圆柱拟合 + OBB 主轴 + 局部反跖采样），先从纸盒、罐头、非透明水瓶 3 种基础刚体跑稳再扩至 6–8 种；
+- **可抓取性特征与奖励**：策略输入完整候选多维特征 $f_g = [C_{\text{vis}}, K_{\text{arm}}, S_{\text{corr}}, U_{\text{unknown}}, Q_{\text{contact}}, D_{\text{motion}}]$，奖励以真实物理任务结果 + **抓取相关信息收益（避免发现新障碍导致 $\Delta \mathcal{G}<0$ 被误罚）**为主，乘性 $\mathcal{G}$ 保留为初筛排序、基线与消融项；
+- **高层动作与 RL**：第一版采用 **动态候选动作 + Masked PPO**（暂缓 Hybrid SAC 与 cuRobo，预留规划后端接口）；M3 提前验证候选数量偏置、rollout buffer 候选一致性单测与零特权信息泄漏；
+- **执行节奏**：先在 `Exp03D` 跑通**同候选联合贪心基线**并做多动作顺序诊断，确认任务确实具备多步决策增益后再规模化训练 PPO。
+
+### 3. 尚待实验验证的关键假设（后续实验必须实测回答）
+1. **Exp03A**：平行夹爪在 PhysX 中对圆柱/纸盒/水瓶执行 45° 斜抓与 90° 侧抓时的真实接触摩擦与防滑稳定性；
+2. **Exp03B/C**：单腕部相机局部残缺点云下，多来源拟合的候选召回率以及各感知模块（反投影/射线/RANSAC/碰撞）在纯 CPU 上的真实均值与 P95 耗时；
+3. **Exp03D**：2×2 四象限测试集中，多步动作顺序（先看后移 vs 先移后看）相对联合贪心是否存在足够大的真实改善空间；
+4. **实车前期核查（抽空完成）**：真实 D435i 近距深度质量、手眼标定误差、底盘移动前后 Cartographer 目标坐标漂移以及 NUC 端实测推理耗时。
 
 ---
 
-## 三、平台当前状态与已确认设计决策
+## 三、仓库与实验文件管理规范
 
-- **已验证能力（M0 + M1 完成）**：
-  - **M0**：独立无 GUI 仿真闭环 `SimulationRuntime` + 快速视点切换 `snap_arm_q()` + 1.5 s 夹爪建力 + 严格肘上软限位；阶段一 PPO 4096 步（41 分钟）收敛至 97%，12 局真实 PhysX 验收 `100% (12/12)`、0 碰撞；
-  - **M1**：纯 NumPy 向量化 `ComfortRM4D`（`mobile_manipulator/kinematics/rm4d.py`），24.5 s 构建 300 万样本 4D 图（4.63 MB 内存 / 0.74 MB 磁盘），支持 0°–90° 全角度舒适抓取（更新 `q5 ∈ [-65°, +150°]` 解锁水平侧抓），独立 IK 抽检 93.3%（28/30），32×32 BEV 单次 CPU 查询仅 **0.438 ms**，量化证明 50 cm 桌底前探可将 0° 顶抓舒适深度扩展 **+19 cm**。
-- **关键架构共识（2026-12-13 锁定）**：
-  1. **定位方式**：实车使用 IMU + Cartographer（不用麦轮里程计），仿真底盘位姿注入轻度高斯噪声（`±1.5 cm, ±1.5°`）并采用“停稳后拍摄”节拍即可平滑迁移；
-  2. **冷启动假设**：聚焦局部遮挡主动感知与构型优化，假定初始停靠后**至少可见目标局部**（不混入全局 0 像素目标搜索课题）；
-  3. **去颜色与泛化**：仿真训练采用实例语义掩膜 + 模拟分割噪声，桌面以上非目标点云统一视作障碍物；实车前端解耦接入轻量 OpenVINO 分割；
-  4. **抓取自由度**：由 4-DoF 方块顶抓升级为基于融合点云的**纯几何 6-DoF 反跖采样**，与 RM4D 倾角索引 $\theta$ 原生对齐。
+1. **核心复用库**（`mobile_manipulator/`）：按能力分模块（`kinematics/`、`perception/`、`tasks/`、`scene/`、`envs/`、`sim/`、`control/`），各阶段 RL 环境独立文件，不破坏已归档里程碑；
+2. **实验入口**（`launch/experiments/<exp_id>/`）：按实验独立子目录；
+3. **原始运行产物**（`generated/experiments/<exp_id>/<YYYYMMDD_HHMMSS>_<tag>/`，Git 忽略）：存 `.npz`/`.zip`/`summary.json`/`*.png`/日志；
+4. **科研进度与结论文档**（`docs/research/`，Git 跟踪）：总账 `PLATFORM_PROGRESS.md` + 文献 `literature/` + 结论 `experiments/<exp_id>/<YYYYMMDD_HHMM>_<topic>.md`。
 
 ---
 
 ## 四、更新日志
 
-- **2026-12-13（M1 完成）**：完成 M0 提交（`c88786b`）、旧 Codex 文档归档与 `AGENTS.md` 瘦身；完成 M1 `ComfortRM4D` 模块开发、300 万样本建图、独立 IK 一致性验证（28/30）、NUC 级 CPU 测速（0.438 ms/图）与论文级热图生成，报告归档至 [20261213_1422_xarm6_comfort_rm4d_report.md](experiments/exp02_rm4d_comfort_map/20261213_1422_xarm6_comfort_rm4d_report.md)。
-- **2026-12-13（规划与建账）**：完成顶会文献调研消化与课题总路线锁定；归档完整文献综述至 [20261213_gemini_deep_research_survey.md](literature/20261213_gemini_deep_research_survey.md)；建立 `docs/research/` 进度总账与实验结论归档体系；归档 M0（`exp01_stage1_fixed_base`）第二轮正式训练报告。
-- **2026-12-12**：完成 M0 第二轮 4096 步 PPO 训练与 12 局真物理验收（100% 成功、0 碰撞），验证严格肘上舒适约束并定位“矮障碍越顶”与“观察/抓取舒适区互斥”两大核心动机。
+- **2026-12-15（M1 勘误 + M1.5 完成）**：结合 Codex 对抗审查在本地真实 URDF 复现并修复 `rm4d.py` 两个 Bug（全零地图 `valid=False`、非法零向量/NaN 校验），新增 `comfort_binary` 公平消融模式与总内存统计；完成 M1.5 全套 6 项离线专项诊断（报告 [20261215_1341_m1_5_diagnostics_report.md](experiments/exp02_rm4d_comfort_map/20261215_1341_m1_5_diagnostics_report.md)），对 M1 报告追加正式勘误，并将 M2 细化为 `Exp03A–03D`、M3 升级为动态候选 Masked PPO。
+- **2026-12-13（M1 初版完成）**：完成 M0 提交（`c88786b`）、旧文档归档与 `AGENTS.md` 瘦身；完成 M1 `ComfortRM4D` 初版建表与提交（`7a5eaa7`）；归档顶会文献综述 [20261213_gemini_deep_research_survey.md](literature/20261213_gemini_deep_research_survey.md)。
+- **2026-12-12（M0 完成）**：完成阶段一固定底盘 4096 步 PPO 与 12 局真物理验收。

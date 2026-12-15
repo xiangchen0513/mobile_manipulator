@@ -260,7 +260,14 @@ class ComfortRM4D:
 
     @property
     def memory_mb(self) -> float:
+        """单层 comfort_map (float32) 内存占用（MiB）。"""
         return float(self.comfort_map.nbytes) / (1024.0 * 1024.0)
+
+    @property
+    def total_memory_mb(self) -> float:
+        """三层数组（binary_map + comfort_map + comfort_hits）总内存占用（MiB）。"""
+        total = self.binary_map.nbytes + self.comfort_map.nbytes + self.comfort_hits.nbytes
+        return float(total) / (1024.0 * 1024.0)
 
     def _project_to_4d_indices(
         self,
@@ -434,6 +441,7 @@ class ComfortRM4D:
             if np.any(self.comfort_map > 0.0) else 0.0,
             comfort_max=float(self.comfort_map.max()),
             comfort_map_memory_mb=round(self.memory_mb, 3),
+            total_memory_mb=round(self.total_memory_mb, 3),
             arm_base_offset=self.arm_base_offset.tolist(),
         )
         return dict(self.metadata)
@@ -481,23 +489,41 @@ class ComfortRM4D:
     ) -> np.ndarray:
         """向量化查询给定世界抓取位姿 (grasp_pos_w, approach_dir_w) 下任意底盘网格的得分。
 
+        注意：本方法提供的是基于 4D 离散网格的**快速运动学先验与候选排序分**，
+        存在体素边界乐观估计，最终动作执行前必须经由受限精确 IK 与碰撞规划校验。
+
         参数:
             grasp_pos_w:    (3,) 目标抓取点（指尖中心 TCP）世界坐标 [x, y, z]
-            approach_dir_w: (3,) 夹爪接近方向单位向量（指向物体，顶抓为 [0, 0, -1]）
+            approach_dir_w: (3,) 夹爪接近方向非零向量（指向物体，顶抓为 [0, 0, -1]）
             base_x, base_y: 同形任意维度数组（标量、1D 候选集或 2D 网格）
             base_yaw:       底盘朝向角 (rad)
-            mode:           'binary'（传统 RM4D）或 'comfort'（舒适约束扩展可操作度）
-            apply_q1_limit: 是否施加前向 q1 舒适偏航约束（|q1| <= 65°）
+            mode:           'binary'（原始限位 RM4D）、'comfort_binary'（同舒适支撑域 0/1 消融）
+                            或 'comfort'（舒适约束扩展可操作度连续分）
+            apply_q1_limit: 是否施加相对于臂基座的 TCP 前向扇区偏好过滤（|bearing_TCP| <= 65°；
+                            注：当 q4 != 0 时 bearing_TCP != q1，该项代表前向工作扇区约束而非精确 q1 限位）
             table_env:      若传入 TableEnvelope50，则自动屏蔽撞桌沿/撞桌腿站位
         """
+        if mode not in ('binary', 'comfort_binary', 'comfort'):
+            raise ValueError(f"Unsupported mode {mode!r}; expected 'binary', 'comfort_binary', or 'comfort'")
         cfg = self.cfg
         nz, na, nx, ny = cfg.shape
         gp = np.asarray(grasp_pos_w, dtype=np.float64)
         a = np.asarray(approach_dir_w, dtype=np.float64)
-        a = a / max(float(np.linalg.norm(a)), 1e-12)
+        if gp.shape != (3,) or not np.all(np.isfinite(gp)):
+            raise ValueError(f'grasp_pos_w must be a finite 3-vector, got {grasp_pos_w!r}')
+        if a.shape != (3,) or not np.all(np.isfinite(a)):
+            raise ValueError(f'approach_dir_w must be a finite 3-vector, got {approach_dir_w!r}')
+        a_norm = float(np.linalg.norm(a))
+        if a_norm < 1e-6:
+            raise ValueError(f'approach_dir_w must be non-zero (norm >= 1e-6), got norm={a_norm:.3e}')
+        if not math.isfinite(float(base_yaw)):
+            raise ValueError(f'base_yaw must be finite, got {base_yaw!r}')
+        a = a / a_norm
 
         bx = np.asarray(base_x, dtype=np.float64)
         by = np.asarray(base_y, dtype=np.float64)
+        if not (np.all(np.isfinite(bx)) and np.all(np.isfinite(by))):
+            raise ValueError('base_x and base_y must contain only finite values')
         out_shape = np.broadcast_shapes(bx.shape, by.shape)
         bx = np.broadcast_to(bx, out_shape)
         by = np.broadcast_to(by, out_shape)
@@ -533,22 +559,28 @@ class ComfortRM4D:
 
         scores = np.zeros(out_shape, dtype=np.float32)
         if valid.any():
-            src = self.comfort_map if mode == 'comfort' else self.binary_map
-            scores[valid] = src[iz, ia, ix[valid], iy[valid]].astype(np.float32)
+            if mode == 'comfort':
+                scores[valid] = self.comfort_map[iz, ia, ix[valid], iy[valid]].astype(np.float32)
+            elif mode == 'comfort_binary':
+                scores[valid] = (self.comfort_map[iz, ia, ix[valid], iy[valid]] > 0.0).astype(np.float32)
+            else:
+                scores[valid] = self.binary_map[iz, ia, ix[valid], iy[valid]].astype(np.float32)
 
-        # 施加前向 q1 舒适偏航约束（拒绝需要大臂背拧 90°~180° 的站位）
-        if apply_q1_limit and mode == 'comfort':
-            q1_max = float(self.comfort_limits_rad[0, 1])
+        # 施加相对于臂基座的 TCP 前向工作扇区约束（非精确 q1 限制；comfort_binary 保持同扇区掩膜以保证消融公平）
+        if apply_q1_limit and mode in ('comfort', 'comfort_binary'):
+            sector_max = float(self.comfort_limits_rad[0, 1])
             bearing = np.arctan2(gp[1] - ay, gp[0] - ax) - base_yaw
             bearing = np.arctan2(np.sin(bearing), np.cos(bearing))
             abs_b = np.abs(bearing)
-            # q1 舒适度平滑衰减：|bearing| <= q1_max 为有效，接近极限柔和衰减
-            q1_weight = np.where(
-                abs_b <= q1_max,
-                np.clip(1.0 - 0.45 * (abs_b / max(q1_max, 1e-6)) ** 2, 0.0, 1.0),
-                0.0,
-            ).astype(np.float32)
-            scores *= q1_weight
+            if mode == 'comfort':
+                sector_weight = np.where(
+                    abs_b <= sector_max,
+                    np.clip(1.0 - 0.45 * (abs_b / max(sector_max, 1e-6)) ** 2, 0.0, 1.0),
+                    0.0,
+                ).astype(np.float32)
+            else:
+                sector_weight = (abs_b <= sector_max).astype(np.float32)
+            scores *= sector_weight
 
         if table_env is not None:
             t_mask = table_env.valid_base_mask(
@@ -577,12 +609,23 @@ class ComfortRM4D:
         scores = self.query_base_scores(
             grasp_pos_w, approach_dir_w, XX, YY,
             base_yaw=base_yaw, mode=mode,
-            apply_q1_limit=(mode == 'comfort'),
+            apply_q1_limit=(mode in ('comfort', 'comfort_binary')),
             table_env=table_env,
         )
+        if not np.any(scores > 0.0):
+            return dict(
+                valid=False,
+                best_x=None,
+                best_y=None,
+                best_score=0.0,
+                xs=xs,
+                ys=ys,
+                heatmap=scores,
+            )
         best_flat = int(np.argmax(scores))
         bi, bj = np.unravel_index(best_flat, scores.shape)
         return dict(
+            valid=True,
             best_x=float(XX[bi, bj]),
             best_y=float(YY[bi, bj]),
             best_score=float(scores[bi, bj]),
