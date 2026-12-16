@@ -306,6 +306,23 @@ OBSERVABLE_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
     'obs_width_uncertainty_m',
     # 3b) 分割前端纯在线可观测置信度（严禁与离线 target_mask_iou 混淆）
     'seg_target_confidence',
+    # 3c) M2C 多视角 3D 融合与机器人相对状态特征（纯在线可观测、不含世界绝对坐标）
+    'mv_num_views',
+    'mv_num_target_views',
+    'mv_target_center_dispersion_mm',
+    'mv_local_unknown_ratio',
+    'mv_local_known_free_ratio',
+    'mv_local_occ_obs_ratio',
+    'mv_voxel_coverage_gain',
+    'rel_target_dx_m',
+    'rel_target_dy_m',
+    'rel_target_dist_m',
+    'grasp_rel_base_dx_m',
+    'grasp_rel_base_dy_m',
+    'grasp_rel_base_dist_m',
+    'target_est_height_m',
+    'target_est_width_min_m',
+    'target_est_aspect_ratio',
     # 4) 在线规划与排序输出（纯在线）
     'fast_score',
     'pre_plan_rank',
@@ -553,7 +570,7 @@ class FastConstrainedIK:
 
 
 def build_static_fixture_shapes(scene_cfg) -> list[dict]:
-    """仅根据已知静态固定环境结构（桌板/桌腿/可选货架顶板）构造碰撞 OBB 表。
+    """仅根据已知静态固定环境结构（桌板/桌腿/临时顶板 或 一体化货架全部静态部件）构造碰撞 OBB 表。
 
     严格不含任何动态目标物体（Obj_*）或障碍物（Obs_*），用于 M2B+ 在线规划的零真值泄漏隔离。
     """
@@ -573,6 +590,12 @@ def build_static_fixture_shapes(scene_cfg) -> list[dict]:
             local_max=[cx + hx, cy + hy, cz + hz],
             bounds_frame='world',
         ))
+
+    # M2C+ 独立一体化货架：直接复用 UnifiedShelfSceneCfg.static_box_specs() 单一几何源
+    if hasattr(scene_cfg, 'static_box_specs'):
+        for prim_path, size_xyz, center_xyz in scene_cfg.static_box_specs():
+            _add_static_box(f'{prim_path}/geometry/mesh', size_xyz, center_xyz)
+        return shapes
 
     _add_static_box(
         f'{scene_cfg.table_path}/Top/geometry/mesh',
@@ -960,7 +983,7 @@ class UsdCollisionValidator:
         finger_gap_m: float | None = None,
         held_object: HeldObjectSpec | None = None,
         held_allow_start_support_contact: bool = False,
-        support_prefix: str = '/World/Scene/Table/Top',
+        support_prefix: str | tuple[str, ...] = ('/World/Scene/Table/Top', '/World/Scene/Shelf/Floor'),
     ) -> ValidationResult:
         """沿关节线性插值路径校验真实 USD OBB 外部净空、非相邻连杆自碰撞及可选被抓物体扫掠碰撞。"""
         start = np.asarray(q_start, dtype=np.float64)
@@ -1023,8 +1046,9 @@ class UsdCollisionValidator:
                 T_obj_w = poses['xarm_link6'] @ held_object.T_link6_obj
                 c_obj = T_obj_w[:3, :3] @ held_center_local + T_obj_w[:3, 3]
                 box_obj = (c_obj, T_obj_w[:3, :3], held_half_local)
+                support_prefixes = (support_prefix,) if isinstance(support_prefix, str) else tuple(support_prefix)
                 for path_b, box_b, rad_b in scene_boxes:
-                    if held_allow_start_support_contact and path_b.startswith(support_prefix) and sample_i < n_samples - 1:
+                    if held_allow_start_support_contact and any(path_b.startswith(sp) for sp in support_prefixes) and sample_i < n_samples - 1:
                         continue
                     if math.isfinite(min_ext):
                         d = box_b[0] - c_obj

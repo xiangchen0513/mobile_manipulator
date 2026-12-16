@@ -171,7 +171,7 @@ def extract_m2b1_instance_masks(
     target_prim_prefix: str,
     *,
     robot_prefix: str = '/World/Robot',
-    fixture_prefixes: tuple[str, ...] = ('/World/Scene/Table', '/World/Scene/ShelfTop', '/World/Ground'),
+    fixture_prefixes: tuple[str, ...] = ('/World/Scene/Table', '/World/Scene/ShelfTop', '/World/Scene/Shelf', '/World/Ground'),
 ) -> tuple[np.ndarray, np.ndarray]:
     """从 M2B-1 RGBDFrame 的 instance_id_segmentation_fast 中提取：
     - target_mask (H, W) bool：目标实例像素掩膜
@@ -1358,10 +1358,14 @@ def generate_and_plan_observed_candidates(
     t_cand0 = time.perf_counter()
     est_h = float(est.est_size_xyz[2])
     top_z = table_height_m + est_h
-    # 两组自适应抓取高度：偏上（利于顶/斜抓避掌部推挤）与中上（利于平/半水平抓稳重心）
+    # 自适应抓取高度：偏上（利于顶/斜抓避掌部推挤）、中上（稳重心），对高物体（如带瓶肩水瓶/高盒）追加瓶身中下位
     z_upper = float(np.clip(top_z - 0.028, table_height_m + 0.048, top_z - 0.014))
     z_mid = float(np.clip(table_height_m + 0.58 * est_h, table_height_m + 0.048, top_z - 0.016))
     z_levels = [z_upper] if abs(z_upper - z_mid) < 0.010 else [z_upper, z_mid]
+    if est_h >= 0.130:
+        z_body = float(np.clip(table_height_m + 0.40 * est_h, table_height_m + 0.048, z_mid - 0.012))
+        if all(abs(z_body - zl) >= 0.012 for zl in z_levels):
+            z_levels.append(z_body)
 
     coarse_pitches = (0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0)
     if est.est_shape == 'cylinder':

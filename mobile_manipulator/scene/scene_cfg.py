@@ -70,10 +70,20 @@ class TabletopSceneCfg:
 
 SCENE_NAMES = ('empty', 'tabletop40', 'occlusion40', 'tabletop40_wide', 'occlusion40_wide',
                'experiment1_table50', 'exp03a_table50',
-               'exp03a5_shelf25', 'exp03a5_shelf30', 'exp03a5_shelf35', 'exp03a5_shelf40', 'exp03a5_shelf45')
+               'exp03a5_shelf25', 'exp03a5_shelf30', 'exp03a5_shelf35', 'exp03a5_shelf40', 'exp03a5_shelf45',
+               'exp03c_shelf35', 'exp03c_shelf30', 'exp03c_shelf35_open')
 
 
 def get_scene_cfg(name):
+    if name == 'exp03c_shelf35':
+        from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfSceneCfg
+        return UnifiedShelfSceneCfg(shelf_clearance_m=0.35, include_side_walls=True, include_back_wall=True)
+    if name == 'exp03c_shelf30':
+        from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfSceneCfg
+        return UnifiedShelfSceneCfg(shelf_clearance_m=0.30, include_side_walls=True, include_back_wall=True)
+    if name == 'exp03c_shelf35_open':
+        from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfSceneCfg
+        return UnifiedShelfSceneCfg(shelf_clearance_m=0.35, include_side_walls=False, include_back_wall=True)
     if name == 'exp03a_table50':
         from mobile_manipulator.scene.multi_object_scene import MultiObjectTableSceneCfg
         return MultiObjectTableSceneCfg()

@@ -72,7 +72,10 @@ class SimulationRuntime(InProcessCommands):
         self.robot = Articulation(get_robot_cfg(options.gripper_type))
         scene_cfg = get_scene_cfg(options.scene)
         from mobile_manipulator.scene.multi_object_scene import MultiObjectTableScene, MultiObjectTableSceneCfg
-        if isinstance(scene_cfg, MultiObjectTableSceneCfg):
+        from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfScene, UnifiedShelfSceneCfg
+        if isinstance(scene_cfg, UnifiedShelfSceneCfg):
+            self.scene = UnifiedShelfScene(self.sim.stage, scene_cfg)
+        elif isinstance(scene_cfg, MultiObjectTableSceneCfg):
             self.scene = MultiObjectTableScene(self.sim.stage, scene_cfg)
         else:
             self.scene = TabletopScene(self.sim.stage, scene_cfg)
@@ -270,7 +273,8 @@ class SimulationRuntime(InProcessCommands):
         self.gripper_visuals.update()
         self.wheel_visuals.reset()
         from mobile_manipulator.scene.multi_object_scene import MultiObjectTableScene
-        if isinstance(self.scene, MultiObjectTableScene):
+        from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfScene
+        if isinstance(self.scene, (MultiObjectTableScene, UnifiedShelfScene)):
             self.scene.reset(
                 target_pose=target_pose,
                 occluder_pose=occluder_pose,

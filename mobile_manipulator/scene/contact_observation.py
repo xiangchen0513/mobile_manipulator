@@ -10,12 +10,14 @@ COLLISION_SIGNALS = ('robot_table_slab', 'robot_table_leg', 'robot_occluder') + 
 
 
 def table_part(pair):
-    """保留原 *_table 分类，另给实际 table collider 的部件语义。"""
+    """保留原 *_table 分类，另给实际 table / shelf collider 的部件语义。"""
     for path in pair:
-        if path.startswith('/World/Scene/Table/Top/'):
+        if path.startswith('/World/Scene/Table/Top/') or path.startswith('/World/Scene/Shelf/Floor/'):
             return 'slab'
-        if path.startswith('/World/Scene/Table/Leg_'):
+        if path.startswith('/World/Scene/Table/Leg_') or path.startswith('/World/Scene/Shelf/Post_'):
             return 'leg'
+        if path.startswith('/World/Scene/Shelf/'):
+            return 'slab'
     return None
 
 

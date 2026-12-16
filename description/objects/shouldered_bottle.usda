@@ -1,0 +1,122 @@
+#usda 1.0
+(
+    defaultPrim = "ShoulderedBottle"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "ShoulderedBottle" (
+    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+)
+{
+    float physics:mass = 0.16
+    point3f physics:centerOfMass = (0, 0, -0.015)
+
+    def Material "BodyMaterial"
+    {
+        token outputs:surface.connect = </ShoulderedBottle/BodyMaterial/PreviewSurface.outputs:surface>
+
+        def Shader "PreviewSurface"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.14, 0.52, 0.72)
+            float inputs:metallic = 0.0
+            float inputs:roughness = 0.35
+            token outputs:surface
+        }
+    }
+
+    def Material "CapMaterial"
+    {
+        token outputs:surface.connect = </ShoulderedBottle/CapMaterial/PreviewSurface.outputs:surface>
+
+        def Shader "PreviewSurface"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.86, 0.89, 0.92)
+            float inputs:metallic = 0.0
+            float inputs:roughness = 0.45
+            token outputs:surface
+        }
+    }
+
+    def Material "PhysicsMaterial" (
+        prepend apiSchemas = ["PhysicsMaterialAPI"]
+    )
+    {
+        float physics:dynamicFriction = 0.80
+        float physics:restitution = 0.0
+        float physics:staticFriction = 0.85
+    }
+
+    # 总高 165 mm: z in [-0.0825, +0.0825]
+    # 1) 瓶身: 直径 58 mm, 高 105 mm -> [-0.0825, +0.0225]
+    def Cylinder "Body" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        uniform token axis = "Z"
+        double height = 0.105
+        double radius = 0.029
+        double3 xformOp:translate = (0, 0, -0.0300)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </ShoulderedBottle/BodyMaterial>
+        rel material:binding:physics = </ShoulderedBottle/PhysicsMaterial>
+    }
+
+    # 2) 下瓶肩: 直径 48 mm, 高 14 mm -> [+0.0225, +0.0365]
+    def Cylinder "ShoulderLower" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        uniform token axis = "Z"
+        double height = 0.014
+        double radius = 0.024
+        double3 xformOp:translate = (0, 0, 0.0295)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </ShoulderedBottle/BodyMaterial>
+        rel material:binding:physics = </ShoulderedBottle/PhysicsMaterial>
+    }
+
+    # 3) 上瓶肩: 直径 37 mm, 高 14 mm -> [+0.0365, +0.0505]
+    def Cylinder "ShoulderUpper" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        uniform token axis = "Z"
+        double height = 0.014
+        double radius = 0.0185
+        double3 xformOp:translate = (0, 0, 0.0435)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </ShoulderedBottle/BodyMaterial>
+        rel material:binding:physics = </ShoulderedBottle/PhysicsMaterial>
+    }
+
+    # 4) 瓶颈: 直径 26 mm, 高 20 mm -> [+0.0505, +0.0705]
+    def Cylinder "Neck" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        uniform token axis = "Z"
+        double height = 0.020
+        double radius = 0.013
+        double3 xformOp:translate = (0, 0, 0.0605)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </ShoulderedBottle/BodyMaterial>
+        rel material:binding:physics = </ShoulderedBottle/PhysicsMaterial>
+    }
+
+    # 5) 瓶盖: 直径 29 mm, 高 12 mm -> [+0.0705, +0.0825]
+    def Cylinder "Cap" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        uniform token axis = "Z"
+        double height = 0.012
+        double radius = 0.0145
+        double3 xformOp:translate = (0, 0, 0.0765)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </ShoulderedBottle/CapMaterial>
+        rel material:binding:physics = </ShoulderedBottle/PhysicsMaterial>
+    }
+}
