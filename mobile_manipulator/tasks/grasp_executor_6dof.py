@@ -304,6 +304,8 @@ OBSERVABLE_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
     'obs_geometry_uncertain',
     'obs_center_uncertainty_m',
     'obs_width_uncertainty_m',
+    # 3b) 分割前端纯在线可观测置信度（严禁与离线 target_mask_iou 混淆）
+    'seg_target_confidence',
     # 4) 在线规划与排序输出（纯在线）
     'fast_score',
     'pre_plan_rank',

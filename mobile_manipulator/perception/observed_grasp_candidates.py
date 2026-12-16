@@ -23,6 +23,7 @@ from scipy.spatial import ConvexHull
 
 from mobile_manipulator.kinematics.rm4d import ComfortRM4D
 from mobile_manipulator.perception.rgbd import backproject, transform_points
+from mobile_manipulator.perception.segmenter import target_class_to_shape_family
 from mobile_manipulator.scene.collision_geometry import pose_matrix
 from mobile_manipulator.tasks.grasp_executor_6dof import (
     DEFAULT_TCP_OFFSET_Z_M,
@@ -1260,20 +1261,59 @@ def generate_and_plan_observed_candidates(
     retract_mode: str = 'vertical',
     shelf_front_edge_x: float = 0.90,
     shape_family_hint: str | None = None,
+    target_class: str | None = None,
+    target_found: bool = True,
+    seg_target_confidence: float | None = None,
     k_plan_budget: int = 16,
     palm_min_gap_m: float = 0.001,
 ) -> ObservedCandidatePipelineResult:
-    """M2B-1 端到端纯在线感知 -> 几何拟合 -> 连续自适应 6-DoF 候选生成 -> 零真值规划管线。"""
+    """M2B 端到端纯在线感知 -> 几何拟合 -> 连续自适应 6-DoF 候选生成 -> 零真值规划管线。"""
     t0 = time.perf_counter()
+
+    # 若未显式传入 shape_family_hint，则仅根据任务目标类别映射几何家族先验（绝不读取场景真值）
+    if shape_family_hint is None and target_class is not None:
+        shape_family_hint = target_class_to_shape_family(target_class)
 
     # 1) 反投影目标与障碍物局部点云
     t_bp0 = time.perf_counter()
     valid_d = frame.valid_depth & (frame.depth_m < 2.2)
-    t_pts_opt = backproject(frame.depth_m, frame.K, target_mask & valid_d)
+    t_pts_opt = backproject(frame.depth_m, frame.K, target_mask & valid_d) if target_found else np.empty((0, 3))
     o_pts_opt = backproject(frame.depth_m, frame.K, obstacle_mask & valid_d)
     t_pts_w = transform_points(t_pts_opt, frame.T_world_optical) if len(t_pts_opt) else np.empty((0, 3))
     o_pts_w = transform_points(o_pts_opt, frame.T_world_optical) if len(o_pts_opt) else np.empty((0, 3))
     t_bp_ms = (time.perf_counter() - t_bp0) * 1000.0
+
+    # 1b) 若前端分割明确报告目标未检出，立即安全退出（仍保留障碍物聚类信息，严禁强行拟合或规划）
+    if not target_found:
+        t_obs0 = time.perf_counter()
+        obs_shapes = cluster_observed_obstacles(o_pts_w, table_height_m=table_height_m)
+        t_obs_ms = (time.perf_counter() - t_obs0) * 1000.0
+        est_nf = SingleViewGeometryEstimate(
+            valid=False,
+            failure_reason='target_not_found',
+            est_shape=shape_family_hint or 'unknown',
+            mask_pixels=int(np.asarray(target_mask, dtype=bool).sum()),
+            valid_depth_pixels=0,
+            valid_depth_ratio=0.0,
+            valid_points=0,
+            geometry_uncertain=True,
+        )
+        return ObservedCandidatePipelineResult(
+            estimate=est_nf,
+            observed_obstacle_shapes=obs_shapes,
+            observed_target_points=np.empty((0, 3), dtype=np.float64),
+            observed_obstacle_points=_clean_workspace_points(o_pts_w, table_height_m=table_height_m, z_min_offset_m=0.012),
+            candidates=[],
+            selected=None,
+            timings_ms=dict(
+                backproject_ms=round(t_bp_ms, 2),
+                geometry_fit_ms=0.0,
+                obstacle_cluster_ms=round(t_obs_ms, 2),
+                coarse_refine_vis_ms=0.0,
+                online_planning_ms=0.0,
+                total_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+            ),
+        )
 
     # 2) 单帧规则刚体几何拟合（含完整观测质量特征与显式失败判定）
     t_fit0 = time.perf_counter()
@@ -1418,6 +1458,8 @@ def generate_and_plan_observed_candidates(
             obs_center_uncertainty_m=est.center_uncertainty_m,
             obs_width_uncertainty_m=est.width_uncertainty_m,
         )
+        if seg_target_confidence is not None:
+            feats['seg_target_confidence'] = round(float(seg_target_confidence), 4)
         # 快速先验排序（仅用于从粗采样挑出局部细化与 K_plan 规划候选）
         fast_score = (
             2.2 * rm_score
