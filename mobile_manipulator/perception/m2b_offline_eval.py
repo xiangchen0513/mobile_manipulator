@@ -75,14 +75,26 @@ def offline_gt_verify_candidate(
             f'true_local_sym_w={w_sym*1000:.1f}mm,span={w_span*1000:.1f}mm)'
         )
 
-    # 3) 真实掌部 vs 真实目标 OBB 不应严重推挤（>= -4 mm）
-    palm_box = (eef_w + R_w @ LINK6_COLLIDER_CENTER, R_w, LINK6_COLLIDER_HALF)
+    # 3) 真实掌部 vs 真实目标 OBB 不应严重推挤（>= -4 mm），严格按规划翻转分支校验：
+    #    - 若候选已有在线规划解，锁定为 cand.plan.flipped_180，确保离线复核与在线选中的腕部/D435 朝向完全一致；
+    #    - 若为离线参考扫描（无预设规划解），在 (False, True) 中筛选掌部净空达标的翻转分支并传递给规划器。
     gt_t_shape = [s for s in gt_validator.scene_shapes if s['path'].startswith(gt_target_spec.prim_path)][0]
     gt_t_box = world_box(gt_t_shape, gt_scene_poses)
-    if _fast_box_separation(palm_box, gt_t_box) < -0.004:
+    if cand.plan is not None and cand.plan.q_grasp is not None:
+        check_flips: tuple[bool, ...] = (bool(cand.plan.flipped_180),)
+    else:
+        check_flips = (False, True)
+
+    gt_allowed_flips = []
+    for fl in check_flips:
+        R_fl = grasp.rotation_matrix(flip_180=fl)
+        palm_box = (eef_w + R_fl @ LINK6_COLLIDER_CENTER, R_fl, LINK6_COLLIDER_HALF)
+        if _fast_box_separation(palm_box, gt_t_box) >= -0.004:
+            gt_allowed_flips.append(fl)
+    if not gt_allowed_flips:
         return False, 'gt_palm_shove'
 
-    # 4) 真实完整 USD 场景（含所有真值障碍物）L1-L4 碰撞与运动学复核
+    # 4) 真实完整 USD 场景（含所有真值障碍物）L1-L4 碰撞与运动学复核（限定在已通过掌部校验的翻转分支内）
     plan_gt = planner.plan(
         q_home, grasp, base_pose,
         validator=gt_validator,
@@ -91,6 +103,7 @@ def offline_gt_verify_candidate(
         target_object_spec=gt_target_spec,
         target_world_pose=T_gt,
         early_exit=True,
+        allowed_flips=tuple(gt_allowed_flips),
     )
     return bool(plan_gt.valid), plan_gt.reason
 

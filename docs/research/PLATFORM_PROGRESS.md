@@ -17,9 +17,9 @@
 | **M1.5** | `exp02_5_rm4d_diagnostics` | RM4D 误差边界（P0）、4 cm vs 2 cm 分辨率权衡、20 万已知解反向查询、Top-K 保留率与三层公平消融 | **已完成 ✓** | [20261215_1341_m1_5_diagnostics_report.md](experiments/exp02_rm4d_comfort_map/20261215_1341_m1_5_diagnostics_report.md) |
 | **M2A** | `exp03a_multiangle_physics_grasp` | 基于已知几何（纸盒/罐头/水瓶）打通多形状多方向（顶/斜/侧抓）真实 PhysX 抓取后端、真实 USD 碰撞校验与 7 层失败漏斗（真实归档 11/17） | **已完成 ✓** | [20261215_2047_exp03a_report.md](experiments/exp03a_multiangle_physics_grasp/20261215_2047_exp03a_report.md) |
 | **M2A.5** | `exp03a5_shelf_reachability` | 纯 CPU 货架可达性扫描（净空 25–45 cm × 深度 6–36 cm × 倾角/方位）+ 货架微抬抽出轨迹（含闭合指宽与被抓物扫掠）+ 35 cm 货架 14 组预设用例与严格 3D 包络抽出复核 | **已完成 ✓** | [20261215_2155_exp03a5_shelf_report.md](experiments/exp03a5_shelf_reachability/20261215_2155_exp03a5_shelf_report.md) |
-| **M2B** | `exp03b_observed_grasp_candidates` | **进行中（M2B-1 已完成并经复核修正 ✓）**：<br>• `M2B-1`（理想 2D 实例掩膜 + 真实深度，零真值规划隔离 + 互斥三态可见性 + 统一有限指长局部宽度 + 17 组缓存与受影响 11 组复核完成 ✓）；<br>• `M2B-2`（下一步：参数化深度单独退化/掩膜单独退化/联合退化离线矩阵 + 代表性 PhysX 与分层非首选采样）；<br>• `M2B-3`（轻量真实分割模型 + 深度闭环） | **进行中（M2B-1 ✓）** | [20261215_2300_exp03b1_report.md](experiments/exp03b_observed_grasp_candidates/20261215_2300_exp03b1_report.md) |
-| **M2C** | `exp03c_occlusion_fusion_maps` | **双场景受限环境升级（保留原开放桌面，单独新建一体化、颜色一致的独立货架模型含可配置侧壁/背板；移除远端无关闲置物体；S1–S7 七类工况与真值难度指标 $V, N_{\text{fixed}}, N_{\text{mobile}}$）** + 双轨空间表达（工作区 2.5D BEV + 目标局部 `50×50×50 cm @ 10 mm` 3D 栅格）+ 定位与分割噪声 | 拟定方案 | — |
-| **M2D** | `exp03d_mobile_joint_greedy` | 释放底盘连续移动（含“移底盘+恢复观察”复合动作与局部系重确认）+ 动态候选动作 + **同候选联合贪心基线、机械臂多角度自由度 vs 底盘移动增量消融、以及多顺序决策需求诊断（S1–S7 货架为主）** | 拟定方案 | — |
+| **M2B** | `exp03b_observed_grasp_candidates` | **进行中（M2B-1 ✓ / M2B-2 ✓）**：<br>• `M2B-1`（理想掩膜 + 真实深度，零真值隔离 + 互斥三态 + 局部宽度 + 17 组缓存与复核，已提交 `7920370` ✓）；<br>• `M2B-2`（参数化深度/掩膜/联合退化 476 组离线矩阵 + 26 组预设代表性 PhysX + 6 组边界探针 + `flip_180` 修正与特征白名单隔离，已完成 ✓）；<br>• `M2B-3`（下一步：轻量分割模型接口与小规模闭环可行性验证；17 组缓存仅做接口测试，正式训练数据集留待 M2C 构建） | **进行中（M2B-1/2 ✓）** | [20261215_2300_exp03b1_report.md](experiments/exp03b_observed_grasp_candidates/20261215_2300_exp03b1_report.md)<br>[20261216_1400_exp03b2_noise_report.md](experiments/exp03b_observed_grasp_candidates/20261216_1400_exp03b2_noise_report.md) |
+| **M2C** | `exp03c_occlusion_fusion_maps` | **独立一体化同色货架（含可配置侧壁/背板、丰富物体实例、移除无关闲置物体、S1–S7 工况与 $V, N_{\text{fixed}}, N_{\text{mobile}}$）+ 正式纳入 `task_frame` 与统一 `BasePoseProvider`（理想/带噪接口）+ 静止底盘机械臂 FK 多视角融合与双轨空间表达（工作区 2.5D BEV + 目标局部 `50×50×50 cm @ 10 mm` 3D 栅格）+ 正式 Ch.3 数据集构建起点** | 拟定方案 | — |
+| **M2D** | `exp03d_mobile_joint_greedy` | **正式引入底盘连续移动、区分底盘运动执行误差与定位估计误差（`BasePoseProvider` 带噪模式，不需仿真部署完整 Cartographer）、移后保留粗地图历史 + 新鲜腕部视觉重确认目标/障碍/精细抓取区** + 动态候选动作 + 同候选联合贪心基线、机械臂多角度自由度 vs 底盘移动增量消融及多顺序决策诊断 | 拟定方案 | — |
 | **M3** | `exp04_scene_b_mobile_rl` | **研究内容一（学习型抓取可执行性评价 MLP：$P_\phi(\text{Success}\mid s_t, g_i)$）+ 研究内容二（动态候选动作 + 共享评分网络 Masked PPO 协同决策，可选后续扩展连续姿态残差修正）**，混合难度场景训练与诊断 | 拟定方案 | — |
 | **M4** | `exp05_baselines_and_ablations` | 受限货架（主实验）+ 开放桌面（对照）四象限配对测试集、多种子基线对比与消融实验 | 拟定方案 | — |
 | **M5** | `exp06_sim2real_validation` | 进阶目标：实车 D435i/手眼/Cartographer 漂移/NUC 延迟标定与简化真机闭环（视进度决定） | 进阶目标 | — |
@@ -30,6 +30,11 @@
 
 ### 1. 已验证事实（仓库源码 + 实测证据）
 - **M0**：`SimulationRuntime` 独立无 GUI 闭环与 1.5 s 夹爪建力跑通；阶段一固定底盘 PPO 4096 步收敛至 97%，12 局真物理 `12/12` 成功（仅为初步工程验证，不作为论文最终泛化统计）。
+- **M2B-2（`exp03b` 参数化深度噪声与 2D 掩膜退化配对实验，含独立复核修正）**：
+  - Stage 1（复用 `m2b1_obs_cache_17` 476 组纯 CPU 严格配对矩阵：`N0_clean` + `N1/N2/N3 × mild/moderate/hard × 3 seeds`）：证实**深度噪声主导退化、联合退化放大风险**——`N2_hard`（`mIoU=0.678`）保持 `Top1GT=90.2%`，而 `N1_hard` 降至 `58.8%`（`FP|Plan=25.0%`），`N3_hard` 宽度误差翻倍至 `7.9 mm`、`FP|Plan` 飙升至 **`28.9%`**；
+  - 任务等权（7 基础任务配对）视角分析证实：中等联合退化 `N3_moderate` 下高位/侧斜视角与低平/遮挡视角 Top-1 离线几何通过率分别为 **`95.2%` 与 `71.4%`（差距 `23.8 pp`）**，且收益集中于 7 个基础任务中的 3 个受限/遮挡任务（`occ_box +66.7 pp`、`shf_box15 +66.7 pp`、`occ_bottle +33.3 pp`）；
+  - Stage 2A（**预设代表性验证集 26 组**：Top-1 `19/20`［货架 `7/8`、桌面 `12/12`］，分层采样 `6/6`［其中 `5` 组实际执行非首选候选］）+ Stage 2B（6 组离线几何假阳性边界探针：重采后 4 组仍为离线几何复核失败，其中 `1/4` 真实物理失败）：清晰区分离线几何复核失败与真实物理执行失败——35 cm 货架低平视角在 `N2_moderate` 下虽 `gtOK=True` 仍发生真实 `PHYS_FAIL@L7`（`-0.2 mm` 未完全出界），高重心水瓶在 `N3_hard` 边界探针中发生真实 `PHYS_FAIL@L5`（碰飞 `152.8 mm`）；
+  - 独立复核修正落地：① 修正夹爪 `180°` 翻转（D435 支架 `+80.4 mm` 非对称）导致的掌部净空与三态可见性偏差（复现 232 候选中 8 个变化超 1 mm、3 个未执行转负；按 `allowed_flips` 锁定规划分支并按最终 `plan.flipped_180` 重算，离线重算 0 负净空漏过，受影响 2 组货架水瓶针对性 PhysX 复核 `2/2 PASS`）；② 建立显式在线可观测特征白名单（`OBSERVABLE_CANDIDATE_FEATURE_WHITELIST`），严格隔离 `target_mask_iou / frame_bias_mm / noise_condition / noise_seed` 等实验元数据至顶层 `experiment_metadata`。
 - **M2B-1（`exp03b` 理想掩膜 + 真实深度基线，含独立审计修正）**：
   - 彻底打通在线零真值泄漏隔离（`UsdCollisionValidator.from_observed_scene` 仅含离线机器人缓存 + 静态固定结构 + 观测障碍聚类，带运行时防泄漏断言；离线 GT 评测已拆至独立模块 `m2b_offline_eval.py`）；完成逐碰撞对 `q_home` 豁免、预开口超时失败与未执行 `physical_collision=None` 统一；
   - 纯 CPU 单帧几何拟合与连续自适应 6-DoF 候选生成（采用**占用优先互斥三态可见性**、**统一有限指长局部扫掠夹持宽度**与自适应防掌部推挤 TCP——期望净空 5 mm、最大偏移 155 mm、硬筛选 1.0 mm）：感知+拟合+候选均值 `~133–141 ms`，`K=16` 完整规划 `1.55–1.92 s`；
@@ -55,10 +60,15 @@
 
 ### 2. 当前拟采用的架构共识（吸收 Gemini + Codex 交叉评审）
 - **核心科学概念与两章递进创新**：以**抓取可执行性（Grasp Executability）**统领全文；物理执行顺序分离、底层模块解耦、**高层任务决策联合**。拆分为两个递进核心章节：**第三章（判断当前局面）**——面向局部遮挡的学习型抓取可执行性评价 $P_\phi(\text{Success}\mid s_t, g_i)$；**第四章（改善当前局面）**——可执行性驱动的主动感知与移动抓取协同决策。
-- **感知与空间表达**：工作区 2.5D BEV（`32×32`，~3 cm）管高层决策与底盘避障 + 目标周围局部小 3D 栅格（`50×50×50 cm @ 10 mm`）管接近与抽出走廊，严格区分**已知占用 / 已知空闲 / 未知空间**；底盘移动后采用**局部坐标系重新确认**防点云错位；
+- **底盘位姿估计与坐标系管理（M2C 建立接口，M2D 正式验证）**：
+  - 实车沿用现有 **MID360 + IMU + Cartographer**（无轮式里程计）；抓取任务统一采用固定局部任务坐标系 **`task_frame`**，实车在任务期间通过 `odom -> base_footprint` 相对变换获取底盘在 `task_frame` 中的位姿；
+  - 仿真不部署完整 Cartographer，通过统一抽象接口 **`BasePoseProvider`** 同时支持理想位姿与带噪位姿，显式区分**底盘运动执行误差**（实际底盘到点偏差）与**底盘定位估计误差**（系统观测到的底盘位姿偏差）；
+  - **多视角融合与移后重确认原则**：底盘静止时通过高精度机械臂 FK 完成局部多视角融合；底盘移动后保留粗粒度工作区历史信息，而目标、邻近障碍与精细抓取区域必须经由新鲜腕部 RGB-D 视觉重新确认（防定位漂移导致 3D 点云重影错位）。
+- **感知与空间表达**：工作区 2.5D BEV（`32×32`，~3 cm）管高层决策与底盘避障 + 目标周围局部小 3D 栅格（`50×50×50 cm @ 10 mm`）管接近与抽出走廊，严格区分**已知占用 / 已知空闲 / 未知空间**；
 - **连续 6-DoF 抓取空间 + 有限动态候选**：物理上允许连续抓取姿态（倾角 $\alpha \in [0^\circ, 90^\circ]$、水平方位角 $\beta$、几何约束 Roll $\gamma$），计算上采用**物体几何约束 + 粗采样初筛 + 局部连续细化**输出有限高潜力动态抓取候选（结合多来源点云拟合：圆柱 + OBB + 局部反跖），同时支持自适应预开口以应对窄通道；并在论文消融中先充分释放机械臂多角度能力再量化底盘移动与学习决策的净增益；
 - **受限场景规范（S1–S7）**：从 M2C 起**保留原开放桌面不动，单独新建一体化、颜色一致的独立货架模型**（含底板、顶板、可配置侧壁/背板，不再在旧桌面上加悬空隔板），并将无关闲置物体移出视野；按四维受限（视觉遮挡、操作空间受限、机器人构型受限、信息不确定性）构造 **S1–S7 七类典型场景**（含 S4 可见但通道窄、S5 复合遮挡、S6 最佳观察位与最佳抓取位冲突、S7 真实不可行安全中止），并用离线真值指标（可见比例 $V$、固定可行候选数 $N_{\text{fixed}}$、同候选集移动可行候选数 $N_{\text{mobile}}$）客观刻画任务难度，不以障碍物数量定义难度；
-- **M2B+ 候选数据记录纪律**：每个候选独立记录特征向量、规划结果（含规划碰撞拦截标志）与真实物理标签；**凡未进入 PhysX 执行的候选，`executed=False` 且 `physical_grasp_success=None`**，严禁将规划失败与真实物理抓取失败混为一类。
+- **M2B+ 候选数据记录纪律**：每个候选独立记录特征向量、规划结果（含规划碰撞拦截标志）与真实物理标签；**凡未进入 PhysX 执行的候选，`executed=False` 且 `physical_grasp_success=None`、`physical_collision=None`**；且在线训练特征严格受显式白名单 `OBSERVABLE_CANDIDATE_FEATURE_WHITELIST` 约束，实验元数据（`target_mask_iou / frame_bias_mm / noise_condition / noise_seed` 等）强制隔离至 `experiment_metadata`。
+- **M2B-3 聚焦范围**：M2B-3 仅优先做**轻量真实分割模型接口与小规模闭环可行性验证**（17 组缓存仅用于接口测试），正式 Ch.3 训练数据集留待 M2C 独立一体化货架与丰富物体实例完成后构建，避免在规则几何临时场景上过度投入。
 - **高层动作与 RL**：采用 **动态候选动作 + 共享评分网络 Masked PPO**（$z_i = F_\theta(s, f_{a_i})$，候选可动态增删，先由几何生成连续参数候选、策略选择具体候选；后续视实验需要可扩展选中候选后的连续姿态残差修正 $g_{\text{final}} = g_{\text{cand}} \oplus \Delta g$）；M3 提前验证候选数量偏置、rollout buffer 候选一致性单测与零特权信息泄漏；
 - **执行节奏**：先在 `Exp03D` 跑通**同候选联合贪心基线**并做多动作顺序诊断，确认任务确实具备多步决策增益后再规模化训练 PPO。
 
@@ -82,6 +92,8 @@
 
 ## 四、更新日志
 
+- **2026-12-16（M2B-2 独立复核修正、架构同步与归档提交）**：修复夹爪 `180°` 翻转后非对称 D435 支架/掌部净空与三态可见性偏差（`GraspPlanner6D.plan` 支持 `allowed_flips` 锁定，离线重算 232 候选 0 负净空漏过，受影响 2 组货架水瓶针对性 PhysX 复核 `2/2 PASS`）；建立显式在线可观测特征白名单 `OBSERVABLE_CANDIDATE_FEATURE_WHITELIST` 严格隔离噪声与实验元数据；补齐任务等权配对表（`N3_moderate` `95.2% vs 71.4%`）并修正报告口径；在总账正式纳入 M2C/M2D 的 `task_frame` 与 `BasePoseProvider` 位姿管理架构及 M2B-3 轻量接口收敛原则。
+- **2026-12-16（M2B-2 参数化深度与掩膜退化配对实验完成）**：实现严格配对独立子流退化模块 [sensor_degradation.py](../../mobile_manipulator/perception/sensor_degradation.py)，完成 Stage 1 476 组纯 CPU 离线退化矩阵（`N0/N1/N2/N3 × 轻中重 × 3 种子`）与 Stage 2 共 32 组真实 PhysX 验证（含分层非 Top-1 采样与离线 FP 边界校准），暴露 `N3_moderate` 优/劣视角 `96.7% vs 71.4%` 鸿沟、`N2_moderate` 货架低平视角真实 `PHYS_FAIL@L7`（`-0.2 mm`）及高重心水瓶 `PHYS_FAIL@L5`（碰飞 `152.8 mm`），归档 [20261216_1400_exp03b2_noise_report.md](experiments/exp03b_observed_grasp_candidates/20261216_1400_exp03b2_noise_report.md)。
 - **2026-12-16（M2B-1 审计修正、针对性复核与 17 组观测缓存归档）**：完成 8 项独立复核修正——互斥占用优先三态可见性、在线/离线统一有限指长局部扫掠夹持宽度、拆分独立离线评测模块 [m2b_offline_eval.py](../../mobile_manipulator/perception/m2b_offline_eval.py) 并消除 `offline_task_gt_feasible` 硬编码、补充候选级 `L2/L3/L4` 分解与规划前后双套排名、扩展候选数据集字段（`tcp_offset_z_m / grasp_pose / flipped_180 / pre_plan_rank`）并保存 17 组单帧原始观测缓存；受影响 11 组针对性 PhysX 复核执行 `10/10` 通过、`occ_box_V_occ_front` 规划安全拒止（`0` 物理碰撞），同步增补 [20261215_2300_exp03b1_report.md](experiments/exp03b_observed_grasp_candidates/20261215_2300_exp03b1_report.md) 后提交 M2B-1。
 - **2026-12-15（M2B-1 完成 17 组零真值配对多视角 RGB-D 全物理闭环）**：完成 3 项底座修正（逐碰撞对 `q_home` 豁免、预开口超时失败、未执行 `physical_collision=None`）与在线零真值泄漏隔离；新增纯 CPU 单帧几何拟合/三态可见性/连续自适应 6-DoF 候选模块 [observed_grasp_candidates.py](../../mobile_manipulator/perception/observed_grasp_candidates.py)；在开放桌面（13 组）与 35 cm 货架（4 组）配对多视角实验中取得 `17/17` 端到端物理通过（`0` 碰撞、272 条规范候选记录），并定量揭示低平/遮挡单视角下误差增至 `10.6–19.1 mm`、货架抽出余量缩至 `+1.1 mm` 的主动感知需求，归档 [20261215_2300_exp03b1_report.md](experiments/exp03b_observed_grasp_candidates/20261215_2300_exp03b1_report.md)。
 - **2026-12-15（M2A.5 完成归档与严格包络复核 + 论文顶层主线收敛）**：完成纯 CPU 90 单元货架扫描与 `35 cm` 货架 14 组预设用例验证（历史运行预设用例结果一致 14/14：7 组执行、7 组规划拒绝；严格 3D 实际姿态包络最远点复核中，5 组移动用例 `S3b–S7b` 双向净空 `+14.2..+42.8 mm` 全部通过，2 组固定 `x=0.50` 45° 用例 `S1/S2` 精准暴露掌部推挤+外抬回摆导致悬停后缘越界 `-5.7/-3.5 mm`），归档 [20261215_2155_exp03a5_shelf_report.md](experiments/exp03a5_shelf_reachability/20261215_2155_exp03a5_shelf_report.md)；同步落定自适应预开口单一参数源、规划碰撞拦截/物理碰撞分离与未执行物理标签为空规范，以及 M2C+ 独立一体化同色货架模型要求。

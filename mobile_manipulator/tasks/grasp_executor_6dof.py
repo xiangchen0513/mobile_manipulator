@@ -266,11 +266,79 @@ class GraspExecutionReport:
         return asdict(self)
 
 
+# 第三章学习型可执行性评价模型的显式在线可观测特征白名单（严禁混入实验元数据、噪声参数或离线真值）
+OBSERVABLE_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
+    # 1) 候选几何与自适应夹爪参数（纯在线）
+    'pitch_deg',
+    'azimuth_deg',
+    'roll_deg',
+    'grasp_z_m',
+    'est_grasp_width_m',
+    'est_local_span_width_m',
+    'est_local_sym_width_m',
+    'est_full_3d_proj_width_m',
+    'pregrasp_opening_m',
+    'tcp_offset_z_m',
+    'rm4d_score',
+    # 2) 按最终规划翻转分支重算的掌部防推挤、三态空间可见性与双侧接触区可见性（纯在线）
+    'palm_clear_deterministic',
+    'palm_vs_est_target_gap_m',
+    'palm_obs_target_hits',
+    'palm_known_free_ratio',
+    'palm_known_occupied_target_ratio',
+    'palm_known_occupied_obs_ratio',
+    'palm_unknown_ratio',
+    'corridor_known_free_ratio',
+    'corridor_known_occupied_obs_ratio',
+    'corridor_unknown_ratio',
+    'contact_left_vis',
+    'contact_right_vis',
+    'contact_bilateral_vis',
+    # 3) 单帧/多视角点云观测质量与拟合特征（纯在线）
+    'obs_valid_points',
+    'obs_visible_face_count',
+    'obs_arc_span_deg',
+    'obs_fit_residual_mm',
+    'obs_inlier_ratio',
+    'obs_bottom_visible_ratio',
+    'obs_geometry_uncertain',
+    'obs_center_uncertainty_m',
+    'obs_width_uncertainty_m',
+    # 4) 在线规划与排序输出（纯在线）
+    'fast_score',
+    'pre_plan_rank',
+    'post_plan_rank',
+    'rank',
+    'online_score',
+    'ik_feasible',
+    'flipped_180',
+    'min_joint_margin_deg',
+    'sigma_min_6d',
+    'online_pregrasp_clearance_m',
+    'online_approach_clearance_m',
+)
+OBSERVABLE_CANDIDATE_FEATURE_WHITELIST_SET: frozenset[str] = frozenset(OBSERVABLE_CANDIDATE_FEATURE_WHITELIST)
+
+
+def validate_observable_features(features: dict) -> dict:
+    """严格白名单校验：确保在线模型训练特征仅包含合法在线可观测字段，彻底隔离实验元数据与特权字段。"""
+    illegal = sorted(set(features.keys()) - OBSERVABLE_CANDIDATE_FEATURE_WHITELIST_SET)
+    if illegal:
+        raise ValueError(
+            f'Non-observable or experiment-metadata keys detected in candidate observable features: {illegal}. '
+            'Pass experimental bookkeeping (e.g. target_mask_iou, frame_bias_mm, noise_condition, noise_seed, '
+            'trial_name) exclusively via metadata=...'
+        )
+    return dict(features)
+
+
 def build_candidate_evaluation_record(
     *,
     candidate_id: str,
     features: dict,
     grasp: GraspPose6D,
+    metadata: dict | None = None,
+    strict_feature_whitelist: bool = True,
     report: GraspExecutionReport | None = None,
     plan: TrajectoryPlan | None = None,
     l1_ok: bool | None = None,
@@ -278,8 +346,13 @@ def build_candidate_evaluation_record(
 ) -> dict:
     """统一候选特征/规划结果/物理标签落盘结构（供 M2B 起积累 Ch.3 可执行性评价数据集）。
 
-    严格约束：未进入真实 PhysX 执行的候选，`executed=False` 且 `physical_grasp_success=None`、`physical_collision=None`。
+    严格约束：
+    1. 未进入真实 PhysX 执行的候选，`executed=False` 且 `physical_grasp_success=None`、`physical_collision=None`；
+    2. `features` 仅保留显式白名单内的纯在线可观测特征；实验元数据（噪声条件、种子、IoU、偏置、任务名等）
+       严格隔离至顶层 `experiment_metadata`，严禁作为未来 Ch.3 在线模型输入。
     """
+    obs_features = validate_observable_features(features) if strict_feature_whitelist else dict(features)
+    exp_meta = dict(metadata) if metadata is not None else {}
     eef_w = grasp.eef_position_w()
     grasp_pose_dict = dict(
         label=grasp.label,
@@ -298,7 +371,8 @@ def build_candidate_evaluation_record(
         )
         return dict(
             candidate_id=candidate_id,
-            features=dict(features),
+            features=obs_features,
+            experiment_metadata=exp_meta,
             grasp_pose=grasp_pose_dict,
             tcp_offset_z_m=round(float(grasp.tcp_offset_z_m), 5),
             flipped_180=flipped,
@@ -318,7 +392,8 @@ def build_candidate_evaluation_record(
     if l1_ok is False:
         return dict(
             candidate_id=candidate_id,
-            features=dict(features),
+            features=obs_features,
+            experiment_metadata=exp_meta,
             grasp_pose=grasp_pose_dict,
             tcp_offset_z_m=round(float(grasp.tcp_offset_z_m), 5),
             flipped_180=None,
@@ -345,7 +420,8 @@ def build_candidate_evaluation_record(
         stage, col_rej = None, False
     return dict(
         candidate_id=candidate_id,
-        features=dict(features),
+        features=obs_features,
+        experiment_metadata=exp_meta,
         grasp_pose=grasp_pose_dict,
         tcp_offset_z_m=round(float(grasp.tcp_offset_z_m), 5),
         flipped_180=bool(plan.flipped_180) if plan.q_grasp is not None else None,
@@ -1129,6 +1205,7 @@ class GraspPlanner6D:
         approach_clearance_m: float = 0.003,
         extract_clearance_m: float = 0.003,
         early_exit: bool = False,
+        allowed_flips: tuple[bool, ...] = (False, True),
     ) -> TrajectoryPlan:
         """规划 6-DoF 抓取与取出轨迹：
         - retract_mode='vertical'（开放桌面）：transit -> pregrasp -> grasp -> lift
@@ -1158,9 +1235,9 @@ class GraspPlanner6D:
             np.array([yaw_seed, -0.05, -0.45, 0.0, -0.40, 0.0]),
         )
 
-        # 同时尝试原始夹持方向与 180° 镜像方向（平行夹爪等价），择优选择综合裕度高且碰撞通过的分支
+        # 仅在允许的 180° 翻转分支中择优（避免选中腕部 D435 支架/掌部发生推挤干涉的翻转方向）
         best_choice = None
-        for flip in (False, True):
+        for flip in allowed_flips:
             R_w = grasp.rotation_matrix(flip_180=flip)
             p_g_arm, R_arm = self._world_to_arm(base_pose, eef_grasp_w, R_w)
             p_p_arm, _ = self._world_to_arm(base_pose, eef_pre_w, R_w)

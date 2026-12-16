@@ -489,19 +489,23 @@ def main():
                 is_exec_cand = (pipe_res.selected is not None and cand.candidate_id == pipe_res.selected.candidate_id and exec_report is not None)
                 feat_rec = dict(cand.features)
                 feat_rec.update(
-                    trial_name=spec.trial_name,
-                    task_id=spec.task_id,
-                    viewpoint_name=spec.viewpoint_name,
-                    object_name=spec.object_name,
                     pre_plan_rank=cand.pre_plan_rank,
                     post_plan_rank=cand.rank,
                     rank=cand.rank,
                     fast_score=cand.fast_score,
                     online_score=cand.online_score,
                 )
+                meta_rec = dict(
+                    trial_name=spec.trial_name,
+                    task_id=spec.task_id,
+                    viewpoint_name=spec.viewpoint_name,
+                    object_name=spec.object_name,
+                    scene_mode=args.scene,
+                )
                 rec = build_candidate_evaluation_record(
                     candidate_id=f'{spec.trial_name}__{cand.candidate_id}',
                     features=feat_rec,
+                    metadata=meta_rec,
                     grasp=cand.grasp,
                     report=exec_report if is_exec_cand else None,
                     plan=cand.plan,

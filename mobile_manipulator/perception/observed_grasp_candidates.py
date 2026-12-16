@@ -873,19 +873,21 @@ def _palm_clearance_and_visibility(
     T_world_optical: np.ndarray,
     target_mask: np.ndarray | None,
     obstacle_mask: np.ndarray | None,
+    *,
+    flip_180: bool = False,
 ) -> dict[str, float]:
-    """评估抓取位姿下夹爪掌部/相机支架（xarm_link6）相对估计目标的防推挤净空与单帧三态可见性。"""
-    R_w = grasp.rotation_matrix(flip_180=False)
+    """评估抓取位姿（含实际 180° 翻转分支）下夹爪掌部/D435 支架（xarm_link6）相对估计目标的防推挤净空与单帧三态可见性。"""
+    R_w = grasp.rotation_matrix(flip_180=flip_180)
     eef_w = grasp.eef_position_w()
 
-    # 1) 掌部 OBB vs 估计目标 OBB 精确分离距离（与 S1/S2 离线复核完全一致）
+    # 1) 掌部 OBB vs 估计目标 OBB 精确分离距离（计入 link6/D435 支架沿 +X_eef 的非对称突出，严格对应 flip_180 分支）
     palm_box = (eef_w + R_w @ LINK6_COLLIDER_CENTER, R_w, LINK6_COLLIDER_HALF)
     T_est = est.world_pose_matrix()
     est_half = 0.5 * np.asarray(est.est_size_xyz, dtype=np.float64)
     est_box = (T_est[:3, 3], T_est[:3, :3], est_half)
     palm_vs_est_gap_m = float(_fast_box_separation(palm_box, est_box))
 
-    # 2) 直接统计有多少观测到的目标实测点落入 xarm_link6 碰撞盒内（不依赖任何几何假设的硬占用检验）
+    # 2) 直接统计有多少观测到的目标实测点落入当前翻转分支下的 xarm_link6 碰撞盒内
     if len(target_points_w) > 0:
         rel_pts = (target_points_w - eef_w) @ R_w  # 变换到 link6 局部系
         inside_palm = (
@@ -900,7 +902,7 @@ def _palm_clearance_and_visibility(
     else:
         palm_obs_target_hits = 0
 
-    # 3) 掌部 27 采样点在当前单帧深度图中的三态空间分布（known_free / known_occupied / unknown）
+    # 3) 掌部 27 采样点在当前翻转分支与单帧深度图中的互斥三态空间分布
     palm_pts_w = _PALM_SAMPLE_GRID_LOCAL @ R_w.T + eef_w
     palm_vis = classify_points_single_frame_visibility(
         palm_pts_w, depth_m, K, T_world_optical,
@@ -910,8 +912,8 @@ def _palm_clearance_and_visibility(
     # 4) 预抓取接近走廊（pregrasp -> grasp）三态空间分布
     app = np.asarray(grasp.approach_dir_w, dtype=np.float64)
     app /= np.linalg.norm(app)
-    closing = np.asarray(grasp.closing_axis_w, dtype=np.float64)
-    closing -= float(np.dot(closing, app)) * app
+    closing_raw = -np.asarray(grasp.closing_axis_w, dtype=np.float64) if flip_180 else np.asarray(grasp.closing_axis_w, dtype=np.float64)
+    closing = closing_raw - float(np.dot(closing_raw, app)) * app
     closing /= max(float(np.linalg.norm(closing)), 1e-9)
     half_open = 0.5 * grasp.resolved_pregrasp_opening_m() + 0.016  # 含半指厚
     gc = np.asarray(grasp.grasp_center_w, dtype=np.float64)
@@ -1372,12 +1374,28 @@ def generate_and_plan_observed_candidates(
             base_yaw=byaw,
             mode='comfort',
         )[0, 0])
-        pv = _palm_clearance_and_visibility(
-            grasp, est, cleaned_t_pts, frame.depth_m, frame.K, frame.T_world_optical,
-            target_mask, obstacle_mask,
-        )
-        # 确定性掌部防推挤筛查（优先解决 S1/S2 类已知掌部推挤；未知空间不作硬拒，仅计入特征与惩罚）
-        palm_ok = (pv['palm_vs_est_target_gap_m'] >= palm_min_gap_m) and (pv['palm_obs_target_hits'] <= 2)
+        # 同时检查 flip_180=False 与 flip_180=True 两个腕部翻转分支（因 D435 支架沿 +X_eef 非对称突出），
+        # 仅放行通过确定性掌部防推挤筛查的翻转分支进入后续 IK/碰撞规划；规划完成后再按最终 plan.flipped_180 重算特征。
+        pv_by_flip = {
+            fl: _palm_clearance_and_visibility(
+                grasp, est, cleaned_t_pts, frame.depth_m, frame.K, frame.T_world_optical,
+                target_mask, obstacle_mask, flip_180=fl,
+            )
+            for fl in (False, True)
+        }
+        palm_ok_by_flip = {
+            fl: (pv_by_flip[fl]['palm_vs_est_target_gap_m'] >= palm_min_gap_m)
+            and (pv_by_flip[fl]['palm_obs_target_hits'] <= 2)
+            for fl in (False, True)
+        }
+        allowed_flips = tuple(fl for fl in (False, True) if palm_ok_by_flip[fl])
+        palm_ok = len(allowed_flips) > 0
+        # 预筛打分选取可行分支中掌部净空更优者（无可行分支时取 flip=False）
+        if allowed_flips:
+            best_pre_flip = max(allowed_flips, key=lambda fl: pv_by_flip[fl]['palm_vs_est_target_gap_m'])
+        else:
+            best_pre_flip = False
+        pv = pv_by_flip[best_pre_flip]
         feats = dict(
             pitch_deg=round(pitch_deg, 2),
             azimuth_deg=round(az_deg, 2),
@@ -1415,7 +1433,9 @@ def generate_and_plan_observed_candidates(
         )
         return dict(
             grasp=grasp, pitch_deg=pitch_deg, azimuth_deg=az_deg, roll_deg=roll_deg,
-            l1_ok=True, l1_reason='ok', palm_ok=palm_ok, fast_score=fast_score, feats=feats,
+            l1_ok=True, l1_reason='ok', palm_ok=palm_ok, allowed_flips=allowed_flips,
+            pv_by_flip=pv_by_flip, palm_ok_by_flip=palm_ok_by_flip,
+            fast_score=fast_score, feats=feats,
         )
 
     coarse_items = []
@@ -1487,8 +1507,15 @@ def generate_and_plan_observed_candidates(
             target_object_spec=est_spec,
             target_world_pose=est_world_T,
             early_exit=True,
+            allowed_flips=item['allowed_flips'],
         )
         feats = dict(item['feats'])
+        # 按实际规划选中的翻转分支更新掌部净空与三态可见性特征，确保特征与最终评分严格匹配真实腕部姿态
+        if plan.q_grasp is not None:
+            actual_flip = bool(plan.flipped_180)
+            pv_final = item['pv_by_flip'][actual_flip]
+            feats.update(pv_final)
+            feats['palm_clear_deterministic'] = bool(item['palm_ok_by_flip'][actual_flip])
         feats['fast_score'] = round(float(item['fast_score']), 4)
         feats['pre_plan_rank'] = int(idx + 1)
         feats['ik_feasible'] = bool(plan.q_grasp is not None)
