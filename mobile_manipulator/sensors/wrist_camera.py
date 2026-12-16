@@ -78,13 +78,17 @@ class WristCamera:
                 clipping_range=cfg.clipping_range,
                 focal_length=cfg.focal_length,
             )
+        data_types = ['rgb', cfg.depth_type, *getattr(cfg, 'extra_data_types', ())]
+        cam_kwargs = {}
+        if 'instance_id_segmentation_fast' in data_types:
+            cam_kwargs['colorize_instance_id_segmentation'] = False
         self.sensor = Camera(CameraCfg(prim_path=cfg.prim_path,
             update_period=cfg.update_period, width=cfg.width, height=cfg.height,
-            data_types=['rgb', cfg.depth_type], update_latest_camera_pose=True,
+            data_types=data_types, update_latest_camera_pose=True,
             depth_clipping_behavior=cfg.depth_clipping_behavior,
             offset=CameraCfg.OffsetCfg(pos=cfg.offset_position, rot=cfg.offset_quaternion_wxyz,
                                        convention=cfg.convention),
-            spawn=spawn_cfg))
+            spawn=spawn_cfg, **cam_kwargs))
         self.time_s = 0.
         self.sample_time_s = None
         self.epoch = 0

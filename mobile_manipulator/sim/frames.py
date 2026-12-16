@@ -15,6 +15,8 @@ class RGBDFrame:
     reset_generation: int
     camera_epoch: int
     robot_q_at_capture: np.ndarray # 同次采样的实际 rad，非控制目标
+    instance_id_mask: np.ndarray | None = None          # 可选 H,W int32（仅 M2B-1 理想掩膜实验启用）
+    instance_id_to_labels: dict[int, str] | None = None # id -> USD prim path 映射
 
     @property
     def key(self):

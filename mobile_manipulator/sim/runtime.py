@@ -536,10 +536,26 @@ class SimulationRuntime(InProcessCommands):
         transform = np.eye(4)
         transform[:3,:3] = Rotation.from_quat(q[[1,2,3,0]]).as_matrix()
         transform[:3,3] = array(data.pos_w)[0]
+        inst_mask = None
+        inst_labels = None
+        if 'instance_id_segmentation_fast' in data.output:
+            raw_seg = array(data.output['instance_id_segmentation_fast'])[0]
+            if raw_seg.ndim == 3 and raw_seg.shape[-1] == 1:
+                raw_seg = raw_seg[:, :, 0]
+            inst_mask = raw_seg.astype(np.int32)
+            raw_info = data.info[0].get('instance_id_segmentation_fast', {}) if getattr(data, 'info', None) else {}
+            id_map = raw_info.get('idToLabels', {}) if isinstance(raw_info, dict) else {}
+            inst_labels = {}
+            for k, v in id_map.items():
+                try:
+                    inst_labels[int(k)] = str(v)
+                except (TypeError, ValueError):
+                    pass
         self._camera_frame = RGBDFrame(
             rgb, depth, np.isfinite(depth) & (depth > 0), array(data.intrinsic_matrices)[0],
             transform, self.steps*DT, camera.last_frame, self.contact_safety.generation,
-            camera.epoch, np.asarray(self.actual_arm_q()))
+            camera.epoch, np.asarray(self.actual_arm_q()),
+            instance_id_mask=inst_mask, instance_id_to_labels=inst_labels)
 
     def read_rgbd(self, *, after_key=None):
         """最新完整采样副本；Reset 后/未采样/与 after_key 相同则返回 None。不隐式步进。"""

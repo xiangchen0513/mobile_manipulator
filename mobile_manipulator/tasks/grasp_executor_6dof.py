@@ -233,11 +233,13 @@ class GraspExecutionReport:
     physical_grasp_success: bool | None = None  # 未执行候选严格为 None，严禁与真实物理抓取失败混淆
     success: bool = False
     planning_collision_rejected: bool = False   # L3/L4 规划阶段因 USD 碰撞风险主动拦截（未动臂）
-    physical_collision: bool = False            # 真实 PhysX 执行期间触发安全停机或障碍物扰动
+    physical_collision: bool | None = None      # 仅在 executed=True 时记 True/False；未执行候选严格为 None
     failure_stage: str = ''
     reason: str = ''
     pregrasp_opening_m: float = PARALLEL_FINGER_MAX_GAP_M
     pregrasp_gripper_cmd: float = 1.0
+    tcp_offset_z_m: float = DEFAULT_TCP_OFFSET_Z_M
+    flipped_180: bool | None = None
     tcp_ik_pos_err_mm: float | None = None
     tcp_ik_rot_err_deg: float | None = None
     actual_tcp_tracking_err_mm: float | None = None
@@ -278,10 +280,28 @@ def build_candidate_evaluation_record(
 
     严格约束：未进入真实 PhysX 执行的候选，`executed=False` 且 `physical_grasp_success=None`、`physical_collision=None`。
     """
+    eef_w = grasp.eef_position_w()
+    grasp_pose_dict = dict(
+        label=grasp.label,
+        grasp_center_w=[round(float(x), 5) for x in grasp.grasp_center_w],
+        approach_dir_w=[round(float(x), 5) for x in grasp.approach_dir_w],
+        closing_axis_w=[round(float(x), 5) for x in grasp.closing_axis_w],
+        eef_position_w=[round(float(x), 5) for x in eef_w],
+        grasp_width_m=round(float(grasp.grasp_width_m), 5),
+        tcp_offset_z_m=round(float(grasp.tcp_offset_z_m), 5),
+        retract_mode=str(grasp.retract_mode),
+        extract_clear_x_m=round(float(grasp.extract_clear_x_m), 5) if grasp.retract_mode == 'shelf_extract' else None,
+    )
     if report is not None:
+        flipped = report.flipped_180 if report.flipped_180 is not None else (
+            bool(plan.flipped_180) if (plan is not None and plan.q_grasp is not None) else None
+        )
         return dict(
             candidate_id=candidate_id,
             features=dict(features),
+            grasp_pose=grasp_pose_dict,
+            tcp_offset_z_m=round(float(grasp.tcp_offset_z_m), 5),
+            flipped_180=flipped,
             pregrasp_opening_m=round(float(report.pregrasp_opening_m), 5),
             pregrasp_gripper_cmd=round(float(report.pregrasp_gripper_cmd), 4),
             planning_feasible=bool(report.planning_feasible),
@@ -299,6 +319,9 @@ def build_candidate_evaluation_record(
         return dict(
             candidate_id=candidate_id,
             features=dict(features),
+            grasp_pose=grasp_pose_dict,
+            tcp_offset_z_m=round(float(grasp.tcp_offset_z_m), 5),
+            flipped_180=None,
             pregrasp_opening_m=round(pre_open, 5),
             pregrasp_gripper_cmd=round(pre_cmd, 4),
             planning_feasible=False,
@@ -323,6 +346,9 @@ def build_candidate_evaluation_record(
     return dict(
         candidate_id=candidate_id,
         features=dict(features),
+        grasp_pose=grasp_pose_dict,
+        tcp_offset_z_m=round(float(grasp.tcp_offset_z_m), 5),
+        flipped_180=bool(plan.flipped_180) if plan.q_grasp is not None else None,
         pregrasp_opening_m=round(pre_open, 5),
         pregrasp_gripper_cmd=round(pre_cmd, 4),
         planning_feasible=bool(plan.valid),
@@ -448,8 +474,11 @@ class FastConstrainedIK:
         return min_margin_deg, float(sv[-1])
 
 
-def build_scene_collision_shapes(scene_cfg) -> list[dict]:
-    """根据 MultiObjectTableSceneCfg 构造与真实 Isaac Sim stage 等价的静态+刚体碰撞 OBB 表（供纯 CPU 离线诊断使用）。"""
+def build_static_fixture_shapes(scene_cfg) -> list[dict]:
+    """仅根据已知静态固定环境结构（桌板/桌腿/可选货架顶板）构造碰撞 OBB 表。
+
+    严格不含任何动态目标物体（Obj_*）或障碍物（Obs_*），用于 M2B+ 在线规划的零真值泄漏隔离。
+    """
     shapes: list[dict] = []
 
     def _add_static_box(path: str, size: tuple[float, float, float], center: tuple[float, float, float]):
@@ -494,6 +523,33 @@ def build_scene_collision_shapes(scene_cfg) -> list[dict]:
             (scene_cfg.table_depth, scene_cfg.table_width, scene_cfg.shelf_thickness_m),
             (scene_cfg.table_center[0], scene_cfg.table_center_y, shelf_z),
         )
+    return shapes
+
+
+def build_observed_box_shape(
+    name: str,
+    world_min: tuple[float, float, float] | np.ndarray,
+    world_max: tuple[float, float, float] | np.ndarray,
+) -> dict:
+    """将在线感知观测到的非目标障碍点云包围盒包装为校验器形状（世界坐标，无真值 USD 路径）。"""
+    lo = [float(v) for v in world_min]
+    hi = [float(v) for v in world_max]
+    return dict(
+        path=f'/Observed/Obstacle_{name}',
+        type='Cube',
+        enabled=True,
+        body=None,
+        body_path=None,
+        group=None,
+        local_min=lo,
+        local_max=hi,
+        bounds_frame='world',
+    )
+
+
+def build_scene_collision_shapes(scene_cfg) -> list[dict]:
+    """根据 MultiObjectTableSceneCfg 构造完整场景（静态结构 + 动态刚体真值尺寸）碰撞 OBB 表（仅用于离线诊断/真值复核）。"""
+    shapes = build_static_fixture_shapes(scene_cfg)
     for spec in scene_cfg.objects:
         prim_name = spec.prim_path.rsplit('/', 1)[-1]
         if spec.shape == 'cuboid':
@@ -644,6 +700,7 @@ class UsdCollisionValidator:
         self.fk = UrdfBodyPoses(urdf_path)
         self.arm_joint_names = ARM_CONTROL_CFG.joint_names
         self._arm_joint_idx = {name: i for i, name in enumerate(self.arm_joint_names)}
+        self._q_home_nominal = np.asarray(ARM_CONTROL_CFG.initial_joint_pos, dtype=np.float64)
 
         if runtime is not None:
             # 读取实际加载的 USD 全部有效碰撞 OBB（含 link1..6 真实 convexHull 包围盒、桌板、顶板、桌腿与多物体）
@@ -735,6 +792,30 @@ class UsdCollisionValidator:
             _scene_shapes=scene_shapes,
             _finger_offsets_open=fingers,
             _default_joints=default_joints,
+        )
+
+    @classmethod
+    def from_observed_scene(
+        cls,
+        static_fixture_shapes: list[dict],
+        observed_obstacle_shapes: list[dict] | tuple[dict, ...] = (),
+        *,
+        cache_path: Path = OFFLINE_USD_COLLIDERS_PATH,
+        urdf_path=KINEMATICS_URDF,
+    ) -> 'UsdCollisionValidator':
+        """M2B+ 在线零真值泄漏校验器：仅使用机器人离线碰撞缓存 + 已知静态固定结构 + 观测重建障碍几何。"""
+        combined = [*static_fixture_shapes, *observed_obstacle_shapes]
+        for s in combined:
+            p = str(s.get('path', ''))
+            if p.startswith('/World/Scene/Obj_') or p.startswith('/World/Scene/Obs_'):
+                raise ValueError(f'Dynamic ground-truth USD shape forbidden in online validator: {p}')
+        return cls.from_offline_cache(combined, cache_path=cache_path, urdf_path=urdf_path)
+
+    def has_dynamic_scene_gt_shapes(self) -> bool:
+        """检查 scene_shapes 是否包含动态物体/障碍物真值 USD 几何，用于在线规划防泄漏断言。"""
+        return any(
+            str(s.get('path', '')).startswith(('/World/Scene/Obj_', '/World/Scene/Obs_'))
+            for s in self.scene_shapes
         )
 
     def _finger_offsets(self, finger_gap_m: float | None = None) -> dict[str, np.ndarray]:
@@ -830,7 +911,10 @@ class UsdCollisionValidator:
         min_self = float('inf')
         ext_pair = None
         self_pair = None
-        start_self_penetration = False
+        self_violated = False
+        violated_self_gap = float('inf')
+        violated_self_pair = None
+        is_near_home_start = float(np.max(np.abs(start - self._q_home_nominal))) < 0.08
         chk_grp_set = set(check_groups)
 
         for sample_i, q in enumerate(np.linspace(start, end, n_samples)):
@@ -873,9 +957,7 @@ class UsdCollisionValidator:
                         min_ext = gap
                         ext_pair = (held_path, path_b)
 
-            # 选定非相邻连杆自碰撞检查（末端/双指 vs 基座与 link1..3；link3..5 vs 基座）
-            sample_min_self = float('inf')
-            sample_self_pair = None
+            # 选定非相邻连杆自碰撞检查（逐碰撞对独立判断，避免初态 q_home 豁免掩盖其他连杆真实自碰）
             for path_a, body_a, _, box_a, rad_a in all_r_boxes:
                 is_tool = body_a in ('xarm_link6', 'xarm_left_finger', 'xarm_right_finger')
                 is_mid = body_a in ('xarm_link3', 'xarm_link4', 'xarm_link5')
@@ -887,35 +969,44 @@ class UsdCollisionValidator:
                         (is_tool and body_b in ('base_footprint', 'xarm_link1', 'xarm_link2', 'xarm_link3'))
                         or (is_mid and body_b == 'base_footprint')
                     )
-                    if check_pair:
-                        if math.isfinite(sample_min_self):
-                            d = box_b[0] - ca
-                            if math.sqrt(float(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])) - rad_a - rad_b >= sample_min_self:
-                                continue
-                        gap = _fast_box_separation(box_a, box_b)
-                        if gap < sample_min_self:
-                            sample_min_self = gap
-                            sample_self_pair = (path_a, path_b)
-
-            if sample_i == 0:
-                # 折叠初态 q_home 存在微幅重力下垂（~0.5°），使手指在 base_footprint 合并 AABB（mid360+link_base）的空凹角出现 ~2.7mm 伪重叠；
-                # 仅在初态出现明显穿透（<= -10mm）时才拒判，所有运动采样点 sample_i >= 1 仍严格执行 self_clearance_m (3.0mm)。
-                if sample_min_self <= -0.010:
-                    start_self_penetration = True
-                    min_self = sample_min_self
-                    self_pair = sample_self_pair
-            else:
-                if sample_min_self < min_self:
-                    min_self = sample_min_self
-                    self_pair = sample_self_pair
+                    if not check_pair:
+                        continue
+                    is_known_home_concavity = (
+                        sample_i == 0
+                        and is_near_home_start
+                        and body_a in ('xarm_left_finger', 'xarm_right_finger')
+                        and path_b == '/World/Robot/base_footprint/collisions'
+                    )
+                    pair_req = -0.005 if is_known_home_concavity else (0.0 if sample_i == 0 else self_clearance_m)
+                    d = box_b[0] - ca
+                    sphere_lb = math.sqrt(float(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])) - rad_a - rad_b
+                    # 只有既不可能刷新 min_self 又严格高于本对安全阈值时才可早筛跳过
+                    if sphere_lb >= pair_req and (not math.isfinite(min_self) or sphere_lb >= min_self):
+                        if math.isfinite(min_self):
+                            continue
+                    gap = _fast_box_separation(box_a, box_b)
+                    # 记录非豁免对的全局最小净空；若豁免对穿透超过 -5mm 仍计入违规
+                    if not is_known_home_concavity or gap < pair_req:
+                        if gap < min_self:
+                            min_self = gap
+                            self_pair = (path_a, path_b)
+                    violated_now = (gap <= pair_req) if sample_i == 0 and not is_known_home_concavity else (gap < pair_req)
+                    if violated_now:
+                        self_violated = True
+                        if gap < violated_self_gap:
+                            violated_self_gap = gap
+                            violated_self_pair = (path_a, path_b)
 
         ok_ext = (min_ext >= external_clearance_m) if math.isfinite(min_ext) else True
-        ok_self = (not start_self_penetration) and ((min_self >= self_clearance_m) if math.isfinite(min_self) else True)
+        ok_self = not self_violated
+        if self_violated and violated_self_gap < min_self:
+            min_self = violated_self_gap
+            self_pair = violated_self_pair
         valid = bool(ok_ext and ok_self)
         if not ok_ext:
             reason = f'{stage}_external_collision_risk({min_ext*1000:.1f}mm:{ext_pair})'
         elif not ok_self:
-            reason = f'{stage}_self_collision_risk({min_self*1000:.1f}mm:{self_pair})'
+            reason = f'{stage}_self_collision_risk({violated_self_gap*1000:.1f}mm:{violated_self_pair})'
         else:
             reason = 'ok'
 
@@ -1368,12 +1459,32 @@ def execute_grasp_6dof(
     approach_speed: float = 0.35,
     lift_speed: float = 0.35,
     max_obstacle_drift_m: float = 0.03,
+    online_planning_mode: bool = False,
+    planning_scene_poses: dict[str, np.ndarray] | None = None,
+    planning_target_spec=None,
+    planning_target_world_pose: np.ndarray | None = None,
+    planning_target_prim_prefix: str | None = None,
+    precomputed_plan: TrajectoryPlan | None = None,
 ) -> GraspExecutionReport:
-    """在 SimulationRuntime 中按完整 7 层失败漏斗规划并执行真实 PhysX 6-DoF 抓取。"""
+    """在 SimulationRuntime 中按完整 7 层失败漏斗规划并执行真实 PhysX 6-DoF 抓取。
+
+    当 online_planning_mode=True 时严格执行 M2B+ 零真值泄漏隔离：
+    - 规划校验器禁止包含任何 /World/Scene/Obj_* 或 /World/Scene/Obs_* 真值 USD 形状；
+    - 规划期不读取 runtime.scene.collision_body_poses()、runtime.scene.specs 或 target_obj.data.root_state_w；
+    - 真值物体状态仅在物理执行结束后用于客观物理成功率与几何抽出净空评测。
+    """
     t_wall0 = time.perf_counter()
     step0 = runtime.steps
 
+    if online_planning_mode and validator.has_dynamic_scene_gt_shapes():
+        raise RuntimeError(
+            'GT leakage detected: online_planning_mode=True forbids dynamic USD /World/Scene/Obj_* or Obs_* shapes '
+            'inside validator. Use UsdCollisionValidator.from_observed_scene(...).'
+        )
+
+    # 离线真值基准仅缓存用于物理执行后的客观成败评测（绝不传入在线规划分支）
     target_obj = runtime.scene.objects[object_name]
+    eval_target_spec = runtime.scene.specs[object_name]
     target_init = target_obj.data.root_state_w[0, :3].detach().cpu().numpy().copy()
     other_init = {
         k: obj.data.root_state_w[0, :3].detach().cpu().numpy().copy()
@@ -1404,11 +1515,12 @@ def execute_grasp_6dof(
         report.failure_stage = stage
         report.reason = reason
         report.planning_collision_rejected = bool(planning_collision_rejected)
-        report.physical_collision = bool(physical_collision)
         if report.executed:
             report.physical_grasp_success = bool(report.success)
+            report.physical_collision = bool(physical_collision)
         else:
             report.physical_grasp_success = None
+            report.physical_collision = None
         report.sim_duration_s = round((runtime.steps - step0) * runtime.dt, 3)
         report.wall_duration_s = round(time.perf_counter() - t_wall0, 3)
         return report
@@ -1419,25 +1531,39 @@ def execute_grasp_6dof(
     if not l1_ok:
         return _finish('L1_geometry_applicable', l1_reason)
 
-    # === L2 / L3 / L4: 精确受限 IK + 真实 USD 碰撞规划（含一致预开口与被抓物扫掠碰撞） ===
-    cur_q = np.asarray(runtime.actual_arm_q(), dtype=float)
-    scene_poses = runtime.scene.collision_body_poses()
-    target_spec = runtime.scene.specs[object_name]
-    target_prefix = target_spec.prim_path
-    target_st = target_obj.data.root_state_w[0].detach().cpu().numpy()
-    target_world_T = pose_matrix(target_st[:3], target_st[3:7])
-    plan = planner.plan(
-        cur_q, grasp, base_pose,
-        validator=validator,
-        scene_body_poses=scene_poses,
-        target_prim_prefix=target_prefix,
-        target_object_spec=target_spec,
-        target_world_pose=target_world_T,
-    )
+    # === L2 / L3 / L4: 精确受限 IK + 碰撞规划（在线模式严格隔离仿真真值） ===
+    if precomputed_plan is not None:
+        plan = precomputed_plan
+    elif online_planning_mode:
+        cur_q = np.asarray(runtime.actual_arm_q(), dtype=float)
+        plan = planner.plan(
+            cur_q, grasp, base_pose,
+            validator=validator,
+            scene_body_poses=dict(planning_scene_poses or {}),
+            target_prim_prefix=planning_target_prim_prefix or '',
+            target_object_spec=planning_target_spec,
+            target_world_pose=planning_target_world_pose,
+        )
+    else:
+        cur_q = np.asarray(runtime.actual_arm_q(), dtype=float)
+        scene_poses = runtime.scene.collision_body_poses()
+        target_prefix = eval_target_spec.prim_path
+        target_st = target_obj.data.root_state_w[0].detach().cpu().numpy()
+        target_world_T = pose_matrix(target_st[:3], target_st[3:7])
+        plan = planner.plan(
+            cur_q, grasp, base_pose,
+            validator=validator,
+            scene_body_poses=scene_poses,
+            target_prim_prefix=target_prefix,
+            target_object_spec=eval_target_spec,
+            target_world_pose=target_world_T,
+        )
     if plan.q_grasp is None:
         return _finish('L2_ik_feasible', plan.reason)
 
     report.L2_ik_feasible = True
+    report.tcp_offset_z_m = round(float(grasp.tcp_offset_z_m), 5)
+    report.flipped_180 = bool(plan.flipped_180)
     report.tcp_ik_pos_err_mm = round(plan.tcp_pos_err_m * 1000.0, 2)
     report.tcp_ik_rot_err_deg = round(plan.tcp_rot_err_deg, 2)
     report.min_joint_margin_deg = round(plan.min_joint_margin_deg, 2)
@@ -1465,13 +1591,23 @@ def execute_grasp_6dof(
     # === 真实物理执行 ===
     stride = max(1, int(render_every))
 
-    # 1) 按与候选生成/路径规划严格一致的预开口指令张开夹爪
+    # 1) 按与候选生成/路径规划严格一致的预开口指令张开夹爪；超时未到位则显式记录执行失败
     runtime.submit_gripper_target(pre_open_cmd)
-    for step_i in range(90):
+    pre_open_reached = False
+    for step_i in range(150):
         if runtime.step(render=bool(render and (step_i % stride == 0))) is None:
-            return _finish('L5_contact_established', 'runtime_stopped')
+            return _finish('L3_pregrasp_path_clear', 'runtime_stopped')
+        if runtime.contact_safety.state != 'NORMAL':
+            return _finish('L3_pregrasp_path_clear', 'exec_pregrasp_opening_contact_safety_stop', physical_collision=True)
         if abs(runtime.actual_gripper_opening() - pre_open_cmd) < 0.03:
+            pre_open_reached = True
             break
+    if not pre_open_reached:
+        act_g = float(runtime.actual_gripper_opening())
+        return _finish(
+            'L3_pregrasp_path_clear',
+            f'exec_pregrasp_opening_timeout(actual_g={act_g:.3f},target_g={pre_open_cmd:.3f})',
+        )
 
     # 2) transit -> pregrasp
     ok, reason, tr = _move_arm_tracked(runtime, plan.q_transit, speed=transit_speed, render=render, render_every=stride)
@@ -1534,7 +1670,7 @@ def execute_grasp_6dof(
 
         # 检查点 1（抽出结束、外抬之前）：按物体实际 3D 姿态与几何包络最远 +X 点检验是否完全离开货架前沿
         ext_state = target_obj.data.root_state_w[0].detach().cpu().numpy().copy()
-        ext_max_x = object_world_max_x(target_spec, ext_state[:3], ext_state[3:7])
+        ext_max_x = object_world_max_x(eval_target_spec, ext_state[:3], ext_state[3:7])
         ext_clr = float(grasp.shelf_front_edge_x) - ext_max_x
         report.extracted_end_x_m = round(float(ext_state[0]), 4)
         report.extracted_end_max_x_m = round(ext_max_x, 4)
@@ -1590,7 +1726,7 @@ def execute_grasp_6dof(
 
     # 检查点 2（悬停结束）：货架模式下再次按实际 3D 姿态与几何包络最远 +X 点确认未回摆进入货架前沿
     if plan.retract_mode == 'shelf_extract':
-        hold_max_x = object_world_max_x(target_spec, final_state[:3], final_state[3:7])
+        hold_max_x = object_world_max_x(eval_target_spec, final_state[:3], final_state[3:7])
         hold_clr = float(grasp.shelf_front_edge_x) - hold_max_x
         report.hold_end_max_x_m = round(hold_max_x, 4)
         report.hold_end_clearance_m = round(hold_clr, 4)

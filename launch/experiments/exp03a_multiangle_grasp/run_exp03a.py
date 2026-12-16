@@ -395,7 +395,7 @@ def main():
                 success_count=sum(int(r.success) for r in subset),
                 success_rate=round(sum(int(r.success) for r in subset) / n, 4),
                 planning_collision_rejected_count=sum(int(r.planning_collision_rejected) for r in subset),
-                physical_collision_count=sum(int(r.physical_collision) for r in subset),
+                physical_collision_count=sum(int(r.physical_collision is True) for r in subset),
                 funnel_counts=funnel,
                 mean_tcp_tracking_err_mm=round(float(np.mean(track_errs)), 2) if track_errs else None,
             )

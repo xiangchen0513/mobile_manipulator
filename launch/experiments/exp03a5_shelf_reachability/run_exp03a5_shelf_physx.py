@@ -383,7 +383,7 @@ def main():
                 physical_success_count=sum(int(r.physical_grasp_success is True) for r in reports),
                 planning_rejected_count=sum(int(not r.executed) for r in reports),
                 planning_collision_rejected_count=sum(int(r.planning_collision_rejected) for r in reports),
-                physical_collision_count=sum(int(r.physical_collision) for r in reports),
+                physical_collision_count=sum(int(r.physical_collision is True) for r in reports),
                 preset_case_match=f'{preset_matches}/{len(reports)}',
                 preset_case_match_rate=round(preset_matches / max(1, len(trials)), 4),
                 expected_feasible_physical_pass=f'{sum(int(r.physical_grasp_success is True) for r in expected_pos)}/{len(expected_pos)}',

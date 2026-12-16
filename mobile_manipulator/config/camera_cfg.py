@@ -60,6 +60,8 @@ class WristCameraConfig:
     # 输出语义固定为米制 optical Z-depth；no-hit/far Inf 保留在 raw 输出。
     depth_type: str = 'distance_to_image_plane'
     depth_clipping_behavior: str = 'none'
+    # 可选附加 Replicator 输出（默认空，不影响 M0；M2B-1 可按需启用 instance_id_segmentation_fast）
+    extra_data_types: tuple[str, ...] = ()
 
     def __post_init__(self):
         positive_fields(self, 'width', 'height', 'focal_length', 'horizontal_aperture')
