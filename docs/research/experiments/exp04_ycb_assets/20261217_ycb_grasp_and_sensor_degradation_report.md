@@ -1,5 +1,11 @@
 # Exp04 第五部分：YCB 真实扫描物体基础抓取与参数化传感器退化（N0–N3）基线报告
 
+> [!IMPORTANT]
+> **任务一/二独立复核勘误（2026-12-17）**：
+> 1. 原表 1.1 中 `025_mug` 的类别先验误写为 `can`，经核查资产注册与原始日志其真实 `target_class='mug'`（`target_class_to_shape_family('mug')=None`）；
+> 2. 原第 2.2 节 `YCB_DEG_04_soup_flanked` 同时包含 `005_tomato_soup_can` 与 `010_potted_meat_can`（均为 `can` 类，属 `multi_instance` 场景），造成 `SemanticSegmenter` 与实例级 `OracleSegmenter` 目标定义不对等；去除同类歧义后的公平对照与 `025_mug` 专项核查见 [20261217_task2_class_uniqueness_and_fair_perception_report.md](20261217_task2_class_uniqueness_and_fair_perception_report.md)。
+> 3. 原 2.1/2.2 节使用的 `v2_direct_transit_fast_freespace` 实际同时将 `approach/lift` 由 `0.35` 提至 `0.45 rad/s`，其一致性审计与修复后的真仅自由空间模式见 [20261217_task1_speed_and_backend_consistency_report.md](20261217_task1_speed_and_backend_consistency_report.md)。
+
 - **日期**：2026-12-17
 - **实验边界与声明**：
   1. 严格遵循 `AGENTS.md` 研究边界（仿真为主、理想底盘局部定位、单腕部 RGB-D、已知固定货架结构、在线零动态三维真值/资产 ID 泄漏、完整抓取 + 持物出架 + 2 s 稳定悬停物理判据、禁止物理作弊）。

@@ -63,6 +63,9 @@ class RandomShelfGenConfig:
     # 可选限定目标池（None 时自动选择场景中适合作为抓取目标的物体）
     target_pool: tuple[str, ...] | None = None
     neighbor_pool: tuple[str, ...] | None = None
+    # 目标类别唯一性约束：True 时严格禁止采样与目标同语义类别的邻物（符合当前单目标类别任务边界）
+    enforce_unique_target_class: bool = True
+    dataset_split: str = 'dev_random_v02_single_class'
 
 
 @dataclass(frozen=True)
@@ -91,6 +94,28 @@ class RandomScenarioMeta:
     projected_uv_px: tuple[float, float]
     # 标注：本集为开发诊断集，非最终独立测试集
     dataset_split: str = 'dev_random_v01'
+    # 单目标类别审计字段（用于区分符合任务边界的 single_instance 与历史 multi_instance 场景）
+    same_class_neighbors: tuple[str, ...] = ()
+    target_class_multiplicity: str = 'single_instance'
+
+
+def check_scenario_target_class_uniqueness(
+    spec: ShelfScenarioSpec,
+    obj_by_name: dict[str, Any] | None = None,
+) -> tuple[bool, list[str]]:
+    """检查场景内与 target_object 同语义类别的邻物列表；返回 (是否单实例唯一, 同类邻物名列表)。"""
+    if obj_by_name is None:
+        cfg = get_scene_cfg(spec.scene_name)
+        obj_by_name = {o.name: o for o in cfg.objects}
+    t_spec = obj_by_name[spec.target_object]
+    t_cls = str(t_spec.resolved_semantic_class).strip().lower()
+    same_cls = [
+        nm for nm in spec.active_objects
+        if nm != spec.target_object
+        and nm in obj_by_name
+        and str(obj_by_name[nm].resolved_semantic_class).strip().lower() == t_cls
+    ]
+    return (len(same_cls) == 0), same_cls
 
 
 def _footprint_radius_xy(spec) -> float:
@@ -253,9 +278,17 @@ def generate_randomized_shelf_scenarios(
             _rej(v_rsn)
             continue
 
-        # 3) 采样 1..4 个邻物（无重复实例，避免同一刚体名冲突；覆盖前遮挡、侧夹道、前门洞与背景杂物）
+        # 3) 采样 1..4 个邻物（无重复实例，且当 enforce_unique_target_class=True 时严格排除与目标同语义类别的邻物）
         n_neigh_req = int(rng.integers(gen_cfg.num_neighbors_range[0], gen_cfg.num_neighbors_range[1] + 1))
-        avail_n = [n for n in neighbor_pool if n != t_name]
+        t_sem_cls = str(t_spec.resolved_semantic_class).strip().lower()
+        avail_n = [
+            n for n in neighbor_pool
+            if n != t_name
+            and (
+                (not gen_cfg.enforce_unique_target_class)
+                or (str(obj_by_name[n].resolved_semantic_class).strip().lower() != t_sem_cls)
+            )
+        ]
         if len(avail_n) < n_neigh_req:
             n_neigh_req = len(avail_n)
         chosen_neighs = list(rng.choice(avail_n, size=n_neigh_req, replace=False))
@@ -331,19 +364,23 @@ def generate_randomized_shelf_scenarios(
         layout_family = f'rand_{density_tag}_{occ_tag}'
         view_seq = tuple([v_first] + [v for v in ('SV_front_mid', 'SV_left_oblique', 'SV_right_oblique') if v != v_first])
 
-        scenarios.append(
-            ShelfScenarioSpec(
-                scenario_id=sc_id,
-                category=layout_family,
-                scene_name=gen_cfg.scene_name,
-                target_object=t_name,
-                target_class=t_spec.resolved_semantic_class,
-                active_objects=active_objs,
-                base_pose=base_pose,
-                view_sequence=view_seq,
-                description=f'Randomized shelf dev #{idx} ({t_name}, {n_neigh_req} neighbors, seed={gen_cfg.seed})',
-            )
+        sc_spec = ShelfScenarioSpec(
+            scenario_id=sc_id,
+            category=layout_family,
+            scene_name=gen_cfg.scene_name,
+            target_object=t_name,
+            target_class=t_spec.resolved_semantic_class,
+            active_objects=active_objs,
+            base_pose=base_pose,
+            view_sequence=view_seq,
+            description=f'Randomized shelf dev #{idx} ({t_name}, {n_neigh_req} neighbors, seed={gen_cfg.seed})',
         )
+        is_uniq, same_cls_n = check_scenario_target_class_uniqueness(sc_spec, obj_by_name)
+        if gen_cfg.enforce_unique_target_class and not is_uniq:
+            _rej('same_class_neighbor_violation')
+            continue
+
+        scenarios.append(sc_spec)
         metas.append(
             RandomScenarioMeta(
                 index=idx,
@@ -367,6 +404,9 @@ def generate_randomized_shelf_scenarios(
                 has_extract_gate_neighbor=has_extract_gate,
                 init_view_name=v_first,
                 projected_uv_px=uv_px,
+                dataset_split=str(gen_cfg.dataset_split),
+                same_class_neighbors=tuple(same_cls_n),
+                target_class_multiplicity='single_instance' if is_uniq else 'multi_instance',
             )
         )
 
@@ -418,22 +458,31 @@ def load_randomized_scenarios_json(path: Path) -> tuple[list[ShelfScenarioSpec],
     data = json.loads(Path(path).read_text(encoding='utf-8'))
     scenarios = []
     metas = []
+    obj_maps: dict[str, dict[str, Any]] = {}
     for item in data['scenarios']:
         sp = item['spec']
-        scenarios.append(
-            ShelfScenarioSpec(
-                scenario_id=sp['scenario_id'],
-                category=sp['category'],
-                scene_name=sp['scene_name'],
-                target_object=sp['target_object'],
-                target_class=sp['target_class'],
-                active_objects={k: tuple(float(x) for x in v) for k, v in sp['active_objects'].items()},
-                base_pose=tuple(float(x) for x in sp['base_pose']),
-                view_sequence=tuple(sp['view_sequence']),
-                description=str(sp.get('description', '')),
-            )
+        sc_obj = ShelfScenarioSpec(
+            scenario_id=sp['scenario_id'],
+            category=sp['category'],
+            scene_name=sp['scene_name'],
+            target_object=sp['target_object'],
+            target_class=sp['target_class'],
+            active_objects={k: tuple(float(x) for x in v) for k, v in sp['active_objects'].items()},
+            base_pose=tuple(float(x) for x in sp['base_pose']),
+            view_sequence=tuple(sp['view_sequence']),
+            description=str(sp.get('description', '')),
         )
+        scenarios.append(sc_obj)
         mt = dict(item['meta'])
         mt['projected_uv_px'] = tuple(mt['projected_uv_px'])
+        if 'same_class_neighbors' not in mt or 'target_class_multiplicity' not in mt:
+            if sc_obj.scene_name not in obj_maps:
+                cfg_s = get_scene_cfg(sc_obj.scene_name)
+                obj_maps[sc_obj.scene_name] = {o.name: o for o in cfg_s.objects}
+            is_u, same_n = check_scenario_target_class_uniqueness(sc_obj, obj_maps[sc_obj.scene_name])
+            mt['same_class_neighbors'] = tuple(same_n)
+            mt['target_class_multiplicity'] = 'single_instance' if is_u else 'multi_instance'
+        else:
+            mt['same_class_neighbors'] = tuple(mt['same_class_neighbors'])
         metas.append(RandomScenarioMeta(**mt))
     return scenarios, metas, data.get('stats', {})
