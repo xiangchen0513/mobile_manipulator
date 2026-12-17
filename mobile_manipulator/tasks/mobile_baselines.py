@@ -417,10 +417,15 @@ class MobileGraspEpisodeRunner:
         initial_episode_counter: int = 0,
         allow_direct_to_transit: bool = True,
         record_all_decision_steps: bool = True,
+        degradation_condition: str = 'N0_clean',
+        degradation_seed: int = 101,
+        fast_free_space: bool = False,
         render: bool = False,
         render_every: int = 2,
         verbose: bool = True,
     ):
+        from mobile_manipulator.perception.sensor_degradation import get_degradation_spec
+
         self.runtime = runtime
         self.rm4d = rm4d
         self.planner = planner
@@ -433,8 +438,18 @@ class MobileGraspEpisodeRunner:
         self.session_tag = str(session_tag or f"{time.strftime('%H%M%S')}_p{os.getpid() % 10000:04d}")
         self._episode_counter = int(initial_episode_counter)
         self.allow_direct_to_transit = bool(allow_direct_to_transit)
-        self.executor_version = 'v2_direct_transit' if self.allow_direct_to_transit else 'v1_forced_home'
+        self.fast_free_space = bool(fast_free_space)
+        base_ver = 'v2_direct_transit' if self.allow_direct_to_transit else 'v1_forced_home'
+        self.executor_version = f'{base_ver}_fast_freespace' if self.fast_free_space else base_ver
+        self.view_arm_speed = 2.2 if self.fast_free_space else 0.85
+        self.transit_arm_speed = 2.2 if self.fast_free_space else 0.85
+        self.approach_arm_speed = 0.45 if self.fast_free_space else 0.35
+        self.lift_arm_speed = 0.45 if self.fast_free_space else 0.35
+        self.reset_settle_steps = 35
         self.record_all_decision_steps = bool(record_all_decision_steps)
+        self.degradation_condition = str(degradation_condition)
+        self.degradation_seed = int(degradation_seed)
+        self.degradation_spec = get_degradation_spec(self.degradation_condition)
         self.render = bool(render)
         self.render_every = max(1, int(render_every))
         self.verbose = bool(verbose)
@@ -462,7 +477,7 @@ class MobileGraspEpisodeRunner:
         episode_idx = self._episode_counter
         episode_uid = str(episode_uid_override or f'{self.run_id}:{self.session_tag}:ep{episode_idx:04d}')
         reset_shelf_scenario(
-            self.runtime, spec, render=self.render, render_every=self.render_every, settle_steps=35,
+            self.runtime, spec, render=self.render, render_every=self.render_every, settle_steps=self.reset_settle_steps,
         )
         step0 = self.runtime.steps
 
@@ -473,7 +488,7 @@ class MobileGraspEpisodeRunner:
         other_objects_init_pos = {
             k: obj.data.root_state_w[0, :3].detach().cpu().numpy().copy()
             for k, obj in self.runtime.scene.objects.items()
-            if k != spec.target_object
+            if k != spec.target_object and k in spec.active_objects
         }
 
         # 建立 task_frame + 理想底盘位姿提供器 + 多视角双轨融合引擎
@@ -530,7 +545,7 @@ class MobileGraspEpisodeRunner:
             nonlocal init_target_found, init_target_mask_pixels, init_target_raw_pixels, init_valid_target_depth_points
             hold_w = pose_provider.get_base_pose_world()
             ok_v, frame, tr_v, v_reason = execute_viewpoint_capture(
-                self.runtime, vp, speed=0.85, render=self.render, render_every=self.render_every,
+                self.runtime, vp, speed=self.view_arm_speed, render=self.render, render_every=self.render_every,
                 base_hold_pose_w=hold_w,
             )
             arm_travel += tr_v
@@ -540,14 +555,41 @@ class MobileGraspEpisodeRunner:
                 action_trace.append(dict(kind='view', name=vp.view_name, ok=False, reason=v_reason))
                 action_seq_summary.append(f'V_FAIL:{vp.view_name}')
                 return False, v_reason
-            rgb_u8 = np.asarray(frame.rgb, dtype=np.uint8)[:, :, :3]
+            # 参数化传感器深度退化注入（在分割与融合之前构造隔离帧，杜绝下游任何模块旁路读取未退化原始深度）
+            online_frame = frame
+            depth_deg_meta: dict = {'depth_degraded': False}
+            view_trial_key = f'{spec.scenario_id}::v{num_views + 1}::{vp.view_name}'
+            if self.degradation_spec.depth_cfg.enabled:
+                from types import SimpleNamespace
+                from mobile_manipulator.perception.sensor_degradation import _derive_seed, degrade_depth_map
+
+                d_rng = np.random.default_rng(_derive_seed(self.degradation_seed, f'depth::{view_trial_key}'))
+                deg_depth, deg_valid, depth_deg_meta = degrade_depth_map(
+                    frame.depth_m,
+                    frame.valid_depth,
+                    self.degradation_spec.depth_cfg,
+                    rng=d_rng,
+                )
+                # 仅复制在线允许字段与退化后深度，显式切断对原始 frame.depth_m 的引用
+                attrs = {k: getattr(frame, k) for k in dir(frame) if not k.startswith('_') and not callable(getattr(frame, k))}
+                attrs['depth_m'] = deg_depth
+                attrs['valid_depth'] = deg_valid
+                online_frame = SimpleNamespace(**attrs)
+
+            rgb_u8 = np.asarray(online_frame.rgb, dtype=np.uint8)[:, :, :3]
             seg = self.segmenter.predict(
                 rgb=rgb_u8,
                 target_class=spec.target_class,
-                context=dict(frame=frame, target_prim_prefix=gt_target_spec.prim_path),
+                depth_m=np.asarray(online_frame.depth_m, dtype=np.float32),
+                context=dict(
+                    frame=online_frame,
+                    target_prim_prefix=gt_target_spec.prim_path,
+                    trial_key=view_trial_key,
+                    seed=self.degradation_seed,
+                ),
             )
-            valid_t_depth_pts = int((np.asarray(frame.valid_depth, dtype=bool) & np.asarray(seg.target_mask, dtype=bool)).sum())
-            upd = fusion.update(frame, seg)
+            valid_t_depth_pts = int((np.asarray(online_frame.valid_depth, dtype=bool) & np.asarray(seg.target_mask, dtype=bool)).sum())
+            upd = fusion.update(online_frame, seg)
             num_views += 1
             views_since_last_move += 1
             if num_views == 1:
@@ -575,6 +617,9 @@ class MobileGraspEpisodeRunner:
                 voxel_gain=upd.voxel_coverage_gain,
                 local_unknown=upd.mv_features['mv_local_unknown_ratio'],
                 arm_travel_rad=round(tr_v, 3),
+                degradation_condition=self.degradation_condition,
+                depth_degraded=bool(depth_deg_meta.get('depth_degraded', False)),
+                mask_degraded=bool(seg.segmentation_metadata.get('degradation_diag', {}).get('mask_degraded', False)),
             ))
             action_seq_summary.append(f'V:{vp.view_name}({"F" if upd.latest_target_found else "NF"})')
             self._log(
@@ -653,6 +698,12 @@ class MobileGraspEpisodeRunner:
             decision_step_counter += 1
             s_idx = int(step_idx) if step_idx is not None else decision_step_counter
             q_cur = np.asarray(self.runtime.actual_arm_q(), dtype=np.float64)
+            retract_mode = (
+                'vertical'
+                if not bool(getattr(scene_cfg, 'include_ceiling', True))
+                or getattr(scene_cfg, 'rack_style', '') == 'open_table'
+                else 'shelf_extract'
+            )
             aset = build_dynamic_action_set(
                 fusion,
                 step_index=s_idx,
@@ -660,7 +711,7 @@ class MobileGraspEpisodeRunner:
                 rm4d=self.rm4d,
                 planner=self.planner,
                 target_class=spec.target_class,
-                retract_mode='shelf_extract',
+                retract_mode=retract_mode,
                 k_plan_budget=self.k_plan_budget,
                 allow_base_actions=allow_base,
                 num_base_moves_so_far=num_base_moves,
@@ -809,7 +860,7 @@ class MobileGraspEpisodeRunner:
 
             if need_return_home:
                 ok_h, h_reason, tr_h = _move_arm_tracked_safe(
-                    self.runtime, q_home, render=self.render, render_every=self.render_every,
+                    self.runtime, q_home, speed=self.transit_arm_speed, render=self.render, render_every=self.render_every,
                     base_hold_pose_w=base_w,
                 )
                 arm_travel += tr_h
@@ -850,6 +901,9 @@ class MobileGraspEpisodeRunner:
                 base_pose=base_w,
                 render=self.render,
                 render_every=self.render_every,
+                transit_speed=self.transit_arm_speed,
+                approach_speed=self.approach_arm_speed,
+                lift_speed=self.lift_arm_speed,
                 online_planning_mode=True,
                 precomputed_plan=chosen.plan,
                 hold_base_during_grasp=True,
@@ -1556,10 +1610,10 @@ class MobileGraspEpisodeRunner:
         )
 
 
-def _move_arm_tracked_safe(runtime, q_target, *, render: bool, render_every: int, base_hold_pose_w=None):
+def _move_arm_tracked_safe(runtime, q_target, *, speed: float = 0.85, render: bool, render_every: int, base_hold_pose_w=None):
     from mobile_manipulator.tasks.grasp_executor_6dof import _move_arm_tracked
     return _move_arm_tracked(
-        runtime, q_target, speed=0.85, tol=0.03, timeout_s=8.0,
+        runtime, q_target, speed=float(speed), tol=0.03, timeout_s=8.0,
         render=render, render_every=render_every, settle_steps=6,
         base_hold_pose_w=base_hold_pose_w,
     )

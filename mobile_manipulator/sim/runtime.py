@@ -247,6 +247,7 @@ class SimulationRuntime(InProcessCommands):
         print('[RUNTIME] reset requested',flush=True)
         self._cancel_records('whole_scene_reset')
         self.base_command = [0., 0., 0.]
+        self._cached_body_poses = None
         self._camera_frame = None
         self._camera_accum_dt = 0.
         self.contact_safety.reset()
@@ -309,10 +310,11 @@ class SimulationRuntime(InProcessCommands):
         return (self.contact_safety.generation, self.contact_safety.command_epoch)
 
 
-    def update_contact_safety(self):
+    def update_contact_safety(self, obs_snap=None):
         if self.collision_observer is None:
             return
-        first = self.contact_safety.observe(self.collision_observer.snapshot(), self.steps * DT,
+        snap_in = self.collision_observer.snapshot() if obs_snap is None else obs_snap
+        first = self.contact_safety.observe(snap_in, self.steps * DT,
             self.actual_arm_q(),
             float(self.robot.data.joint_pos[0, self.gripper.joint_ids[0]]),
             array(self.robot.data.joint_vel)[0, self.ids].tolist())
@@ -382,10 +384,16 @@ class SimulationRuntime(InProcessCommands):
         else:
             self.last_safety = dict(triggered=False)
         if self.runtime_base_safety is not None:
-            root=array(self.robot.data.root_state_w)[0]
-            safe_command,self.last_runtime_safety=self.runtime_base_safety.apply(safe_command,
-                float(Rotation.from_quat(root[[4,5,6,3]]).as_euler('xyz')[2]),self.collision_body_poses(),
-                array(self.robot.data.root_com_pos_w)[0,:2])
+            root = array(self.robot.data.root_state_w)[0]
+            pre_poses = getattr(self, '_cached_body_poses', None)
+            if pre_poses is None:
+                pre_poses = self.collision_body_poses()
+            safe_command, self.last_runtime_safety = self.runtime_base_safety.apply(
+                safe_command,
+                float(Rotation.from_quat(root[[4, 5, 6, 3]]).as_euler('xyz')[2]),
+                pre_poses,
+                array(self.robot.data.root_com_pos_w)[0, :2],
+            )
         final, written = self.controller.apply(safe_command)
         final_command = array(final)[0]
         self.last_base_command = final_command.tolist()
@@ -421,17 +429,25 @@ class SimulationRuntime(InProcessCommands):
                 self.wrist_camera.update(self._camera_accum_dt)
                 self._camera_accum_dt = 0.
                 self._capture_camera_frame()
+        post_poses = None
+        if self.collision_observer is not None or self.runtime_base_safety is not None:
+            post_poses = self.collision_body_poses()
+            self._cached_body_poses = post_poses
         if self.collision_observer is not None:
-            self.collision_observer.update(DT, self.collision_body_poses())
+            self.collision_observer.update(DT, post_poses)
         snap = self.snapshot()
+        obs_snap = self.collision_observer.snapshot() if self.collision_observer is not None else None
         if self.runtime_base_safety is not None:
-            first=self.runtime_base_safety.observe(self.collision_body_poses(),self.last_base_command,
-                                                  dict(position=snap['position'],rpy=snap['rpy']))
-            self.collision_state=self.collision_observer.snapshot()
+            first = self.runtime_base_safety.observe(
+                post_poses,
+                self.last_base_command,
+                dict(position=snap['position'], rpy=snap['rpy']),
+            )
+            self.collision_state = obs_snap
             if first:
-                self.controller.apply([0.,0.,0.])  # 报告发生后、下一 physics step 前立即停。
+                self.controller.apply([0., 0., 0.])  # 报告发生后、下一 physics step 前立即停。
                 self.last_runtime_safety['immediate_stop_after_contact'] = True
-        self.update_contact_safety()
+        self.update_contact_safety(obs_snap=obs_snap)
         self._update_command_results()
         finite = bool(np.isfinite(array(self.robot.data.root_state_w)).all()
                       and np.isfinite(array(self.robot.data.joint_pos)).all())
@@ -482,6 +498,7 @@ class SimulationRuntime(InProcessCommands):
         self.robot.set_joint_velocity_target(zeros, joint_ids=self.ids)
         self.robot.write_data_to_sim()
         self.robot.update(DT)
+        self._cached_body_poses = None
         self._camera_frame = None
         for _ in range(int(settle_steps)):
             if self.step(render=False) is None:

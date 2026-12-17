@@ -1697,7 +1697,7 @@ def execute_grasp_6dof(
     other_init = {
         k: obj.data.root_state_w[0, :3].detach().cpu().numpy().copy()
         for k, obj in runtime.scene.objects.items()
-        if k != object_name
+        if k != object_name and float(obj.data.root_state_w[0, 0]) > -1.0
     }
 
     pre_open_m = grasp.resolved_pregrasp_opening_m()
