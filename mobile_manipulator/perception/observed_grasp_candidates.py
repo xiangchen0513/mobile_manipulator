@@ -141,6 +141,8 @@ class EvaluatedCandidate:
     pre_plan_rank: int = -1
     online_score: float = -1e9
     rank: int = -1
+    pre_plan_features: dict = field(default_factory=dict)
+    in_online_plan_budget: bool = True
 
 
 @dataclass
@@ -160,6 +162,7 @@ class ObservedCandidatePipelineResult:
     num_l2_ik_rejected: int = 0
     num_l3_collision_rejected: int = 0
     num_l4_collision_rejected: int = 0
+    unbudgeted_planned_candidates: list[EvaluatedCandidate] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------

@@ -192,6 +192,183 @@ def build_m2c_s1_s7_scenarios(scene_filter: str | None = None) -> list[ShelfScen
     return all_specs
 
 
+def build_m2d_benchmark_scenarios(scene_filter: str | None = None) -> list[ShelfScenarioSpec]:
+    """返回 M2D 移动操作与多步协同决策评测基准集（保留原始 M2C 场景不变，补充自然受限移动场景）。
+
+    覆盖：
+    - 静止已易解对照（S1a, S3b）：检验移动方法不盲目增加无谓底盘移动；
+    - 静止可解但重度遮挡/隐藏障碍（S2a, S2b, S5）：检验主动观察收益与底盘协同裕度收益；
+    - 严格需底盘参与（N_fixed=0, N_mobile>=2）：S3a_deep30_mobile_advance（前进）、S6（横移+未检出恢复）、
+      M1（宽挡板+隐藏罐头+侧袋）、M2（深层角落斜置窄高纸盒）、M3（双侧夹道深层罐头）、
+      M4（遮挡隐藏陷阱水瓶）、M5（30 cm 极限层高侧向绕障）；
+    - 真实几何不可达负对照（S7）：检验零碰撞安全拒止。
+    """
+    m2c_by_id = {s.scenario_id: s for s in build_m2c_s1_s7_scenarios()}
+    specs = [
+        m2c_by_id['S1a_clear_shouldered_bottle'],
+        m2c_by_id['S2a_front_occ_shouldered_bottle'],
+        m2c_by_id['S2b_heavy_occ_can_wide_recovery'],
+        ShelfScenarioSpec(
+            scenario_id='S3a_deep30_mobile_advance',
+            category='S3',
+            scene_name='exp03c_shelf35',
+            target_object='bottle',
+            target_class='bottle',
+            active_objects={'bottle': (1.20, 0.00, 0.0)},
+            base_pose=(0.22, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_front_high', 'SV_left_oblique'),
+            description='35 cm 货架 30 cm 深层带瓶肩水瓶，初始远站位 x=0.22 m（N_fixed=0），需底盘前移至甜区抓取并抽出',
+        ),
+        m2c_by_id['S5_compound_hidden_obstacle'],
+        m2c_by_id['S6_sidewall_view_grasp_conflict'],
+        ShelfScenarioSpec(
+            scenario_id='M1_front_barrier_lateral_pocket',
+            category='M1',
+            scene_name='exp03c_shelf35',
+            target_object='bottle',
+            target_class='bottle',
+            active_objects={
+                'bottle': (1.13, -0.20, 0.0),
+                'barrier_wide': (0.96, -0.02, 0.0),
+                'can': (1.09, -0.04, 0.0),
+            },
+            base_pose=(0.32, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_right_oblique', 'SV_front_high'),
+            description='宽挡板遮挡侧袋水瓶且后方隐藏罐头（N_fixed=0, N_mobile=2），验证先移动后观察的协同收益',
+        ),
+        ShelfScenarioSpec(
+            scenario_id='M2_deep_lateral_corner_box',
+            category='M2',
+            scene_name='exp03c_shelf35',
+            target_object='box_tall',
+            target_class='box',
+            active_objects={
+                'box_tall': (1.16, 0.24, -15.0),
+                'can': (1.02, 0.08, 0.0),
+            },
+            base_pose=(0.32, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_left_oblique', 'SV_front_high'),
+            description='深层左角斜置窄高纸盒伴内侧罐头（N_fixed=0, N_mobile=2），检验跨物体横移/旋转协同抓取',
+        ),
+        ShelfScenarioSpec(
+            scenario_id='M3_deep_center_cluttered_can',
+            category='M3',
+            scene_name='exp03c_shelf35',
+            target_object='can',
+            target_class='can',
+            active_objects={
+                'can': (1.18, 0.00, 0.0),
+                'box': (1.02, 0.14, 0.0),
+                'bottle_slim': (1.02, -0.14, 0.0),
+            },
+            base_pose=(0.22, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_left_oblique', 'SV_right_oblique'),
+            description='双侧杂物夹道深层罐头，初始远站位 x=0.22 m（N_fixed=0, N_mobile=2），需前移对准夹道抓取',
+        ),
+        ShelfScenarioSpec(
+            scenario_id='M4_occ_hidden_trap_bottle',
+            category='M4',
+            scene_name='exp03c_shelf35',
+            target_object='bottle',
+            target_class='bottle',
+            active_objects={
+                'bottle': (1.11, 0.18, 0.0),
+                'barrier_tall': (0.96, 0.03, 0.0),
+                'can_wide': (1.07, 0.03, 0.0),
+            },
+            base_pose=(0.32, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_left_oblique', 'SV_front_high'),
+            description='高挡板后隐藏宽罐头+侧向带瓶肩水瓶（N_fixed=0, N_mobile=2），考验移后重观察绕避隐藏隐患',
+        ),
+        m2c_by_id['S7_truly_infeasible_buried'],
+        m2c_by_id['S3b_shelf30_stress_can'],
+        ShelfScenarioSpec(
+            scenario_id='M5_shelf30_lateral_occ_can',
+            category='M5',
+            scene_name='exp03c_shelf30',
+            target_object='can',
+            target_class='can',
+            active_objects={
+                'can': (1.07, -0.24, 0.0),
+                'box': (0.97, -0.06, 0.0),
+            },
+            base_pose=(0.32, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_right_oblique', 'SV_front_high'),
+            description='30 cm 极限层高货架侧向被挡罐头，需底盘横移后在低净空下水平抓取并抽出',
+        ),
+    ]
+    if scene_filter is not None:
+        return [s for s in specs if s.scene_name == scene_filter]
+    return specs
+
+
+def build_m2d_heldout_unseen_scenarios(scene_filter: str | None = None) -> list[ShelfScenarioSpec]:
+    """独立预留的未见布局验证集（H1–H4）：M2D 阶段严禁参与调参，专门留作 M3/M4 未见泛化评测。"""
+    specs = [
+        ShelfScenarioSpec(
+            scenario_id='H1_unseen_deep_right_can',
+            category='H1',
+            scene_name='exp03c_shelf35',
+            target_object='can_wide',
+            target_class='can',
+            active_objects={
+                'can_wide': (1.16, -0.22, 0.0),
+                'box': (1.01, -0.05, 0.0),
+            },
+            base_pose=(0.28, 0.04, 0.0),
+            view_sequence=('SV_front_mid', 'SV_right_oblique', 'SV_front_high'),
+            description='[预留未见布局] 深层右侧宽罐头+偏移初始站位',
+        ),
+        ShelfScenarioSpec(
+            scenario_id='H2_unseen_occ_box_tall',
+            category='H2',
+            scene_name='exp03c_shelf35',
+            target_object='box_tall',
+            target_class='box',
+            active_objects={
+                'box_tall': (1.12, 0.20, 15.0),
+                'barrier_wide': (0.96, 0.02, 0.0),
+                'can': (1.08, 0.02, 0.0),
+            },
+            base_pose=(0.32, -0.04, 0.0),
+            view_sequence=('SV_front_mid', 'SV_left_oblique', 'SV_front_high'),
+            description='[预留未见布局] 宽挡板+隐藏罐头+左侧斜置窄高纸盒',
+        ),
+        ShelfScenarioSpec(
+            scenario_id='H3_unseen_center_corridor_bottle',
+            category='H3',
+            scene_name='exp03c_shelf35',
+            target_object='bottle',
+            target_class='bottle',
+            active_objects={
+                'bottle': (1.17, -0.02, 0.0),
+                'barrier_tall': (0.97, -0.17, 0.0),
+                'box_tall': (1.01, 0.14, 0.0),
+            },
+            base_pose=(0.22, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_left_oblique', 'SV_right_oblique'),
+            description='[预留未见布局] 深层夹道带瓶肩水瓶+远初始站位',
+        ),
+        ShelfScenarioSpec(
+            scenario_id='H4_unseen_shelf30_lateral_bottle_slim',
+            category='H4',
+            scene_name='exp03c_shelf30',
+            target_object='bottle_slim',
+            target_class='bottle',
+            active_objects={
+                'bottle_slim': (1.07, 0.22, 0.0),
+                'can': (0.97, 0.05, 0.0),
+            },
+            base_pose=(0.32, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_left_oblique', 'SV_front_high'),
+            description='[预留未见布局] 30 cm 压力层左侧细长水瓶+内侧罐头',
+        ),
+    ]
+    if scene_filter is not None:
+        return [s for s in specs if s.scene_name == scene_filter]
+    return specs
+
+
 def _yaw_quat_wxyz(yaw_deg: float) -> np.ndarray:
     half = 0.5 * math.radians(float(yaw_deg))
     return np.array([math.cos(half), 0.0, 0.0, math.sin(half)], dtype=np.float64)

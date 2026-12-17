@@ -377,6 +377,8 @@ class MultiViewUpdateSummary:
     voxel_coverage_gain: float
     mv_features: dict[str, float]
     update_ms: float
+    latest_target_mask_pixels: int = 0
+    latest_target_raw_pixels: int | None = None
 
 
 class MultiViewSceneFusion:
@@ -418,6 +420,7 @@ class MultiViewSceneFusion:
         self.fused_target_points_task: np.ndarray = np.empty((0, 3), dtype=np.float64)
         self.fused_obstacle_points_task: np.ndarray = np.empty((0, 3), dtype=np.float64)
         self.view_camera_positions_task: list[np.ndarray] = []
+        self.view_target_camera_positions_task: list[np.ndarray] = []
         self.view_target_centroids_task: list[np.ndarray] = []
         self.view_target_confidences: list[float] = []
         self.view_frames_history: list[dict] = []  # 供局部栅格延迟锚定时重放已采视角
@@ -449,6 +452,7 @@ class MultiViewSceneFusion:
         self.local_grid = None
         self.fused_target_points_task = np.empty((0, 3), dtype=np.float64)
         self.fused_obstacle_points_task = np.empty((0, 3), dtype=np.float64)
+        self.view_target_camera_positions_task.clear()
         self.view_target_centroids_task.clear()
         self.view_target_confidences.clear()
         self.view_frames_history.clear()
@@ -488,6 +492,7 @@ class MultiViewSceneFusion:
 
         if seg_result.target_found and len(cleaned_t) >= 15:
             self.num_target_views += 1
+            self.view_target_camera_positions_task.append(cam_pos_task.copy())
             self.view_target_centroids_task.append(np.median(cleaned_t, axis=0))
             self.view_target_confidences.append(float(seg_result.target_confidence))
             self.total_target_mask_pixels += int(t_mask.sum())
@@ -550,6 +555,8 @@ class MultiViewSceneFusion:
 
         mv_feats = self.observable_multiview_features()
         dt_ms = (time.perf_counter() - t0) * 1000.0
+        seg_meta = seg_result.segmentation_metadata or {}
+        raw_px = seg_meta.get('raw_target_pixels')
         return MultiViewUpdateSummary(
             num_views=self.num_views,
             num_target_views=self.num_target_views,
@@ -560,6 +567,8 @@ class MultiViewSceneFusion:
             voxel_coverage_gain=round(gain, 4),
             mv_features=mv_feats,
             update_ms=round(dt_ms, 2),
+            latest_target_mask_pixels=int(t_mask.sum()),
+            latest_target_raw_pixels=int(raw_px) if raw_px is not None else None,
         )
 
     def observable_multiview_features(self) -> dict[str, float]:
@@ -585,6 +594,19 @@ class MultiViewSceneFusion:
             mv_local_occ_obs_ratio=g_stats['mv_local_occ_obs_ratio'],
             mv_voxel_coverage_gain=round(self.last_voxel_coverage_gain, 4),
         )
+
+    def build_online_validator(self) -> tuple[UsdCollisionValidator, list[dict], np.ndarray]:
+        """基于多视角融合障碍点云（含 3D 自由空间雕刻）与已知静态货架构造零真值在线碰撞校验器。"""
+        obs_pts_task = self.fused_obstacle_points_task
+        if self.num_views >= 2 and self.local_grid is not None and len(obs_pts_task) > 0:
+            st_now = self.local_grid.state_grid()
+            vox_st = self.local_grid.query_points(obs_pts_task, cached_states=st_now)
+            obs_pts_task = obs_pts_task[vox_st != VOXEL_FREE]
+        obs_pts_w = self.task_frame.task_to_world_points(obs_pts_task)
+        obs_pad = 0.0035 if self.num_views >= 2 else 0.006
+        obs_shapes = cluster_observed_obstacles(obs_pts_w, table_height_m=self.floor_z_m, padding_xy_m=obs_pad)
+        online_validator = UsdCollisionValidator.from_observed_scene(self.static_fixture_shapes, obs_shapes)
+        return online_validator, obs_shapes, obs_pts_w
 
 
 def _palm_and_corridor_from_3d_grid(
@@ -690,6 +712,7 @@ def generate_and_plan_multiview_candidates(
     retract_mode: str = 'shelf_extract',
     k_plan_budget: int = 16,
     palm_min_gap_m: float = 0.001,
+    extra_unbudgeted_plan_sample: int = 0,
 ) -> ObservedCandidatePipelineResult:
     """M2C 端到端多视角融合几何拟合 -> 局部 3D 栅格评估 -> 零真值在线规划管线。
 
@@ -706,17 +729,7 @@ def generate_and_plan_multiview_candidates(
     mv_feats = fusion.observable_multiview_features()
 
     t_obs0 = time.perf_counter()
-    obs_pts_task = fusion.fused_obstacle_points_task
-    # 多视角 3D 自由空间雕刻（Free-Space Carving）：若早期视角的边界飞点/掩膜渗漏被后续视角深度射线证实为
-    # VOXEL_FREE（已知空闲），则在障碍物聚类前剔除这些伪影点，防止多视角噪声叠加导致窄通道过度膨胀封死。
-    if fusion.num_views >= 2 and fusion.local_grid is not None and len(obs_pts_task) > 0:
-        st_now = fusion.local_grid.state_grid()
-        vox_st = fusion.local_grid.query_points(obs_pts_task, cached_states=st_now)
-        obs_pts_task = obs_pts_task[vox_st != VOXEL_FREE]
-    obs_pts_w = fusion.task_frame.task_to_world_points(obs_pts_task)
-    obs_pad = 0.0035 if fusion.num_views >= 2 else 0.006
-    obs_shapes = cluster_observed_obstacles(obs_pts_w, table_height_m=fusion.floor_z_m, padding_xy_m=obs_pad)
-    online_validator = UsdCollisionValidator.from_observed_scene(fusion.static_fixture_shapes, obs_shapes)
+    online_validator, obs_shapes, obs_pts_w = fusion.build_online_validator()
     t_obs_ms = (time.perf_counter() - t_obs0) * 1000.0
 
     if not fusion.target_ever_found or fusion.local_grid is None:
@@ -747,9 +760,10 @@ def generate_and_plan_multiview_candidates(
             ),
         )
 
-    # 1) 在多视角融合后的目标点云上执行几何拟合（平均相机视向作为参考射线方向）
+    # 1) 在多视角融合后的目标点云上执行几何拟合（优先采用实际检出目标视角的平均相机位置作为参考射线方向）
     t_fit0 = time.perf_counter()
-    mean_cam_t = np.mean(np.stack(fusion.view_camera_positions_task, axis=0), axis=0)
+    cam_list = fusion.view_target_camera_positions_task or fusion.view_camera_positions_task
+    mean_cam_t = np.mean(np.stack(cam_list, axis=0), axis=0)
     t_pts_w = fusion.task_frame.task_to_world_points(fusion.fused_target_points_task)
     cam_pos_w = fusion.task_frame.task_to_world_points(mean_cam_t[None, :])[0]
     est = fit_single_view_geometry(
@@ -905,14 +919,18 @@ def generate_and_plan_multiview_candidates(
         )
         # 已知静态货架顶板高度预筛（仅使用已知静态货架净空，零动态真值）：预抓取退后点腕部顶高逼近顶板时提前降权
         ceiling_pen = 0.0
+        ceil_headroom = 0.50
         if retract_mode == 'shelf_extract':
             ceil_z = fusion.floor_z_m + fusion.shelf_clearance_m
             pre_eef_z = float(grasp.eef_position_w()[2] - grasp.approach_dir_w[2] * grasp.pregrasp_backoff_m)
-            headroom = ceil_z - (pre_eef_z + 0.065)  # 预留 link6+D435 支架半高约 65 mm
-            if headroom < 0.0:
-                ceiling_pen = 2.5 + 25.0 * abs(headroom)
-            elif headroom < 0.04:
-                ceiling_pen = 15.0 * (0.04 - headroom)
+            ceil_headroom = ceil_z - (pre_eef_z + 0.065)  # 预留 link6+D435 支架半高约 65 mm
+            if ceil_headroom < 0.0:
+                ceiling_pen = 2.5 + 25.0 * abs(ceil_headroom)
+            elif ceil_headroom < 0.04:
+                ceiling_pen = 15.0 * (0.04 - ceil_headroom)
+
+        feats['ceiling_headroom_m'] = round(float(ceil_headroom), 4)
+        feats['pre_plan_both_flips_clear'] = bool(len(allowed_flips) == 2)
 
         fast_score = (
             2.2 * rm_score
@@ -973,26 +991,31 @@ def generate_and_plan_multiview_candidates(
                     refined_items.append(it)
 
     refined_items.sort(key=lambda x: -x['fast_score'])
-    to_plan = []
+    dedup_items = []
     for item in refined_items:
         if all(
             abs(item['pitch_deg'] - p['pitch_deg']) > 6.0
             or abs(item['azimuth_deg'] - p['azimuth_deg']) > 7.5
             or abs(item['grasp'].grasp_center_w[2] - p['grasp'].grasp_center_w[2]) > 0.012
-            for p in to_plan
+            for p in dedup_items
         ):
-            to_plan.append(item)
-        if len(to_plan) >= k_plan_budget:
-            break
+            dedup_items.append(item)
+    to_plan = dedup_items[:k_plan_budget]
+    unbudgeted_pool = dedup_items[k_plan_budget:]
     t_cand_ms = (time.perf_counter() - t_cand0) * 1000.0
 
     # 3) 严格零真值在线规划（静态一体化货架 + 多视角融合障碍物聚类 + 估计目标 HeldObjectSpec）
     t_plan0 = time.perf_counter()
     est_spec = est.to_estimated_spec('estimated_target')
     est_world_T = est.world_pose_matrix()
-    evaluated: list[EvaluatedCandidate] = []
-    for idx, item in enumerate(to_plan):
+
+    def _plan_single_item(item: dict, pre_rank_1based: int, cand_id: str, *, in_budget: bool) -> EvaluatedCandidate:
         grasp = item['grasp']
+        # 在调用 planner.plan(...) 之前冻结不可变的规划前特征快照（绝不经规划后 flipped_180 覆写）
+        pre_plan_feats = dict(item['feats'])
+        pre_plan_feats['fast_score'] = round(float(item['fast_score']), 4)
+        pre_plan_feats['pre_plan_rank'] = int(pre_rank_1based)
+
         plan = planner.plan(
             q_plan_start, grasp, base_pose_w,
             validator=online_validator,
@@ -1003,13 +1026,11 @@ def generate_and_plan_multiview_candidates(
             early_exit=True,
             allowed_flips=item['allowed_flips'],
         )
-        feats = dict(item['feats'])
+        feats = dict(pre_plan_feats)
         if plan.q_grasp is not None:
             actual_flip = bool(plan.flipped_180)
             feats.update(item['pv_by_flip'][actual_flip])
             feats['palm_clear_deterministic'] = bool(item['palm_ok_by_flip'][actual_flip])
-        feats['fast_score'] = round(float(item['fast_score']), 4)
-        feats['pre_plan_rank'] = int(idx + 1)
         feats['ik_feasible'] = bool(plan.q_grasp is not None)
         feats['flipped_180'] = bool(plan.flipped_180) if plan.q_grasp is not None else None
         feats['min_joint_margin_deg'] = round(float(plan.min_joint_margin_deg), 2) if plan.q_grasp is not None else 0.0
@@ -1034,20 +1055,27 @@ def generate_and_plan_multiview_candidates(
         else:
             online_score = -100.0 + float(item['fast_score'])
 
-        evaluated.append(EvaluatedCandidate(
-            candidate_id=f'cand_{idx:02d}',
+        return EvaluatedCandidate(
+            candidate_id=cand_id,
             grasp=grasp,
             pitch_deg=float(item['pitch_deg']),
             azimuth_deg=float(item['azimuth_deg']),
             roll_deg=float(item['roll_deg']),
             features=feats,
+            pre_plan_features=pre_plan_feats,
+            in_online_plan_budget=in_budget,
             l1_ok=True,
             l1_reason='ok',
             plan=plan,
             fast_score=round(float(item['fast_score']), 4),
-            pre_plan_rank=int(idx + 1),
+            pre_plan_rank=int(pre_rank_1based),
             online_score=round(float(online_score), 4),
-        ))
+        )
+
+    evaluated: list[EvaluatedCandidate] = [
+        _plan_single_item(item, idx + 1, f'cand_{idx:02d}', in_budget=True)
+        for idx, item in enumerate(to_plan)
+    ]
 
     evaluated.sort(key=lambda c: (int(c.plan is not None and c.plan.valid), c.online_score), reverse=True)
     for r_i, cand in enumerate(evaluated, 1):
@@ -1067,6 +1095,17 @@ def generate_and_plan_multiview_candidates(
     )
     selected = feasible[0] if feasible else None
     t_plan_ms = (time.perf_counter() - t_plan0) * 1000.0
+
+    # 可选：对未进入在线 Top-K 预算的候补池做均匀抽样规划（仅存入 unbudgeted_planned_candidates 供 Ch.3 离线分析，绝不影响在线排序或执行）
+    unbudgeted_evaluated: list[EvaluatedCandidate] = []
+    if int(extra_unbudgeted_plan_sample) > 0 and unbudgeted_pool:
+        n_extra = min(int(extra_unbudgeted_plan_sample), len(unbudgeted_pool))
+        sample_idx = np.linspace(0, len(unbudgeted_pool) - 1, n_extra, dtype=int)
+        for j, u_i in enumerate(sample_idx):
+            pre_rk = k_plan_budget + int(u_i) + 1
+            unbudgeted_evaluated.append(
+                _plan_single_item(unbudgeted_pool[int(u_i)], pre_rk, f'unb_{j:02d}_r{pre_rk:02d}', in_budget=False)
+            )
 
     return ObservedCandidatePipelineResult(
         estimate=est,
@@ -1090,4 +1129,5 @@ def generate_and_plan_multiview_candidates(
         num_l2_ik_rejected=n_l2,
         num_l3_collision_rejected=n_l3,
         num_l4_collision_rejected=n_l4,
+        unbudgeted_planned_candidates=unbudgeted_evaluated,
     )

@@ -259,6 +259,10 @@ class GraspExecutionReport:
     hold_end_clearance_m: float | None = None       # 悬停结束时距货架前沿净空 (shelf_front_x - max_x, >0 为完全抽出)
     obstacle_max_drift_m: float = 0.0
     arm_joint_travel_rad: float = 0.0
+    base_hold_peak_trans_mm: float | None = None
+    base_hold_final_trans_mm: float | None = None
+    base_hold_peak_yaw_deg: float | None = None
+    base_hold_final_yaw_deg: float | None = None
     sim_duration_s: float = 0.0
     wall_duration_s: float = 0.0
 
@@ -266,9 +270,10 @@ class GraspExecutionReport:
         return asdict(self)
 
 
-# 第三章学习型可执行性评价模型的显式在线可观测特征白名单（严禁混入实验元数据、噪声参数或离线真值）
-OBSERVABLE_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
-    # 1) 候选几何与自适应夹爪参数（纯在线）
+# 第三章规划前候选可行性排序模型的显式特征白名单（严格仅含精确 IK / 完整路径碰撞规划之前即可计算的在线量，
+# 绝不含规划后翻转、IK 结果、关节裕度、精确路径净空或规划后排名/得分）
+PRE_PLAN_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
+    # 1) 候选几何与自适应夹爪参数（纯规划前在线）
     'pitch_deg',
     'azimuth_deg',
     'roll_deg',
@@ -280,7 +285,9 @@ OBSERVABLE_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
     'pregrasp_opening_m',
     'tcp_offset_z_m',
     'rm4d_score',
-    # 2) 按最终规划翻转分支重算的掌部防推挤、三态空间可见性与双侧接触区可见性（纯在线）
+    'ceiling_headroom_m',
+    'pre_plan_both_flips_clear',
+    # 2) 规划前冻结的掌部防推挤、三态空间可见性与双侧接触区可见性（绝不经规划后 flipped_180 覆写）
     'palm_clear_deterministic',
     'palm_vs_est_target_gap_m',
     'palm_obs_target_hits',
@@ -294,7 +301,7 @@ OBSERVABLE_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
     'contact_left_vis',
     'contact_right_vis',
     'contact_bilateral_vis',
-    # 3) 单帧/多视角点云观测质量与拟合特征（纯在线）
+    # 3) 单帧/多视角点云观测质量与拟合特征（纯规划前在线）
     'obs_valid_points',
     'obs_visible_face_count',
     'obs_arc_span_deg',
@@ -306,7 +313,7 @@ OBSERVABLE_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
     'obs_width_uncertainty_m',
     # 3b) 分割前端纯在线可观测置信度（严禁与离线 target_mask_iou 混淆）
     'seg_target_confidence',
-    # 3c) M2C 多视角 3D 融合与机器人相对状态特征（纯在线可观测、不含世界绝对坐标）
+    # 3c) 多视角 3D 融合与机器人相对状态特征（纯规划前在线、不含世界绝对坐标）
     'mv_num_views',
     'mv_num_target_views',
     'mv_target_center_dispersion_mm',
@@ -323,9 +330,13 @@ OBSERVABLE_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
     'target_est_height_m',
     'target_est_width_min_m',
     'target_est_aspect_ratio',
-    # 4) 在线规划与排序输出（纯在线）
+    # 3d) 规划前启发式快排输出（纯规划前在线）
     'fast_score',
     'pre_plan_rank',
+)
+
+# 仅在昂贵精确 IK 与完整路径碰撞验证之后才可获得的规划后在线特征（严禁进入规划前排序模型输入）
+POST_PLAN_ONLY_FEATURE_KEYS: tuple[str, ...] = (
     'post_plan_rank',
     'rank',
     'online_score',
@@ -336,7 +347,28 @@ OBSERVABLE_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
     'online_pregrasp_clearance_m',
     'online_approach_clearance_m',
 )
+
+PRE_PLAN_CANDIDATE_FEATURE_WHITELIST_SET: frozenset[str] = frozenset(PRE_PLAN_CANDIDATE_FEATURE_WHITELIST)
+POST_PLAN_ONLY_FEATURE_KEY_SET: frozenset[str] = frozenset(POST_PLAN_ONLY_FEATURE_KEYS)
+assert PRE_PLAN_CANDIDATE_FEATURE_WHITELIST_SET.isdisjoint(POST_PLAN_ONLY_FEATURE_KEY_SET)
+
+# 第三章学习型可执行性评价模型的全量在线可观测特征白名单（规划前 ∪ 规划后；严禁混入实验元数据或离线真值）
+OBSERVABLE_CANDIDATE_FEATURE_WHITELIST: tuple[str, ...] = (
+    *PRE_PLAN_CANDIDATE_FEATURE_WHITELIST,
+    *POST_PLAN_ONLY_FEATURE_KEYS,
+)
 OBSERVABLE_CANDIDATE_FEATURE_WHITELIST_SET: frozenset[str] = frozenset(OBSERVABLE_CANDIDATE_FEATURE_WHITELIST)
+
+
+def validate_pre_plan_features(features: dict) -> dict:
+    """严格白名单校验：确保规划前快照不包含任何规划后特征（IK、翻转、关节裕度、精确净空、规划后排名）或实验元数据。"""
+    illegal = sorted(set(features.keys()) - PRE_PLAN_CANDIDATE_FEATURE_WHITELIST_SET)
+    if illegal:
+        raise ValueError(
+            f'Non-pre-plan or post-plan leakage keys detected in pre_plan_features: {illegal}. '
+            'Only features computable strictly BEFORE exact IK and full-path collision validation are permitted.'
+        )
+    return dict(features)
 
 
 def validate_observable_features(features: dict) -> dict:
@@ -362,15 +394,23 @@ def build_candidate_evaluation_record(
     plan: TrajectoryPlan | None = None,
     l1_ok: bool | None = None,
     l1_reason: str = 'ok',
+    pre_plan_features: dict | None = None,
+    record_uid: str | None = None,
 ) -> dict:
     """统一候选特征/规划结果/物理标签落盘结构（供 M2B 起积累 Ch.3 可执行性评价数据集）。
 
     严格约束：
     1. 未进入真实 PhysX 执行的候选，`executed=False` 且 `physical_grasp_success=None`、`physical_collision=None`；
     2. `features` 仅保留显式白名单内的纯在线可观测特征；实验元数据（噪声条件、种子、IoU、偏置、任务名等）
-       严格隔离至顶层 `experiment_metadata`，严禁作为未来 Ch.3 在线模型输入。
+       严格隔离至顶层 `experiment_metadata`，严禁作为未来 Ch.3 在线模型输入；
+    3. 若提供 `pre_plan_features`，则严格校验其仅含规划前白名单键，绝不含规划后覆写或 IK/碰撞输出。
     """
     obs_features = validate_observable_features(features) if strict_feature_whitelist else dict(features)
+    pre_plan_obs = (
+        validate_pre_plan_features(pre_plan_features)
+        if (pre_plan_features is not None and strict_feature_whitelist)
+        else (dict(pre_plan_features) if pre_plan_features is not None else None)
+    )
     exp_meta = dict(metadata) if metadata is not None else {}
     eef_w = grasp.eef_position_w()
     grasp_pose_dict = dict(
@@ -388,8 +428,10 @@ def build_candidate_evaluation_record(
         flipped = report.flipped_180 if report.flipped_180 is not None else (
             bool(plan.flipped_180) if (plan is not None and plan.q_grasp is not None) else None
         )
-        return dict(
+        rec = dict(
+            record_uid=record_uid,
             candidate_id=candidate_id,
+            pre_plan_features=pre_plan_obs,
             features=obs_features,
             experiment_metadata=exp_meta,
             grasp_pose=grasp_pose_dict,
@@ -406,11 +448,14 @@ def build_candidate_evaluation_record(
             failure_stage=report.failure_stage,
             reason=report.reason,
         )
+        return rec
     pre_open = grasp.resolved_pregrasp_opening_m()
     pre_cmd = grasp.pregrasp_gripper_command()
     if l1_ok is False:
         return dict(
+            record_uid=record_uid,
             candidate_id=candidate_id,
+            pre_plan_features=pre_plan_obs,
             features=obs_features,
             experiment_metadata=exp_meta,
             grasp_pose=grasp_pose_dict,
@@ -438,7 +483,9 @@ def build_candidate_evaluation_record(
     else:
         stage, col_rej = None, False
     return dict(
+        record_uid=record_uid,
         candidate_id=candidate_id,
+        pre_plan_features=pre_plan_obs,
         features=obs_features,
         experiment_metadata=exp_meta,
         grasp_pose=grasp_pose_dict,
@@ -1016,6 +1063,7 @@ class UsdCollisionValidator:
         violated_self_gap = float('inf')
         violated_self_pair = None
         is_near_home_start = float(np.max(np.abs(start - self._q_home_nominal))) < 0.08
+        is_near_home_end = float(np.max(np.abs(end - self._q_home_nominal))) < 0.08
         chk_grp_set = set(check_groups)
 
         for sample_i, q in enumerate(np.linspace(start, end, n_samples)):
@@ -1073,9 +1121,12 @@ class UsdCollisionValidator:
                     )
                     if not check_pair:
                         continue
+                    is_at_home_endpoint = (
+                        (sample_i == 0 and is_near_home_start)
+                        or (sample_i >= n_samples - 2 and is_near_home_end and float(np.max(np.abs(q - self._q_home_nominal))) < 0.08)
+                    )
                     is_known_home_concavity = (
-                        sample_i == 0
-                        and is_near_home_start
+                        is_at_home_endpoint
                         and body_a in ('xarm_left_finger', 'xarm_right_finger')
                         and path_b == '/World/Robot/base_footprint/collisions'
                     )
@@ -1514,7 +1565,44 @@ class GraspPlanner6D:
         return best_choice[1]
 
 
-def _move_arm_tracked(runtime, q_target, *, speed: float, tol: float = 0.02, timeout_s: float = 10.0, render: bool = False, render_every: int = 1, settle_steps: int = 18):
+def _apply_optional_base_hold(
+    runtime,
+    base_hold_pose_w: tuple[float, float, float] | None,
+    hold_stats: dict[str, float] | None = None,
+):
+    """若启用电子驻车保持，仅通过冻结 Common Action [vx, vy, wz] 抵消无摩擦轮面因机械臂运动引起的漂移，并可选按步记录峰值/终值误差。"""
+    if base_hold_pose_w is None:
+        return
+    from mobile_manipulator.control.mobile_base_nav import (
+        compute_base_hold_velocity_body,
+        read_runtime_base_pose_world,
+        wrap_angle_rad,
+    )
+    cur_w = read_runtime_base_pose_world(runtime)
+    if hold_stats is not None:
+        trans_mm = math.hypot(cur_w[0] - base_hold_pose_w[0], cur_w[1] - base_hold_pose_w[1]) * 1000.0
+        yaw_deg = abs(math.degrees(wrap_angle_rad(cur_w[2] - base_hold_pose_w[2])))
+        hold_stats['peak_trans_mm'] = max(hold_stats.get('peak_trans_mm', 0.0), trans_mm)
+        hold_stats['final_trans_mm'] = trans_mm
+        hold_stats['peak_yaw_deg'] = max(hold_stats.get('peak_yaw_deg', 0.0), yaw_deg)
+        hold_stats['final_yaw_deg'] = yaw_deg
+    cmd = compute_base_hold_velocity_body(cur_w, base_hold_pose_w)
+    runtime.base_command = cmd
+
+
+def _move_arm_tracked(
+    runtime,
+    q_target,
+    *,
+    speed: float,
+    tol: float = 0.02,
+    timeout_s: float = 10.0,
+    render: bool = False,
+    render_every: int = 1,
+    settle_steps: int = 18,
+    base_hold_pose_w: tuple[float, float, float] | None = None,
+    hold_stats: dict[str, float] | None = None,
+):
     """平滑执行关节目标并累计关节运动量（rad）。render_every > 1 时按固定物理步间隔刷新画面，物理仍严格 120 Hz。"""
     q_prev = np.asarray(runtime.actual_arm_q(), dtype=float)
     travel = 0.0
@@ -1523,26 +1611,42 @@ def _move_arm_tracked(runtime, q_target, *, speed: float, tol: float = 0.02, tim
     max_steps = int(math.ceil(timeout_s / runtime.dt)) + 30
     stride = max(1, int(render_every))
     for step_i in range(max_steps):
+        _apply_optional_base_hold(runtime, base_hold_pose_w, hold_stats)
         do_r = bool(render and (step_i % stride == 0))
         snap = runtime.step(render=do_r)
         if snap is None:
+            if base_hold_pose_w is not None:
+                runtime.stop_base()
             return False, 'runtime_stopped', travel
         q_now = np.asarray(runtime.actual_arm_q(), dtype=float)
         travel += float(np.linalg.norm(q_now - q_prev))
         q_prev = q_now
         if runtime.contact_safety.state != 'NORMAL':
+            if base_hold_pose_w is not None:
+                runtime.stop_base()
             return False, 'contact_safety_stop', travel
         res = runtime.command_result(cmd_id)
         if res['status'] in ('succeeded', 'target_generated'):
             n_set = max(0, int(settle_steps))
             for j in range(n_set):
+                _apply_optional_base_hold(runtime, base_hold_pose_w, hold_stats)
                 if runtime.step(render=bool(render and (j % stride == 0 or j == n_set - 1))) is None:
+                    if base_hold_pose_w is not None:
+                        runtime.stop_base()
                     return False, 'runtime_stopped', travel
                 if runtime.contact_safety.state != 'NORMAL':
+                    if base_hold_pose_w is not None:
+                        runtime.stop_base()
                     return False, 'contact_safety_stop', travel
+            if base_hold_pose_w is not None:
+                runtime.stop_base()
             return True, 'ok', travel
         if res['status'] in ('cancelled', 'timed_out', 'safety_stopped', 'superseded'):
+            if base_hold_pose_w is not None:
+                runtime.stop_base()
             return False, res['status'], travel
+    if base_hold_pose_w is not None:
+        runtime.stop_base()
     return False, 'timeout', travel
 
 
@@ -1568,6 +1672,7 @@ def execute_grasp_6dof(
     planning_target_world_pose: np.ndarray | None = None,
     planning_target_prim_prefix: str | None = None,
     precomputed_plan: TrajectoryPlan | None = None,
+    hold_base_during_grasp: bool = False,
 ) -> GraspExecutionReport:
     """在 SimulationRuntime 中按完整 7 层失败漏斗规划并执行真实 PhysX 6-DoF 抓取。
 
@@ -1608,6 +1713,8 @@ def execute_grasp_6dof(
         retract_mode=grasp.retract_mode,
     )
 
+    hold_stats: dict[str, float] | None = {} if hold_base_during_grasp else None
+
     def _finish(
         stage: str,
         reason: str,
@@ -1624,6 +1731,11 @@ def execute_grasp_6dof(
         else:
             report.physical_grasp_success = None
             report.physical_collision = None
+        if hold_stats is not None and 'peak_trans_mm' in hold_stats:
+            report.base_hold_peak_trans_mm = round(float(hold_stats['peak_trans_mm']), 3)
+            report.base_hold_final_trans_mm = round(float(hold_stats['final_trans_mm']), 3)
+            report.base_hold_peak_yaw_deg = round(float(hold_stats['peak_yaw_deg']), 3)
+            report.base_hold_final_yaw_deg = round(float(hold_stats['final_yaw_deg']), 3)
         report.sim_duration_s = round((runtime.steps - step0) * runtime.dt, 3)
         report.wall_duration_s = round(time.perf_counter() - t_wall0, 3)
         return report
@@ -1693,11 +1805,13 @@ def execute_grasp_6dof(
 
     # === 真实物理执行 ===
     stride = max(1, int(render_every))
+    hold_pose = tuple(float(v) for v in base_pose) if hold_base_during_grasp else None
 
     # 1) 按与候选生成/路径规划严格一致的预开口指令张开夹爪；超时未到位则显式记录执行失败
     runtime.submit_gripper_target(pre_open_cmd)
     pre_open_reached = False
     for step_i in range(150):
+        _apply_optional_base_hold(runtime, hold_pose, hold_stats)
         if runtime.step(render=bool(render and (step_i % stride == 0))) is None:
             return _finish('L3_pregrasp_path_clear', 'runtime_stopped')
         if runtime.contact_safety.state != 'NORMAL':
@@ -1713,18 +1827,18 @@ def execute_grasp_6dof(
         )
 
     # 2) transit -> pregrasp
-    ok, reason, tr = _move_arm_tracked(runtime, plan.q_transit, speed=transit_speed, render=render, render_every=stride)
+    ok, reason, tr = _move_arm_tracked(runtime, plan.q_transit, speed=transit_speed, render=render, render_every=stride, base_hold_pose_w=hold_pose, hold_stats=hold_stats)
     report.arm_joint_travel_rad += tr
     if not ok:
         return _finish('L3_pregrasp_path_clear', f'exec_transit_{reason}', physical_collision=(reason == 'contact_safety_stop'))
 
-    ok, reason, tr = _move_arm_tracked(runtime, plan.q_pregrasp, speed=transit_speed, render=render, render_every=stride)
+    ok, reason, tr = _move_arm_tracked(runtime, plan.q_pregrasp, speed=transit_speed, render=render, render_every=stride, base_hold_pose_w=hold_pose, hold_stats=hold_stats)
     report.arm_joint_travel_rad += tr
     if not ok:
         return _finish('L3_pregrasp_path_clear', f'exec_pregrasp_{reason}', physical_collision=(reason == 'contact_safety_stop'))
 
     # 3) pregrasp -> grasp（慢速接近）
-    ok, reason, tr = _move_arm_tracked(runtime, plan.q_grasp, speed=approach_speed, render=render, render_every=stride)
+    ok, reason, tr = _move_arm_tracked(runtime, plan.q_grasp, speed=approach_speed, render=render, render_every=stride, base_hold_pose_w=hold_pose, hold_stats=hold_stats)
     report.arm_joint_travel_rad += tr
     if not ok:
         return _finish('L4_approach_path_clear', f'exec_approach_{reason}', physical_collision=(reason == 'contact_safety_stop'))
@@ -1737,6 +1851,7 @@ def execute_grasp_6dof(
     # 4) 闭合夹爪并保持 1.5 s 建立稳定摩擦力（L5）
     runtime.submit_gripper_target(0.0)
     for step_i in range(180):
+        _apply_optional_base_hold(runtime, hold_pose, hold_stats)
         if runtime.step(render=bool(render and (step_i % stride == 0 or step_i == 179))) is None:
             return _finish('L5_contact_established', 'runtime_stopped')
         if runtime.contact_safety.state != 'NORMAL':
@@ -1755,7 +1870,7 @@ def execute_grasp_6dof(
     # 5) 取出与抬升（L6）：开放桌面直接竖直抬升；货架模式执行 微抬 -> 水平抽出货架 -> 货架外抬升
     min_ext_clr = float(grasp.shelf_extract_min_clearance_m)
     if plan.retract_mode == 'shelf_extract' and plan.q_micro_lift is not None and plan.q_extract_waypoints:
-        ok, reason, tr = _move_arm_tracked(runtime, plan.q_micro_lift, speed=lift_speed, render=render, render_every=stride)
+        ok, reason, tr = _move_arm_tracked(runtime, plan.q_micro_lift, speed=lift_speed, render=render, render_every=stride, base_hold_pose_w=hold_pose, hold_stats=hold_stats)
         report.arm_joint_travel_rad += tr
         if not ok:
             return _finish('L6_lift_achieved', f'exec_micro_lift_{reason}', physical_collision=(reason == 'contact_safety_stop'))
@@ -1766,6 +1881,8 @@ def execute_grasp_6dof(
             ok, reason, tr = _move_arm_tracked(
                 runtime, q_wp, speed=lift_speed, render=render, render_every=stride,
                 settle_steps=18 if wp_i == n_wp - 1 else 4,
+                base_hold_pose_w=hold_pose,
+                hold_stats=hold_stats,
             )
             report.arm_joint_travel_rad += tr
             if not ok:
@@ -1786,12 +1903,12 @@ def execute_grasp_6dof(
             )
 
         if plan.q_lift is not None and not np.allclose(plan.q_lift, plan.q_extract_waypoints[-1], atol=1e-3):
-            ok, reason, tr = _move_arm_tracked(runtime, plan.q_lift, speed=lift_speed, render=render, render_every=stride)
+            ok, reason, tr = _move_arm_tracked(runtime, plan.q_lift, speed=lift_speed, render=render, render_every=stride, base_hold_pose_w=hold_pose, hold_stats=hold_stats)
             report.arm_joint_travel_rad += tr
             if not ok:
                 return _finish('L6_lift_achieved', f'exec_post_lift_{reason}', physical_collision=(reason == 'contact_safety_stop'))
     else:
-        ok, reason, tr = _move_arm_tracked(runtime, plan.q_lift, speed=lift_speed, render=render, render_every=stride)
+        ok, reason, tr = _move_arm_tracked(runtime, plan.q_lift, speed=lift_speed, render=render, render_every=stride, base_hold_pose_w=hold_pose, hold_stats=hold_stats)
         report.arm_joint_travel_rad += tr
         if not ok:
             return _finish('L6_lift_achieved', f'exec_lift_{reason}', physical_collision=(reason == 'contact_safety_stop'))
@@ -1811,6 +1928,7 @@ def execute_grasp_6dof(
     hold_steps = int(round(HOLD_SUCCESS_DURATION_S / runtime.dt))
     min_dz = lift_dz
     for step_i in range(hold_steps):
+        _apply_optional_base_hold(runtime, hold_pose, hold_stats)
         if runtime.step(render=bool(render and (step_i % stride == 0 or step_i == hold_steps - 1))) is None:
             return _finish('L7_hold_stable_2s', 'runtime_stopped')
         if runtime.contact_safety.state != 'NORMAL':
@@ -1819,6 +1937,10 @@ def execute_grasp_6dof(
         dz = cur_z - float(target_init[2])
         min_dz = min(min_dz, dz)
         report.lift_peak_dz_m = round(max(report.lift_peak_dz_m, dz), 4)
+    if hold_pose is not None:
+        # 末步结束后补采一次最终驻车相对误差并停止底盘速度指令
+        _apply_optional_base_hold(runtime, hold_pose, hold_stats)
+        runtime.stop_base()
 
     final_state = target_obj.data.root_state_w[0].detach().cpu().numpy().copy()
     final_pos = final_state[:3]

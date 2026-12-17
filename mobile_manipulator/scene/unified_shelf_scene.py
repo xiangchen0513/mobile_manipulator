@@ -128,18 +128,25 @@ EXP03C_DEFAULT_OBJECTS: tuple[ShelfObjectSpec, ...] = (
 
 @dataclass(frozen=True)
 class UnifiedShelfSceneCfg:
-    """独立一体化同色货架配置（SI 单位）。"""
-    shelf_floor_height: float = 0.50         # 操作层底板上表面高度（与 M1/M2A.5 一致）
+    """独立一体化货架配置（SI 单位；支持旧版单层与新版三层真实仓储/超市货架）。"""
+    shelf_floor_height: float = 0.50         # 操作层（第二层）底板上表面高度（与 M1/M2A.5 一致）
     shelf_clearance_m: float = 0.35          # 操作层内部净空（0.35 m 主场景 / 0.30 m 压力层）
     shelf_inner_width: float = 0.96          # 内部可用宽度 Y ∈ [-0.48, +0.48] m
     shelf_depth: float = 0.45                # 货架深度 X ∈ [0.90, 1.35] m
     shelf_front_edge_x: float = 0.90         # 货架前沿 X
     shelf_center_y: float = 0.0
-    panel_thickness: float = 0.02            # 底板/顶板/侧壁/背板统一板厚
+    panel_thickness: float = 0.02            # 层板/侧壁/背板统一板厚
     post_width: float = 0.035                # 四角立柱截面边长
     include_side_walls: bool = True          # 可配置左右侧壁（关闭时可用于无侧壁消融）
     include_back_wall: bool = True           # 可配置背板
-    shelf_color: tuple[float, float, float] = (0.74, 0.75, 0.77)  # 统一中性浅灰哑光工业货架色
+    rack_style: str = 'single_tier_legacy'   # 'single_tier_legacy'（M2C/M2D 冻结）| 'three_tier_warehouse'（M3+ 三层真实货架）
+    tier1_floor_height: float = 0.10         # 三层货架第一层（底层）层板上表面高度
+    tier1_front_recess_m: float = 0.012      # 第一层前沿微内缩（留足底盘前轮/雷达净空，符合超市踢脚结构）
+    tier3_clearance_m: float = 0.38          # 三层货架第三层（顶层）内部净空
+    shelf_color: tuple[float, float, float] = (0.74, 0.75, 0.77)   # 浅灰哑光层板/背侧板色
+    frame_color: tuple[float, float, float] = (0.24, 0.27, 0.31)   # 深炭灰金属立柱/横梁骨架色
+    enable_indoor_lighting: bool = False     # 是否启用室内漫反射穹顶光 + 前斜过道补光（不影响旧场景）
+    enable_shelf_led_strip: bool = False     # 是否在各层顶板下沿启用隐形 LED 灯带
     static_friction: float = 0.75
     dynamic_friction: float = 0.70
     restitution: float = 0.0
@@ -195,21 +202,190 @@ class UnifiedShelfSceneCfg:
                 return obj
         raise KeyError(f'Unknown object {name!r}; available: {[o.name for o in self.objects]}')
 
-    def static_box_specs(self) -> tuple[tuple[str, tuple[float, float, float], tuple[float, float, float]], ...]:
-        """单一几何参数源：返回货架全部静态部件 (prim_path, size_xyz, center_xyz)。"""
+    def static_part_specs(self) -> tuple[tuple[str, tuple[float, float, float], tuple[float, float, float], str], ...]:
+        """单一几何与材质角色源：返回全部带碰撞体的静态货架部件 (prim_path, size_xyz, center_xyz, mat_role)。
+
+        mat_role ∈ {'panel', 'frame'}：
+        - 'single_tier_legacy' 模式与历史 M2C/M2D 几何及单一浅灰外观 100% 逐毫米一致；
+        - 'three_tier_warehouse' 模式生成 3 层真实仓储/超市钢木结构货架（四根贯通深灰立柱+脚垫+加强横梁，
+          搭配浅灰三层层板、侧板与贯通背板，并严格保持第二层操作腔体净空与 M2C/M2D 一致）。
+        """
         cx = self.shelf_front_edge_x + 0.5 * self.shelf_depth
         cy = self.shelf_center_y
         pt = self.panel_thickness
         outer_w = self.shelf_inner_width + 2.0 * pt
         floor_cz = self.shelf_floor_height - 0.5 * pt
         ceil_cz = self.ceiling_bottom_z + 0.5 * pt
-        parts: list[tuple[str, tuple[float, float, float], tuple[float, float, float]]] = [
-            # 操作层底板与顶板
-            (f'{self.shelf_path}/Floor', (self.shelf_depth, outer_w, pt), (cx, cy, floor_cz)),
-            (f'{self.shelf_path}/Ceiling', (self.shelf_depth, outer_w, pt), (cx, cy, ceil_cz)),
-        ]
 
-        # 可配置左右侧壁（夹在底板与顶板之间，与货架完全一体同色）
+        if self.rack_style == 'three_tier_warehouse':
+            parts: list[tuple[str, tuple[float, float, float], tuple[float, float, float], str]] = []
+            pw = max(self.post_width, 0.036)
+            t1_top = float(self.tier1_floor_height)
+            t1_recess = float(self.tier1_front_recess_m)
+            t1_depth = self.shelf_depth - t1_recess
+            t1_cx = self.shelf_front_edge_x + t1_recess + 0.5 * t1_depth
+            t3_floor_top = self.ceiling_top_z
+            top_cap_bot = t3_floor_top + float(self.tier3_clearance_m)
+            top_cap_top = top_cap_bot + pt
+            foot_h = 0.010
+            post_h = top_cap_top + 0.025 - foot_h
+            post_cz = foot_h + 0.5 * post_h
+            post_x_front = self.shelf_front_edge_x + 0.5 * pw
+            post_x_back = self.shelf_back_x - 0.5 * pw
+            # 四根贯通立柱紧贴侧板外缘（避免与浅灰侧板 Z-fighting 重叠，且内宽严格保持 0.96 m）
+            post_y_half = 0.5 * outer_w + 0.5 * pw
+            side_beam_len = self.shelf_depth - 2.0 * pw
+            beam_h = 0.026
+            beam_t = 0.022
+
+            # 1) 四根贯通式深炭灰立柱 + 底部承重脚板 + 顶部柱帽
+            for tag, px, py in (
+                ('Post_FL', post_x_front, cy + post_y_half),
+                ('Post_FR', post_x_front, cy - post_y_half),
+                ('Post_BL', post_x_back, cy + post_y_half),
+                ('Post_BR', post_x_back, cy - post_y_half),
+            ):
+                parts.append((f'{self.shelf_path}/{tag}', (pw, pw, post_h), (px, py, post_cz), 'frame'))
+                parts.append((f'{self.shelf_path}/Foot_{tag[-2:]}', (0.064, 0.064, foot_h), (px, py, 0.5 * foot_h), 'frame'))
+                parts.append((
+                    f'{self.shelf_path}/Cap_{tag[-2:]}',
+                    (pw + 0.006, pw + 0.006, 0.010),
+                    (px, py, foot_h + post_h + 0.005),
+                    'frame',
+                ))
+
+            # 2) 第一层（底层储物层，前沿微缩 12 mm 保证底盘前轮与上方 MID360 充裕净空）
+            t1_cz = t1_top - 0.5 * pt
+            t1_beam_cz = t1_top - pt - 0.5 * beam_h
+            parts.append((f'{self.shelf_path}/Tier1_Deck', (t1_depth, outer_w, pt), (t1_cx, cy, t1_cz), 'panel'))
+            parts.append((
+                f'{self.shelf_path}/Tier1_FrontBeam',
+                (beam_t, outer_w, beam_h),
+                (self.shelf_front_edge_x + t1_recess + 0.5 * beam_t, cy, t1_beam_cz),
+                'frame',
+            ))
+            parts.append((
+                f'{self.shelf_path}/Tier1_RearBeam',
+                (beam_t, outer_w, beam_h),
+                (self.shelf_back_x - 0.5 * beam_t, cy, t1_beam_cz),
+                'frame',
+            ))
+            for tag, sign in (('Tier1_LeftBeam', +1.0), ('Tier1_RightBeam', -1.0)):
+                parts.append((
+                    f'{self.shelf_path}/{tag}',
+                    (side_beam_len, beam_t, beam_h),
+                    (cx, cy + sign * post_y_half, t1_beam_cz),
+                    'frame',
+                ))
+
+            # 3) 第二层（核心抓取操作层，净空与几何边界与 M2C/M2D 完全一致）
+            t2_beam_cz = self.shelf_floor_height - pt - 0.5 * beam_h
+            parts.append((f'{self.shelf_path}/Floor', (self.shelf_depth, outer_w, pt), (cx, cy, floor_cz), 'panel'))
+            parts.append((
+                f'{self.shelf_path}/Tier2_FrontBeam',
+                (beam_t, outer_w, beam_h),
+                (self.shelf_front_edge_x + 0.5 * beam_t, cy, t2_beam_cz),
+                'frame',
+            ))
+            parts.append((
+                f'{self.shelf_path}/Tier2_RearBeam',
+                (beam_t, outer_w, beam_h),
+                (self.shelf_back_x - 0.5 * beam_t, cy, t2_beam_cz),
+                'frame',
+            ))
+            for tag, sign in (('Tier2_LeftBeam', +1.0), ('Tier2_RightBeam', -1.0)):
+                parts.append((
+                    f'{self.shelf_path}/{tag}',
+                    (side_beam_len, beam_t, beam_h),
+                    (cx, cy + sign * post_y_half, t2_beam_cz),
+                    'frame',
+                ))
+
+            # 4) 第三层底板（同时作为第二层顶板 Ceiling）+ 顶盖 + 侧向/顶部深灰钢梁
+            parts.append((f'{self.shelf_path}/Ceiling', (self.shelf_depth, outer_w, pt), (cx, cy, ceil_cz), 'panel'))
+            for tag, sign in (('Tier3_LeftBeam', +1.0), ('Tier3_RightBeam', -1.0)):
+                parts.append((
+                    f'{self.shelf_path}/{tag}',
+                    (side_beam_len, beam_t, beam_h),
+                    (cx, cy + sign * post_y_half, ceil_cz),
+                    'frame',
+                ))
+            top_cz = top_cap_bot + 0.5 * pt
+            parts.append((f'{self.shelf_path}/TopCover', (self.shelf_depth, outer_w, pt), (cx, cy, top_cz), 'panel'))
+            top_beam_cz = top_cap_top + 0.5 * 0.022
+            parts.append((
+                f'{self.shelf_path}/Top_FrontBeam',
+                (beam_t, outer_w, 0.022),
+                (self.shelf_front_edge_x + 0.5 * beam_t, cy, top_beam_cz),
+                'frame',
+            ))
+            parts.append((
+                f'{self.shelf_path}/Top_RearBeam',
+                (beam_t, outer_w, 0.022),
+                (self.shelf_back_x - 0.5 * beam_t, cy, top_beam_cz),
+                'frame',
+            ))
+            for tag, sign in (('Top_LeftBeam', +1.0), ('Top_RightBeam', -1.0)):
+                parts.append((
+                    f'{self.shelf_path}/{tag}',
+                    (side_beam_len, beam_t, 0.022),
+                    (cx, cy + sign * post_y_half, top_beam_cz),
+                    'frame',
+                ))
+
+            # 5) 三层贯通式浅灰侧板与背板（紧贴层间净空无重叠）
+            if self.include_side_walls:
+                wy_half = 0.5 * self.shelf_inner_width + 0.5 * pt
+                # Tier 1 侧板
+                t1_wall_h = (self.shelf_floor_height - pt) - t1_top
+                t1_wall_cz = t1_top + 0.5 * t1_wall_h
+                for side_name, sign in (('Tier1_LeftWall', +1.0), ('Tier1_RightWall', -1.0)):
+                    parts.append((
+                        f'{self.shelf_path}/{side_name}',
+                        (t1_depth, pt, t1_wall_h),
+                        (t1_cx, cy + sign * wy_half, t1_wall_cz),
+                        'panel',
+                    ))
+                # Tier 2 核心操作层侧板（严格保持原 LeftWall / RightWall 命名与尺寸）
+                wall_h = self.shelf_clearance_m
+                wall_cz = self.shelf_floor_height + 0.5 * wall_h
+                for side_name, sign in (('LeftWall', +1.0), ('RightWall', -1.0)):
+                    parts.append((
+                        f'{self.shelf_path}/{side_name}',
+                        (self.shelf_depth, pt, wall_h),
+                        (cx, cy + sign * wy_half, wall_cz),
+                        'panel',
+                    ))
+                # Tier 3 上层侧板
+                t3_wall_h = float(self.tier3_clearance_m)
+                t3_wall_cz = t3_floor_top + 0.5 * t3_wall_h
+                for side_name, sign in (('Tier3_LeftWall', +1.0), ('Tier3_RightWall', -1.0)):
+                    parts.append((
+                        f'{self.shelf_path}/{side_name}',
+                        (self.shelf_depth, pt, t3_wall_h),
+                        (cx, cy + sign * wy_half, t3_wall_cz),
+                        'panel',
+                    ))
+
+            if self.include_back_wall:
+                back_bot = t1_top - pt
+                back_h = top_cap_top - back_bot
+                back_cz = back_bot + 0.5 * back_h
+                back_x = self.shelf_back_x + 0.5 * pt
+                parts.append((
+                    f'{self.shelf_path}/BackWall',
+                    (pt, outer_w, back_h),
+                    (back_x, cy, back_cz),
+                    'panel',
+                ))
+
+            return tuple(parts)
+
+        # 默认旧版 single_tier_legacy（与 M2C/M2D 冻结版本逐毫米一致）
+        parts = [
+            (f'{self.shelf_path}/Floor', (self.shelf_depth, outer_w, pt), (cx, cy, floor_cz), 'panel'),
+            (f'{self.shelf_path}/Ceiling', (self.shelf_depth, outer_w, pt), (cx, cy, ceil_cz), 'panel'),
+        ]
         if self.include_side_walls:
             wall_h = self.shelf_clearance_m
             wall_cz = self.shelf_floor_height + 0.5 * wall_h
@@ -219,9 +395,8 @@ class UnifiedShelfSceneCfg:
                     f'{self.shelf_path}/{side_name}',
                     (self.shelf_depth, pt, wall_h),
                     (cx, wy, wall_cz),
+                    'panel',
                 ))
-
-        # 可配置背板（封住货架后侧，防止物体掉落并提供一致视觉背景）
         if self.include_back_wall:
             back_h = self.shelf_clearance_m + 2.0 * pt
             back_cz = self.shelf_floor_height - pt + 0.5 * back_h
@@ -230,9 +405,8 @@ class UnifiedShelfSceneCfg:
                 f'{self.shelf_path}/BackWall',
                 (pt, outer_w, back_h),
                 (back_x, cy, back_cz),
+                'panel',
             ))
-
-        # 四根一体化立柱（从地面 z=0 贯穿至底板下方，保证货架立于地面且下前部留足轮距空间）
         leg_h = self.shelf_floor_height - pt
         pw = self.post_width
         post_x_front = self.shelf_front_edge_x + 0.5 * pw
@@ -244,22 +418,25 @@ class UnifiedShelfSceneCfg:
             ('Post_BL', post_x_back, cy + post_y_half),
             ('Post_BR', post_x_back, cy - post_y_half),
         ):
-            parts.append((f'{self.shelf_path}/{tag}', (pw, pw, leg_h), (px, py, 0.5 * leg_h)))
-
-        # 后下横梁（增强独立货架整体结构感，位于 x=1.33m 绝不干涉机器人底盘）
+            parts.append((f'{self.shelf_path}/{tag}', (pw, pw, leg_h), (px, py, 0.5 * leg_h), 'panel'))
         parts.append((
             f'{self.shelf_path}/LowerRearTie',
             (pw, outer_w - 2.0 * pw, pw),
             (post_x_back, cy, 0.14),
+            'panel',
         ))
-        # 左右下侧横梁（进一步增强一体化货架外观，位于 y=±0.48 m 远离底盘）
         for tag, sign in (('LowerLeftTie', +1.0), ('LowerRightTie', -1.0)):
             parts.append((
                 f'{self.shelf_path}/{tag}',
                 (self.shelf_depth - 2.0 * pw, pw, pw),
                 (cx, cy + sign * post_y_half, 0.14),
+                'panel',
             ))
         return tuple(parts)
+
+    def static_box_specs(self) -> tuple[tuple[str, tuple[float, float, float], tuple[float, float, float]], ...]:
+        """单一几何参数源：返回货架全部静态碰撞部件 (prim_path, size_xyz, center_xyz)。"""
+        return tuple((p, sz, ctr) for p, sz, ctr, _ in self.static_part_specs())
 
     @property
     def entity_roles(self) -> tuple[tuple[str, str], ...]:
@@ -291,21 +468,79 @@ class UnifiedShelfScene:
             dynamic_friction=cfg.dynamic_friction,
             restitution=cfg.restitution,
         )
-        shelf_vis_mat = sim_utils.PreviewSurfaceCfg(
+        panel_vis_mat = sim_utils.PreviewSurfaceCfg(
             diffuse_color=cfg.shelf_color,
-            roughness=0.65,
-            metallic=0.05,
+            roughness=0.62,
+            metallic=0.06,
+        )
+        frame_vis_mat = sim_utils.PreviewSurfaceCfg(
+            diffuse_color=cfg.frame_color,
+            roughness=0.40,
+            metallic=0.36,
         )
 
-        # 按单一几何源生成一体化同色货架全部部件
-        for prim_path, size_xyz, center_xyz in cfg.static_box_specs():
+        # 按单一几何源生成货架全部带碰撞体部件（支持旧单色与新双色钢木三层货架）
+        for prim_path, size_xyz, center_xyz, mat_role in cfg.static_part_specs():
             box_cfg = sim_utils.CuboidCfg(
                 size=size_xyz,
                 collision_props=sim_utils.CollisionPropertiesCfg(),
                 physics_material=shelf_phys_mat,
-                visual_material=shelf_vis_mat,
+                visual_material=frame_vis_mat if mat_role == 'frame' else panel_vis_mat,
             )
             box_cfg.func(prim_path, box_cfg, translation=center_xyz)
+
+        # 可选：室内柔和漫反射光、前上方过道补光及各层顶板下沿 LED 灯带（仅挂于 /World/Scene/Lights，零影响旧场景）
+        if cfg.enable_indoor_lighting or cfg.enable_shelf_led_strip:
+            UsdGeom.Xform.Define(stage, '/World/Scene/Lights')
+        if cfg.enable_indoor_lighting:
+            dome_cfg = sim_utils.DomeLightCfg(intensity=480.0, color=(0.95, 0.97, 1.0))
+            dome_cfg.func('/World/Scene/Lights/IndoorDome', dome_cfg)
+            # 从货架前上方过道斜射进入敞口内部（绕 +Y 轴转 -50°，局部 -Z 朝向 +X/-Z）
+            aisle_cfg = sim_utils.DistantLightCfg(intensity=1350.0, angle=8.0, color=(1.0, 0.98, 0.95))
+            aisle_cfg.func(
+                '/World/Scene/Lights/AisleFillLight',
+                aisle_cfg,
+                orientation=(0.9063078, 0.0, -0.4226183, 0.0),
+            )
+        if cfg.enable_shelf_led_strip:
+            led_vis_mat = sim_utils.PreviewSurfaceCfg(
+                diffuse_color=(1.0, 0.99, 0.95),
+                emissive_color=(1.0, 0.97, 0.90),
+                roughness=0.2,
+            )
+            led_len = max(0.40, cfg.shelf_inner_width - 0.14)
+            led_x = cfg.shelf_front_edge_x + 0.075
+            led_tiers: list[tuple[str, float]] = [('Tier2', cfg.ceiling_bottom_z)]
+            if cfg.rack_style == 'three_tier_warehouse':
+                led_tiers.insert(0, ('Tier1', cfg.shelf_floor_height - cfg.panel_thickness))
+                led_tiers.append(('Tier3', cfg.ceiling_top_z + cfg.tier3_clearance_m))
+            # CylinderLight 沿局部 X 轴延伸，绕 Z 轴转 90° 对齐货架 Y 方向宽度
+            quat_align_y = (0.7071068, 0.0, 0.0, 0.7071068)
+            for tier_tag, ceil_z in led_tiers:
+                # 视觉发光灯条外壳（纯视觉无碰撞，紧贴顶板下沿 4 mm）
+                bar_cfg = sim_utils.CuboidCfg(
+                    size=(0.022, led_len, 0.004),
+                    visual_material=led_vis_mat,
+                )
+                bar_cfg.func(
+                    f'{cfg.shelf_path}/{tier_tag}_LedBarVisual',
+                    bar_cfg,
+                    translation=(led_x, cfg.shelf_center_y, ceil_z - 0.002),
+                )
+                # 真实线形 LED 光源（紧贴灯条下方 12 mm，柔亮照亮层内物体）
+                strip_cfg = sim_utils.CylinderLightCfg(
+                    length=led_len,
+                    radius=0.008,
+                    intensity=6500.0,
+                    color=(1.0, 0.97, 0.92),
+                    normalize=False,
+                )
+                strip_cfg.func(
+                    f'/World/Scene/Lights/{tier_tag}_LedStrip',
+                    strip_cfg,
+                    translation=(led_x, cfg.shelf_center_y, ceil_z - 0.014),
+                    orientation=quat_align_y,
+                )
 
         # 生成全部丰富物体实例（支持复合 USD 资产与原语刚体）
         for spec in cfg.objects:

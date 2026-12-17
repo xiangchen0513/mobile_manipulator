@@ -71,10 +71,35 @@ class TabletopSceneCfg:
 SCENE_NAMES = ('empty', 'tabletop40', 'occlusion40', 'tabletop40_wide', 'occlusion40_wide',
                'experiment1_table50', 'exp03a_table50',
                'exp03a5_shelf25', 'exp03a5_shelf30', 'exp03a5_shelf35', 'exp03a5_shelf40', 'exp03a5_shelf45',
-               'exp03c_shelf35', 'exp03c_shelf30', 'exp03c_shelf35_open')
+               'exp03c_shelf35', 'exp03c_shelf30', 'exp03c_shelf35_open',
+               'exp04_rack35', 'exp04_rack30')
 
 
 def get_scene_cfg(name):
+    if name == 'exp04_rack35':
+        from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfSceneCfg
+        return UnifiedShelfSceneCfg(
+            shelf_clearance_m=0.35,
+            include_side_walls=True,
+            include_back_wall=True,
+            rack_style='three_tier_warehouse',
+            shelf_color=(0.76, 0.78, 0.80),
+            frame_color=(0.24, 0.27, 0.31),
+            enable_indoor_lighting=True,
+            enable_shelf_led_strip=True,
+        )
+    if name == 'exp04_rack30':
+        from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfSceneCfg
+        return UnifiedShelfSceneCfg(
+            shelf_clearance_m=0.30,
+            include_side_walls=True,
+            include_back_wall=True,
+            rack_style='three_tier_warehouse',
+            shelf_color=(0.76, 0.78, 0.80),
+            frame_color=(0.24, 0.27, 0.31),
+            enable_indoor_lighting=True,
+            enable_shelf_led_strip=True,
+        )
     if name == 'exp03c_shelf35':
         from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfSceneCfg
         return UnifiedShelfSceneCfg(shelf_clearance_m=0.35, include_side_walls=True, include_back_wall=True)
