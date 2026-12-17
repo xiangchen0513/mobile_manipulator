@@ -1,0 +1,1088 @@
+{
+  "schema_version": "ycb_manifest_v1",
+  "dataset": "YCB Object and Model Set (google_16k)",
+  "license": "CC-BY-4.0",
+  "units": "meters",
+  "up_axis": "Z",
+  "gripper_reference": {
+    "max_opening_mm": 88.0,
+    "plan_max_width_mm": 80.0
+  },
+  "parameter_provenance_legend": {
+    "official_ycb_calli2015": "官方数字秤实测值（Calli et al. 2015）",
+    "solid_mesh_uniform_density": "由水密扫描网格按均匀密度几何计算并按官方质量缩放",
+    "convex_hull_uniform_density": "由非水密网格凸包按均匀密度几何计算并按官方质量缩放",
+    "thin_shell_surface_area": "由中空薄壁网格按三角面面积加权计算并按官方质量缩放",
+    "assumed_sim_default": "仿真统一默认接触假设值（非真实摩擦实测）"
+  },
+  "assets": {
+    "002_master_chef_can": {
+      "ycb_id": "002_master_chef_can",
+      "short_name": "ycb_002_master_chef_can",
+      "display_name": "Master Chef Coffee Can (大号咖啡罐)",
+      "semantic_class": "can",
+      "shape_category": "A_cylindrical_can",
+      "grasp_role": "occluder_neighbor",
+      "coarse_shape_proxy": "cylinder",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/002_master_chef_can_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "2f8dcc63e243911c546058476c35276448601997f5e658296ccdf4a83af24c10",
+      "usd_rel_path": "assets/ycb/processed/002_master_chef_can/002_master_chef_can.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/002_master_chef_can/002_master_chef_can_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/002_master_chef_can/texture_map.png",
+      "collision_approximation": "convexHull",
+      "visual_vertices": 16141,
+      "visual_faces": 16384,
+      "collision_vertices": 8006,
+      "collision_faces": 16384,
+      "hull_vertices": 303,
+      "raw_extents_m": [
+        0.102529,
+        0.102377,
+        0.140177
+      ],
+      "canonical_size_xyz_m": [
+        0.102733,
+        0.102377,
+        0.140193
+      ],
+      "canonical_size_xyz_mm": [
+        102.73,
+        102.38,
+        140.19
+      ],
+      "min_horizontal_width_mm": 102.38,
+      "max_horizontal_width_mm": 102.73,
+      "min_slice_width_mm": 99.43,
+      "median_slice_width_mm": 99.67,
+      "fits_80mm_plan_limit": false,
+      "fits_88mm_max_opening": false,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          0.999999,
+          0.0,
+          0.00149
+        ],
+        [
+          0.0,
+          1.0,
+          -0.000323
+        ],
+        [
+          -0.00149,
+          0.000323,
+          0.999999
+        ]
+      ],
+      "stand_upright_from_flat": false,
+      "align_thin_to_y": false,
+      "physics": {
+        "mass_kg": 0.414,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "solid_mesh_uniform_density",
+        "volume_cm3": 1054.533,
+        "center_of_mass_m": [
+          -2e-05,
+          1.9e-05,
+          0.000645
+        ],
+        "diagonal_inertia_kg_m2": [
+          0.00051851,
+          0.00088768,
+          0.00088966
+        ],
+        "principal_axes_quat_wxyz": [
+          0.704512,
+          0.071779,
+          -0.702477,
+          0.070977
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "大直径圆柱罐（Ø102.3×140.2mm > 88mm 最大开口），用作货架真实大型遮挡邻物（替代人工挡板）"
+    },
+    "003_cracker_box": {
+      "ycb_id": "003_cracker_box",
+      "short_name": "ycb_003_cracker_box",
+      "display_name": "Cheez-It Cracker Box (高大饼干盒)",
+      "semantic_class": "box",
+      "shape_category": "B_box",
+      "grasp_role": "target_candidate",
+      "coarse_shape_proxy": "cuboid",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/003_cracker_box_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "0f084b0212274700d416384b9bc290521257d2b15ab66f68768a6a22806226b6",
+      "usd_rel_path": "assets/ycb/processed/003_cracker_box/003_cracker_box.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/003_cracker_box/003_cracker_box_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/003_cracker_box/texture_map.png",
+      "collision_approximation": "convexHull",
+      "visual_vertices": 8427,
+      "visual_faces": 16384,
+      "collision_vertices": 8194,
+      "collision_faces": 16384,
+      "hull_vertices": 424,
+      "raw_extents_m": [
+        0.0718,
+        0.164036,
+        0.213437
+      ],
+      "canonical_size_xyz_m": [
+        0.163905,
+        0.071878,
+        0.213416
+      ],
+      "canonical_size_xyz_mm": [
+        163.91,
+        71.88,
+        213.42
+      ],
+      "min_horizontal_width_mm": 71.88,
+      "max_horizontal_width_mm": 163.91,
+      "min_slice_width_mm": 62.24,
+      "median_slice_width_mm": 66.6,
+      "fits_80mm_plan_limit": true,
+      "fits_88mm_max_opening": true,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          -0.004842,
+          -0.999988,
+          -0.000758
+        ],
+        [
+          0.99998,
+          -0.004839,
+          -0.004166
+        ],
+        [
+          0.004163,
+          -0.000779,
+          0.999991
+        ]
+      ],
+      "stand_upright_from_flat": false,
+      "align_thin_to_y": true,
+      "physics": {
+        "mass_kg": 0.411,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "solid_mesh_uniform_density",
+        "volume_cm3": 2173.288,
+        "center_of_mass_m": [
+          0.000128,
+          -0.002236,
+          -0.001307
+        ],
+        "diagonal_inertia_kg_m2": [
+          0.00099929,
+          0.00168222,
+          0.00239566
+        ],
+        "principal_axes_quat_wxyz": [
+          0.506641,
+          -0.49695,
+          -0.495466,
+          -0.500869
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "高大纸盒（163.9×71.8×213.4mm），窄边 71.8mm 逼近 80mm 上限且高度 213mm 压迫 350mm 货架顶板净空"
+    },
+    "004_sugar_box": {
+      "ycb_id": "004_sugar_box",
+      "short_name": "ycb_004_sugar_box",
+      "display_name": "Domino Sugar Box (白糖高纸盒)",
+      "semantic_class": "box",
+      "shape_category": "B_box",
+      "grasp_role": "target_candidate",
+      "coarse_shape_proxy": "cuboid",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/004_sugar_box_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "38e5820b942e7db501ba105cfb42ba8b470f27540dbab95324105a52de8617c6",
+      "usd_rel_path": "assets/ycb/processed/004_sugar_box/004_sugar_box.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/004_sugar_box/004_sugar_box_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/004_sugar_box/texture_map.png",
+      "collision_approximation": "convexHull",
+      "visual_vertices": 8393,
+      "visual_faces": 16384,
+      "collision_vertices": 8194,
+      "collision_faces": 16384,
+      "hull_vertices": 869,
+      "raw_extents_m": [
+        0.049496,
+        0.094162,
+        0.176015
+      ],
+      "canonical_size_xyz_m": [
+        0.093681,
+        0.048259,
+        0.176037
+      ],
+      "canonical_size_xyz_mm": [
+        93.68,
+        48.26,
+        176.04
+      ],
+      "min_horizontal_width_mm": 48.26,
+      "max_horizontal_width_mm": 93.68,
+      "min_slice_width_mm": 38.81,
+      "median_slice_width_mm": 43.19,
+      "fits_80mm_plan_limit": true,
+      "fits_88mm_max_opening": true,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          0.031977,
+          0.999485,
+          0.002856
+        ],
+        [
+          -0.999486,
+          0.031971,
+          0.002342
+        ],
+        [
+          0.002249,
+          -0.00293,
+          0.999993
+        ]
+      ],
+      "stand_upright_from_flat": false,
+      "align_thin_to_y": true,
+      "physics": {
+        "mass_kg": 0.514,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "solid_mesh_uniform_density",
+        "volume_cm3": 637.933,
+        "center_of_mass_m": [
+          -0.000257,
+          0.000492,
+          -0.002059
+        ],
+        "diagonal_inertia_kg_m2": [
+          0.00040583,
+          0.00135919,
+          0.00162296
+        ],
+        "principal_axes_quat_wxyz": [
+          -0.504218,
+          -0.486389,
+          -0.492126,
+          0.516722
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "窄高纸盒（厚 47.9×宽 93.3×高 176.0mm），窄边易抓而宽边超 80mm，强依赖朝向估计"
+    },
+    "005_tomato_soup_can": {
+      "ycb_id": "005_tomato_soup_can",
+      "short_name": "ycb_005_tomato_soup_can",
+      "display_name": "Tomato Soup Can (番茄汤罐头)",
+      "semantic_class": "can",
+      "shape_category": "A_cylindrical_can",
+      "grasp_role": "target_candidate",
+      "coarse_shape_proxy": "cylinder",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/005_tomato_soup_can_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "264f28559475e8e548b20420a7b6db944b4b27471039a73733d2c08a4ba2cc3d",
+      "usd_rel_path": "assets/ycb/processed/005_tomato_soup_can/005_tomato_soup_can.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/005_tomato_soup_can/005_tomato_soup_can_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/005_tomato_soup_can/texture_map.png",
+      "collision_approximation": "convexHull",
+      "visual_vertices": 8746,
+      "visual_faces": 16384,
+      "collision_vertices": 8177,
+      "collision_faces": 16384,
+      "hull_vertices": 709,
+      "raw_extents_m": [
+        0.067911,
+        0.067743,
+        0.101855
+      ],
+      "canonical_size_xyz_m": [
+        0.067913,
+        0.067743,
+        0.101757
+      ],
+      "canonical_size_xyz_mm": [
+        67.91,
+        67.74,
+        101.76
+      ],
+      "min_horizontal_width_mm": 67.74,
+      "max_horizontal_width_mm": 67.91,
+      "min_slice_width_mm": 63.69,
+      "median_slice_width_mm": 65.18,
+      "fits_80mm_plan_limit": true,
+      "fits_88mm_max_opening": true,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          0.999999,
+          -0.0,
+          -0.001551
+        ],
+        [
+          -0.0,
+          1.0,
+          -0.000487
+        ],
+        [
+          0.001551,
+          0.000487,
+          0.999999
+        ]
+      ],
+      "stand_upright_from_flat": false,
+      "align_thin_to_y": false,
+      "physics": {
+        "mass_kg": 0.349,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "convex_hull_uniform_density",
+        "volume_cm3": 357.351,
+        "center_of_mass_m": [
+          -6e-05,
+          -1e-05,
+          0.000401
+        ],
+        "diagonal_inertia_kg_m2": [
+          0.00019544,
+          0.00039565,
+          0.00039641
+        ],
+        "principal_axes_quat_wxyz": [
+          -0.552656,
+          -0.440667,
+          0.55334,
+          -0.440679
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "标准圆柱罐头（Ø67.5×102mm），接近内置 can 尺寸，适合作为 YCB 基准可抓目标"
+    },
+    "006_mustard_bottle": {
+      "ycb_id": "006_mustard_bottle",
+      "short_name": "ycb_006_mustard_bottle",
+      "display_name": "Mustard Bottle (黄芥末扁瓶)",
+      "semantic_class": "bottle",
+      "shape_category": "C_shouldered_bottle",
+      "grasp_role": "target_candidate",
+      "coarse_shape_proxy": "cylinder",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/006_mustard_bottle_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "992621f78a4fa6267da71418e530cd547bd066775da0242e578ddfb561d7cb5d",
+      "usd_rel_path": "assets/ycb/processed/006_mustard_bottle/006_mustard_bottle.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/006_mustard_bottle/006_mustard_bottle_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/006_mustard_bottle/texture_map.png",
+      "collision_approximation": "convexDecomposition",
+      "visual_vertices": 8423,
+      "visual_faces": 16384,
+      "collision_vertices": 8193,
+      "collision_faces": 16384,
+      "hull_vertices": 1358,
+      "raw_extents_m": [
+        0.097198,
+        0.066621,
+        0.191301
+      ],
+      "canonical_size_xyz_m": [
+        0.095899,
+        0.058223,
+        0.191301
+      ],
+      "canonical_size_xyz_mm": [
+        95.9,
+        58.22,
+        191.3
+      ],
+      "min_horizontal_width_mm": 58.22,
+      "max_horizontal_width_mm": 95.9,
+      "min_slice_width_mm": 18.72,
+      "median_slice_width_mm": 50.49,
+      "fits_80mm_plan_limit": true,
+      "fits_88mm_max_opening": true,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          -0.910349,
+          0.413842,
+          0.0
+        ],
+        [
+          -0.413842,
+          -0.910349,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "stand_upright_from_flat": false,
+      "align_thin_to_y": true,
+      "physics": {
+        "mass_kg": 0.603,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "convex_hull_uniform_density",
+        "volume_cm3": 698.708,
+        "center_of_mass_m": [
+          -9.5e-05,
+          -1.2e-05,
+          -0.015921
+        ],
+        "diagonal_inertia_kg_m2": [
+          0.00045387,
+          0.00146522,
+          0.00167996
+        ],
+        "principal_axes_quat_wxyz": [
+          0.491053,
+          0.507943,
+          -0.495158,
+          0.505648
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "非对称扁椭圆带尖嘴瓶（95.9×58.2×191.3mm，603g），高度方向截面剧烈收窄，采用 convexDecomposition 保留瓶肩与瓶嘴"
+    },
+    "007_tuna_fish_can": {
+      "ycb_id": "007_tuna_fish_can",
+      "short_name": "ycb_007_tuna_fish_can",
+      "display_name": "Tuna Fish Can (金枪鱼矮罐头)",
+      "semantic_class": "can",
+      "shape_category": "A_cylindrical_can",
+      "grasp_role": "boundary_or_neighbor",
+      "coarse_shape_proxy": "cylinder",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/007_tuna_fish_can_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "b44bde265f9ebab879680ad843fafedb9c6549c7414f7325c66faa49207cd502",
+      "usd_rel_path": "assets/ycb/processed/007_tuna_fish_can/007_tuna_fish_can.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/007_tuna_fish_can/007_tuna_fish_can_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/007_tuna_fish_can/texture_map.png",
+      "collision_approximation": "convexHull",
+      "visual_vertices": 8408,
+      "visual_faces": 16384,
+      "collision_vertices": 8192,
+      "collision_faces": 16384,
+      "hull_vertices": 669,
+      "raw_extents_m": [
+        0.085559,
+        0.08554,
+        0.033538
+      ],
+      "canonical_size_xyz_m": [
+        0.085558,
+        0.085539,
+        0.033462
+      ],
+      "canonical_size_xyz_mm": [
+        85.56,
+        85.54,
+        33.46
+      ],
+      "min_horizontal_width_mm": 85.54,
+      "max_horizontal_width_mm": 85.56,
+      "min_slice_width_mm": 81.81,
+      "median_slice_width_mm": 83.87,
+      "fits_80mm_plan_limit": false,
+      "fits_88mm_max_opening": true,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          0.999999,
+          -1e-06,
+          -0.001458
+        ],
+        [
+          -1e-06,
+          1.0,
+          -0.000984
+        ],
+        [
+          0.001458,
+          0.000984,
+          0.999998
+        ]
+      ],
+      "stand_upright_from_flat": false,
+      "align_thin_to_y": false,
+      "physics": {
+        "mass_kg": 0.171,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "convex_hull_uniform_density",
+        "volume_cm3": 186.89,
+        "center_of_mass_m": [
+          -5e-06,
+          1.2e-05,
+          0.000147
+        ],
+        "diagonal_inertia_kg_m2": [
+          9.19e-05,
+          9.198e-05,
+          0.00015238
+        ],
+        "principal_axes_quat_wxyz": [
+          0.999999,
+          0.000321,
+          -3.8e-05,
+          0.00149
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "宽矮圆柱罐（Ø85.3×33.5mm），超 80mm 规划上限且逼近 88mm 物理开口极限；用于边界拒止验证或低矮邻物"
+    },
+    "008_pudding_box": {
+      "ycb_id": "008_pudding_box",
+      "short_name": "ycb_008_pudding_box",
+      "display_name": "Jell-O Pudding Box (布丁纸盒)",
+      "semantic_class": "box",
+      "shape_category": "B_box",
+      "grasp_role": "target_candidate",
+      "coarse_shape_proxy": "cuboid",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/008_pudding_box_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "3c7ea25076552304a570abef26146ee5621e0a7b432ec435b42d0aabe8273440",
+      "usd_rel_path": "assets/ycb/processed/008_pudding_box/008_pudding_box.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/008_pudding_box/008_pudding_box_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/008_pudding_box/texture_map.png",
+      "collision_approximation": "convexHull",
+      "visual_vertices": 8452,
+      "visual_faces": 16384,
+      "collision_vertices": 8194,
+      "collision_faces": 16384,
+      "hull_vertices": 545,
+      "raw_extents_m": [
+        0.137938,
+        0.128756,
+        0.038889
+      ],
+      "canonical_size_xyz_m": [
+        0.114174,
+        0.03827,
+        0.089908
+      ],
+      "canonical_size_xyz_mm": [
+        114.17,
+        38.27,
+        89.91
+      ],
+      "min_horizontal_width_mm": 38.27,
+      "max_horizontal_width_mm": 114.17,
+      "min_slice_width_mm": 33.94,
+      "median_slice_width_mm": 37.56,
+      "fits_80mm_plan_limit": true,
+      "fits_88mm_max_opening": true,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          0.879391,
+          0.475301,
+          0.027563
+        ],
+        [
+          0.019714,
+          0.021492,
+          -0.999575
+        ],
+        [
+          -0.475691,
+          0.879561,
+          0.00953
+        ]
+      ],
+      "stand_upright_from_flat": true,
+      "align_thin_to_y": true,
+      "physics": {
+        "mass_kg": 0.187,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "solid_mesh_uniform_density",
+        "volume_cm3": 341.772,
+        "center_of_mass_m": [
+          0.000675,
+          -0.000422,
+          -0.000999
+        ],
+        "diagonal_inertia_kg_m2": [
+          0.00013714,
+          0.00020366,
+          0.00030172
+        ],
+        "principal_axes_quat_wxyz": [
+          -0.701166,
+          0.712977,
+          -0.001755,
+          -0.00511
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "中等薄盒（立姿 112.7×38.9×89.7mm），原始扫描躺放，归一化为货架自然立姿"
+    },
+    "009_gelatin_box": {
+      "ycb_id": "009_gelatin_box",
+      "short_name": "ycb_009_gelatin_box",
+      "display_name": "Jell-O Gelatin Box (果冻小纸盒)",
+      "semantic_class": "box",
+      "shape_category": "B_box",
+      "grasp_role": "target_candidate",
+      "coarse_shape_proxy": "cuboid",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/009_gelatin_box_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "426b76c4a63c7ec719d0c78a9570871c2cdad7671a47b3a831b303740083c5b5",
+      "usd_rel_path": "assets/ycb/processed/009_gelatin_box/009_gelatin_box.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/009_gelatin_box/009_gelatin_box_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/009_gelatin_box/texture_map.png",
+      "collision_approximation": "convexHull",
+      "visual_vertices": 8415,
+      "visual_faces": 16384,
+      "collision_vertices": 8192,
+      "collision_faces": 16384,
+      "hull_vertices": 382,
+      "raw_extents_m": [
+        0.089404,
+        0.101108,
+        0.030074
+      ],
+      "canonical_size_xyz_m": [
+        0.089168,
+        0.030102,
+        0.073039
+      ],
+      "canonical_size_xyz_mm": [
+        89.17,
+        30.1,
+        73.04
+      ],
+      "min_horizontal_width_mm": 30.1,
+      "max_horizontal_width_mm": 89.17,
+      "min_slice_width_mm": 27.37,
+      "median_slice_width_mm": 28.56,
+      "fits_80mm_plan_limit": true,
+      "fits_88mm_max_opening": true,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          0.225547,
+          -0.974213,
+          -0.006072
+        ],
+        [
+          0.006864,
+          -0.004643,
+          0.999966
+        ],
+        [
+          -0.974208,
+          -0.225581,
+          0.00564
+        ]
+      ],
+      "stand_upright_from_flat": true,
+      "align_thin_to_y": true,
+      "physics": {
+        "mass_kg": 0.097,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "convex_hull_uniform_density",
+        "volume_cm3": 179.202,
+        "center_of_mass_m": [
+          -0.000214,
+          -0.000637,
+          -0.000403
+        ],
+        "diagonal_inertia_kg_m2": [
+          4.817e-05,
+          6.738e-05,
+          0.00010279
+        ],
+        "principal_axes_quat_wxyz": [
+          0.710392,
+          -0.703797,
+          0.002354,
+          0.002662
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "紧凑小薄盒（立姿 89.1×30.1×72.9mm），质轻窄厚，适合检验低矮小目标抓取"
+    },
+    "010_potted_meat_can": {
+      "ycb_id": "010_potted_meat_can",
+      "short_name": "ycb_010_potted_meat_can",
+      "display_name": "Spam Potted Meat Can (圆角方罐头)",
+      "semantic_class": "can",
+      "shape_category": "B_box",
+      "grasp_role": "target_candidate",
+      "coarse_shape_proxy": "cuboid",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/010_potted_meat_can_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "197f0741d40c740e94bccb11dec6be7a4d6473dd3d140f500a0b4357efcab604",
+      "usd_rel_path": "assets/ycb/processed/010_potted_meat_can/010_potted_meat_can.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/010_potted_meat_can/010_potted_meat_can_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/010_potted_meat_can/texture_map.png",
+      "collision_approximation": "convexHull",
+      "visual_vertices": 8682,
+      "visual_faces": 16384,
+      "collision_vertices": 8184,
+      "collision_faces": 16384,
+      "hull_vertices": 437,
+      "raw_extents_m": [
+        0.102085,
+        0.060103,
+        0.083543
+      ],
+      "canonical_size_xyz_m": [
+        0.101536,
+        0.057293,
+        0.083465
+      ],
+      "canonical_size_xyz_mm": [
+        101.54,
+        57.29,
+        83.46
+      ],
+      "min_horizontal_width_mm": 57.29,
+      "max_horizontal_width_mm": 101.54,
+      "min_slice_width_mm": 51.23,
+      "median_slice_width_mm": 51.54,
+      "fits_80mm_plan_limit": true,
+      "fits_88mm_max_opening": true,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          -0.998938,
+          -0.046061,
+          0.001134
+        ],
+        [
+          0.046058,
+          -0.998936,
+          -0.002242
+        ],
+        [
+          0.001236,
+          -0.002187,
+          0.999997
+        ]
+      ],
+      "stand_upright_from_flat": false,
+      "align_thin_to_y": true,
+      "physics": {
+        "mass_kg": 0.37,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "solid_mesh_uniform_density",
+        "volume_cm3": 354.132,
+        "center_of_mass_m": [
+          5.5e-05,
+          -0.000122,
+          -0.000755
+        ],
+        "diagonal_inertia_kg_m2": [
+          0.00026042,
+          0.00033727,
+          0.00044795
+        ],
+        "principal_axes_quat_wxyz": [
+          -0.704068,
+          0.710108,
+          0.000448,
+          -0.005899
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "圆角长方罐（101.5×57.3×83.5mm），归属 can 类但非圆柱，天然检验圆柱类别先验失配现象"
+    },
+    "021_bleach_cleanser": {
+      "ycb_id": "021_bleach_cleanser",
+      "short_name": "ycb_021_bleach_cleanser",
+      "display_name": "Bleach Cleanser Bottle (带凹槽高清洁剂瓶)",
+      "semantic_class": "bottle",
+      "shape_category": "C_shouldered_bottle",
+      "grasp_role": "target_candidate",
+      "coarse_shape_proxy": "cylinder",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/021_bleach_cleanser_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "2d71162158f5b51089a08ea12180d47a6480f4ba986af0c887a93ad5fc867588",
+      "usd_rel_path": "assets/ycb/processed/021_bleach_cleanser/021_bleach_cleanser.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/021_bleach_cleanser/021_bleach_cleanser_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/021_bleach_cleanser/texture_map.png",
+      "collision_approximation": "convexDecomposition",
+      "visual_vertices": 8409,
+      "visual_faces": 16384,
+      "collision_vertices": 8194,
+      "collision_faces": 16384,
+      "hull_vertices": 1811,
+      "raw_extents_m": [
+        0.102433,
+        0.067699,
+        0.25058
+      ],
+      "canonical_size_xyz_m": [
+        0.102251,
+        0.06769,
+        0.250559
+      ],
+      "canonical_size_xyz_mm": [
+        102.25,
+        67.69,
+        250.56
+      ],
+      "min_horizontal_width_mm": 67.69,
+      "max_horizontal_width_mm": 102.25,
+      "min_slice_width_mm": 30.14,
+      "median_slice_width_mm": 54.48,
+      "fits_80mm_plan_limit": true,
+      "fits_88mm_max_opening": true,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          0.999998,
+          -0.001529,
+          -0.001607
+        ],
+        [
+          0.001532,
+          0.999997,
+          0.00181
+        ],
+        [
+          0.001605,
+          -0.001813,
+          0.999997
+        ]
+      ],
+      "stand_upright_from_flat": false,
+      "align_thin_to_y": true,
+      "physics": {
+        "mass_kg": 1.131,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "solid_mesh_uniform_density",
+        "volume_cm3": 972.343,
+        "center_of_mass_m": [
+          0.004463,
+          3.9e-05,
+          -0.025184
+        ],
+        "diagonal_inertia_kg_m2": [
+          0.00089017,
+          0.0049452,
+          0.00531118
+        ],
+        "principal_axes_quat_wxyz": [
+          -0.480633,
+          -0.484312,
+          -0.514283,
+          0.519563
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "超高较重带内凹握柄瓶（102.4×67.7×250.6mm，1.131kg），货架 350mm 净空压力与大质量防滑极限测试目标"
+    },
+    "024_bowl": {
+      "ycb_id": "024_bowl",
+      "short_name": "ycb_024_bowl",
+      "display_name": "Bowl (大口径中空碗)",
+      "semantic_class": "bowl",
+      "shape_category": "D_concave_handled",
+      "grasp_role": "occluder_neighbor",
+      "coarse_shape_proxy": "cylinder",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/024_bowl_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "ac73b566d4f17c3cd5956684875c3a20dd4c8777821df62f5fee81f6b7751868",
+      "usd_rel_path": "assets/ycb/processed/024_bowl/024_bowl.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/024_bowl/024_bowl_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/024_bowl/texture_map.png",
+      "collision_approximation": "convexDecomposition",
+      "visual_vertices": 8485,
+      "visual_faces": 16384,
+      "collision_vertices": 8191,
+      "collision_faces": 16384,
+      "hull_vertices": 949,
+      "raw_extents_m": [
+        0.161463,
+        0.161164,
+        0.055009
+      ],
+      "canonical_size_xyz_m": [
+        0.161462,
+        0.161164,
+        0.055002
+      ],
+      "canonical_size_xyz_mm": [
+        161.46,
+        161.16,
+        55.0
+      ],
+      "min_horizontal_width_mm": 161.16,
+      "max_horizontal_width_mm": 161.46,
+      "min_slice_width_mm": 90.63,
+      "median_slice_width_mm": 132.37,
+      "fits_80mm_plan_limit": false,
+      "fits_88mm_max_opening": false,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          0.999999,
+          -0.0,
+          -0.001535
+        ],
+        [
+          -0.0,
+          1.0,
+          -9.7e-05
+        ],
+        [
+          0.001535,
+          9.7e-05,
+          0.999999
+        ]
+      ],
+      "stand_upright_from_flat": false,
+      "align_thin_to_y": false,
+      "physics": {
+        "mass_kg": 0.147,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "thin_shell_surface_area",
+        "volume_cm3": 749.034,
+        "center_of_mass_m": [
+          0.000141,
+          -0.000171,
+          -0.002676
+        ],
+        "diagonal_inertia_kg_m2": [
+          0.00032499,
+          0.00032586,
+          0.00055004
+        ],
+        "principal_axes_quat_wxyz": [
+          0.995268,
+          -0.005884,
+          -9.2e-05,
+          0.096987
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "宽口中空非凸碗（Ø161×55mm），常规居中包夹超宽，作为非凸邻物或边缘抓取难点对照"
+    },
+    "025_mug": {
+      "ycb_id": "025_mug",
+      "short_name": "ycb_025_mug",
+      "display_name": "Mug (带把手马克杯)",
+      "semantic_class": "mug",
+      "shape_category": "D_concave_handled",
+      "grasp_role": "concave_hard",
+      "coarse_shape_proxy": "cylinder",
+      "source_url": "http://ycb-benchmarks.s3-website-us-east-1.amazonaws.com/data/google/025_mug_google_16k.tgz",
+      "license": "CC-BY-4.0 (YCB Object and Model Set, Calli et al. 2015)",
+      "archive_sha256": "4b640afc1baaa940b66948d1e59426d8da2c5a16558c7c7a118bbe28d0737de5",
+      "usd_rel_path": "assets/ycb/processed/025_mug/025_mug.usda",
+      "geom_cache_rel_path": "assets/ycb/processed/025_mug/025_mug_geom.npz",
+      "texture_rel_path": "assets/ycb/processed/025_mug/texture_map.png",
+      "collision_approximation": "convexDecomposition",
+      "visual_vertices": 10690,
+      "visual_faces": 16384,
+      "collision_vertices": 8185,
+      "collision_faces": 16384,
+      "hull_vertices": 636,
+      "raw_extents_m": [
+        0.116984,
+        0.093131,
+        0.081303
+      ],
+      "canonical_size_xyz_m": [
+        0.105365,
+        0.093001,
+        0.081255
+      ],
+      "canonical_size_xyz_mm": [
+        105.37,
+        93.0,
+        81.25
+      ],
+      "min_horizontal_width_mm": 93.0,
+      "max_horizontal_width_mm": 105.37,
+      "min_slice_width_mm": 77.55,
+      "median_slice_width_mm": 82.95,
+      "fits_80mm_plan_limit": false,
+      "fits_88mm_max_opening": false,
+      "fits_350mm_shelf_height": true,
+      "canonical_rotation_matrix": [
+        [
+          0.82928,
+          0.558833,
+          -0.001218
+        ],
+        [
+          -0.558829,
+          0.829279,
+          0.002554
+        ],
+        [
+          0.002437,
+          -0.001438,
+          0.999996
+        ]
+      ],
+      "stand_upright_from_flat": false,
+      "align_thin_to_y": true,
+      "physics": {
+        "mass_kg": 0.118,
+        "mass_source": "official_ycb_calli2015",
+        "inertia_source": "thin_shell_surface_area",
+        "volume_cm3": 524.783,
+        "center_of_mass_m": [
+          -0.003837,
+          -0.002097,
+          -0.004167
+        ],
+        "diagonal_inertia_kg_m2": [
+          0.00015866,
+          0.00017175,
+          0.0001793
+        ],
+        "principal_axes_quat_wxyz": [
+          -0.654009,
+          0.682134,
+          -0.157908,
+          0.286409
+        ],
+        "static_friction": 0.8,
+        "dynamic_friction": 0.75,
+        "restitution": 0.0,
+        "contact_source": "assumed_sim_default"
+      },
+      "notes": "非凸中空杯体+外伸环形把手（本体 Ø~80mm，含把手长 105mm），采用 convexDecomposition 保留杯腔与把手孔隙"
+    }
+  }
+}

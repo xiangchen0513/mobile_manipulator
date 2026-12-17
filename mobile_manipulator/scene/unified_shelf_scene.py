@@ -27,9 +27,14 @@ SHOULDERED_BOTTLE_USD = _REPO_ROOT / 'description' / 'objects' / 'shouldered_bot
 
 @dataclass(frozen=True)
 class ShelfObjectSpec(SceneObjectSpec):
-    """扩展刚体规格：支持语义类别映射（同类多实例）与可选复合 USD 资产路径（如带瓶肩水瓶）。"""
-    semantic_class: str = ''                # 'box' | 'can' | 'bottle' | 'barrier'
-    usd_path: str | None = None             # 非 None 时通过 UsdFileCfg 加载复合刚体资产
+    """扩展刚体规格：支持语义类别映射（同类多实例）、复合 USD 资产与离线几何缓存路径。
+
+    防泄漏约束：geom_cache_path 与 asset_source 仅供建场与离线精细几何评测使用，严禁在线策略读取。
+    """
+    semantic_class: str = ''                # 'box' | 'can' | 'bottle' | 'barrier' | 'mug' | 'bowl'
+    usd_path: str | None = None             # 非 None 时通过 UsdFileCfg 加载复合/扫描刚体资产
+    geom_cache_path: str | None = None      # [离线专用] 精确几何缓存 (.npz)，严禁在线读取
+    asset_source: str = 'builtin'           # 'builtin' | 'ycb:<id>'（仅离线审计标注）
 
     @property
     def resolved_semantic_class(self) -> str:
@@ -139,7 +144,8 @@ class UnifiedShelfSceneCfg:
     post_width: float = 0.035                # 四角立柱截面边长
     include_side_walls: bool = True          # 可配置左右侧壁（关闭时可用于无侧壁消融）
     include_back_wall: bool = True           # 可配置背板
-    rack_style: str = 'single_tier_legacy'   # 'single_tier_legacy'（M2C/M2D 冻结）| 'three_tier_warehouse'（M3+ 三层真实货架）
+    include_ceiling: bool = True             # 可配置顶板（open_table 模式下为 False，形成纯 50 cm 开放桌面）
+    rack_style: str = 'single_tier_legacy'   # 'single_tier_legacy' | 'three_tier_warehouse' | 'open_table'
     tier1_floor_height: float = 0.10         # 三层货架第一层（底层）层板上表面高度
     tier1_front_recess_m: float = 0.012      # 第一层前沿微内缩（留足底盘前轮/雷达净空，符合超市踢脚结构）
     tier3_clearance_m: float = 0.38          # 三层货架第三层（顶层）内部净空
@@ -216,6 +222,24 @@ class UnifiedShelfSceneCfg:
         outer_w = self.shelf_inner_width + 2.0 * pt
         floor_cz = self.shelf_floor_height - 0.5 * pt
         ceil_cz = self.ceiling_bottom_z + 0.5 * pt
+
+        if self.rack_style == 'open_table':
+            parts: list[tuple[str, tuple[float, float, float], tuple[float, float, float], str]] = [
+                (f'{self.shelf_path}/FloorPanel', (self.shelf_depth, outer_w, pt), (cx, cy, floor_cz), 'panel'),
+            ]
+            pw = self.post_width
+            leg_h = self.shelf_floor_height - pt
+            post_x_front = self.shelf_front_edge_x + 0.5 * pw
+            post_x_back = self.shelf_back_x - 0.5 * pw
+            post_y_half = 0.5 * outer_w - 0.5 * pw
+            for tag, px, py in (
+                ('Leg_FL', post_x_front, cy + post_y_half),
+                ('Leg_FR', post_x_front, cy - post_y_half),
+                ('Leg_BL', post_x_back, cy + post_y_half),
+                ('Leg_BR', post_x_back, cy - post_y_half),
+            ):
+                parts.append((f'{self.shelf_path}/{tag}', (pw, pw, leg_h), (px, py, 0.5 * leg_h), 'frame'))
+            return tuple(parts)
 
         if self.rack_style == 'three_tier_warehouse':
             parts: list[tuple[str, tuple[float, float, float], tuple[float, float, float], str]] = []
@@ -502,7 +526,7 @@ class UnifiedShelfScene:
                 aisle_cfg,
                 orientation=(0.9063078, 0.0, -0.4226183, 0.0),
             )
-        if cfg.enable_shelf_led_strip:
+        if cfg.enable_shelf_led_strip and cfg.include_ceiling and cfg.rack_style != 'open_table':
             led_vis_mat = sim_utils.PreviewSurfaceCfg(
                 diffuse_color=(1.0, 0.99, 0.95),
                 emissive_color=(1.0, 0.97, 0.90),
