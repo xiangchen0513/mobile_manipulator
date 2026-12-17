@@ -2,6 +2,8 @@
 
 本文件定义 `mobile_manipulator` 硕士课题仿真与强化学习工程的长期协作规则（精简科研版）。新会话开始时，请先阅读 [docs/research/PLATFORM_PROGRESS.md](docs/research/PLATFORM_PROGRESS.md) 对齐当前里程碑与最新决策。
 
+**研究问题回顾**：新会话先看[核心研究问题清单](docs/research/RESEARCH_QUESTIONS.md)的「当前焦点」。设计场景、选方法或扩大训练前，选出本轮要回答的 1–3 个问题，说明对照与判断依据。阶段复盘时检查成功率、安全、耗时长尾、无效往返和抓取条件退化，按证据更新相关条目，未测项保留为待验证。清单中的备选方案和阈值建议不视为已定要求，无需每轮重排论文章节。
+
 ---
 
 ## 1. 仓库权限与课题边界
@@ -22,6 +24,7 @@
 ## 3. 硬件与 Isaac Sim 运行硬规范
 
 - **严禁双开 Isaac Sim**：启动前确认无残留 Isaac 进程。
+- **长耗时任务启动前必须核验宿主机（笔记本 vs 服务器）**：在运行任何长时间测试、多幕仿真或训练前，必须先通过 `nvidia-smi` / 主机信息确认当前是个人笔记本（RTX 2060 6 GB）还是实验室服务器（双 3070 Ti / 双 3090），据此选定对应的 `--device` 与 `--render-gpu` 并评估耗时；若身处笔记本，**禁止**未经用户确认直接启动长耗时批量仿真或训练。
 - **常见设备启动默认参数**（以实际 `nvidia-smi` 为准，不静默切换设备掩盖故障）：
   - **实验室 8 GB 服务器（双 RTX 3070 Ti，当前主力）**：`--device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"`（GPU 1 承载显示，`cuda:0` 曾出现 Vulkan swapchain 崩溃）。
   - **实验室 24 GB 服务器（双 RTX 3090）**：默认 `--device cuda:0`（换机时核对显示输出）。

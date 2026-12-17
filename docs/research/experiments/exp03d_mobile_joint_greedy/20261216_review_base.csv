@@ -1,0 +1,14 @@
+﻿run,case,policy,actions,plan_x,plan_y,end_x,end_y,endpoint_delta_mm,success
+20261216_165927_m2d1_verify_exp03c_shelf35,S3a_advance_closed_loop,B5_Joint_Greedy,view>base>grasp,0.3434,-0.0002,0.3283,-0.0009,15.116,False
+20261216_165927_m2d1_verify_exp03c_shelf35,S5_strafe_yaw_closed_loop,O5_MoveThenObs,view>base>view>grasp,0.3235,-0.2114,0.3305,-0.21,7.139,True
+20261216_165927_m2d1_verify_exp03c_shelf35,S5_autonomous_joint_greedy,B5_Joint_Greedy,view>base>base>grasp,0.2355,-0.0605,0.2032,-0.0612,32.308,False
+20261216_165927_m2d1_verify_exp03c_shelf35,S6_strafe_yaw_closed_loop,O5_MoveThenObs,view>base>view>grasp,0.3232,0.2321,0.3344,0.2309,11.264,True
+20261216_165927_m2d1_verify_exp03c_shelf35,S6_autonomous_joint_greedy,B5_Joint_Greedy,view>base>base>view>grasp,0.3503,0.233,0.3683,0.2334,18.004,True
+20261216_170843_m2d1_verify_exp03c_shelf35,S3a_advance_closed_loop,B5_Joint_Greedy,view>base>view>grasp,0.3436,-0.0003,0.3441,-0.0003,0.5,True
+20261216_170843_m2d1_verify_exp03c_shelf35,S5_strafe_yaw_closed_loop,O5_MoveThenObs,view>base>view>grasp,0.3211,-0.2119,0.3215,-0.2118,0.412,True
+20261216_170843_m2d1_verify_exp03c_shelf35,S5_autonomous_joint_greedy,B5_Joint_Greedy,view>base>grasp,0.2802,-0.0615,0.2807,-0.0615,0.5,True
+20261216_170843_m2d1_verify_exp03c_shelf35,S6_strafe_yaw_closed_loop,O5_MoveThenObs,view>base>view>grasp,0.321,0.2319,0.3215,0.232,0.51,True
+20261216_170843_m2d1_verify_exp03c_shelf35,S6_autonomous_joint_greedy,B5_Joint_Greedy,view>base>view>grasp,0.4588,0.2325,0.4593,0.2325,0.5,True
+20261216_172010_m2d1_verify_exp03c_shelf30,S3b_shelf30_autonomous,B5_Joint_Greedy,view>grasp,0.3213,-0.0001,0.3218,-0.0001,0.5,True
+20261216_172010_m2d1_verify_exp03c_shelf30,M5_shelf30_lateral_autonomous,B5_Joint_Greedy,view>view>grasp,0.321,-0.0004,0.3215,-0.0006,0.539,True
+20261216_172010_m2d1_verify_exp03c_shelf30,M5_shelf30_lateral_yaw,O5_MoveThenObs,view>base>view>grasp,0.3211,-0.212,0.3216,-0.212,0.5,True
