@@ -133,6 +133,70 @@ def _build_ycb_degradation_scenarios(scene_name: str = 'exp04_rack35_ycb') -> li
     ]
 
 
+def _build_ycb_degradation_scenarios_v2_single_class(scene_name: str = 'exp04_rack35_ycb') -> list[ShelfScenarioSpec]:
+    """修订版代表性 YCB 退化任务（严格单目标类别唯一性，消除原 YCB_DEG_04 双 can 歧义）。"""
+    from mobile_manipulator.tasks.randomized_shelf_scenarios import check_scenario_target_class_uniqueness
+
+    specs = [
+        ShelfScenarioSpec(
+            scenario_id='YCB_DEG_V2_01_gelatin_clear',
+            category='ycb_box_clear',
+            scene_name=scene_name,
+            target_object='ycb_009_gelatin_box',
+            target_class='box',
+            active_objects={'ycb_009_gelatin_box': (1.05, 0.00, 0.0)},
+            base_pose=(0.28, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_left_oblique', 'SV_right_oblique'),
+            description='YCB 明胶盒（97g，box 单实例）清晰浅层单物',
+        ),
+        ShelfScenarioSpec(
+            scenario_id='YCB_DEG_V2_02_gelatin_occ',
+            category='ycb_box_occ',
+            scene_name=scene_name,
+            target_object='ycb_009_gelatin_box',
+            target_class='box',
+            active_objects={
+                'ycb_009_gelatin_box': (1.07, -0.02, 0.0),
+                'ycb_005_tomato_soup_can': (0.96, +0.055, 0.0),
+            },
+            base_pose=(0.28, 0.00, 0.0),
+            view_sequence=('SV_left_oblique', 'SV_front_mid', 'SV_right_oblique'),
+            description='YCB 明胶盒（box 单实例）+ 前偏番茄汤罐头（can 邻物）局部遮挡',
+        ),
+        ShelfScenarioSpec(
+            scenario_id='YCB_DEG_V2_03_pudding_clear',
+            category='ycb_box_clear',
+            scene_name=scene_name,
+            target_object='ycb_008_pudding_box',
+            target_class='box',
+            active_objects={'ycb_008_pudding_box': (1.05, 0.00, 0.0)},
+            base_pose=(0.28, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_left_oblique', 'SV_right_oblique'),
+            description='YCB 布丁盒（187g，box 单实例，0°可抓朝向）清晰单物',
+        ),
+        ShelfScenarioSpec(
+            scenario_id='YCB_DEG_V2_04_soup_flanked_unique',
+            category='ycb_can_clutter',
+            scene_name=scene_name,
+            target_object='ycb_005_tomato_soup_can',
+            target_class='can',
+            active_objects={
+                'ycb_005_tomato_soup_can': (1.06, 0.00, 0.0),
+                'ycb_009_gelatin_box': (1.03, +0.115, 0.0),
+                'ycb_006_mustard_bottle': (1.02, -0.125, 0.0),
+            },
+            base_pose=(0.28, 0.00, 0.0),
+            view_sequence=('SV_front_mid', 'SV_left_oblique', 'SV_right_oblique'),
+            description='YCB 番茄汤罐头（can 单实例）+ 明胶盒（box）与芥末瓶（bottle）两侧无歧义夹道',
+        ),
+    ]
+    for s in specs:
+        ok_u, same_n = check_scenario_target_class_uniqueness(s)
+        if not ok_u:
+            raise AssertionError(f'Single-class constraint violated in {s.scenario_id}: {same_n}')
+    return specs
+
+
 def _make_segmenter(condition_id: str, seed: int, *, semantic_ckpt: str | None = None):
     if condition_id == 'semantic_liteseg':
         if not semantic_ckpt or not Path(semantic_ckpt).exists():
@@ -149,7 +213,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description='Run Part 5 YCB single-object and parameterized degradation experiments.')
     parser.add_argument(
         '--mode',
-        choices=('ycb_single_shelf', 'ycb_single_table', 'degradation_builtin', 'degradation_ycb', 'random_dev_sample'),
+        choices=('ycb_single_shelf', 'ycb_single_table', 'degradation_builtin', 'degradation_ycb', 'degradation_ycb_v2', 'random_dev_sample'),
         required=True,
     )
     parser.add_argument('--random-json', type=str, default=None)
@@ -162,7 +226,13 @@ def main() -> int:
     parser.add_argument('--render-gpu', type=int, default=None)
     parser.add_argument('--k-plan', type=int, default=16)
     parser.add_argument('--rm4d', type=str, default=None)
-    parser.add_argument('--fast-free-space', action='store_true', default=False)
+    parser.add_argument(
+        '--speed-profile',
+        choices=('default', 'freespace_only', 'legacy_fast_all'),
+        default=None,
+        help='default=全段原速; freespace_only=仅加速自由空间(接近/抽出保持0.35); legacy_fast_all=历史兼容(0.45)',
+    )
+    parser.add_argument('--fast-free-space', action='store_true', default=False, help='[历史兼容别名] 对应 legacy_fast_all')
     AppLauncher.add_app_launcher_args(parser)
     args = parser.parse_args()
 
@@ -189,6 +259,11 @@ def main() -> int:
         scenarios = _build_ycb_degradation_scenarios(scene_name)
         conditions = tuple(args.conditions or ('N0_clean', 'N1_moderate', 'N2_moderate', 'N3_moderate'))
         policies = tuple(args.policies or ('B5_Joint_Greedy', 'B3_FixedBase_Adaptive'))
+    elif args.mode == 'degradation_ycb_v2':
+        scene_name = 'exp04_rack35_ycb'
+        scenarios = _build_ycb_degradation_scenarios_v2_single_class(scene_name)
+        conditions = tuple(args.conditions or ('N0_clean', 'semantic_liteseg'))
+        policies = tuple(args.policies or ('B5_Joint_Greedy',))
     else:
         from mobile_manipulator.tasks.randomized_shelf_scenarios import load_randomized_scenarios_json
         if not args.random_json:
@@ -267,6 +342,7 @@ def main() -> int:
                     degradation_condition=deg_cond_for_depth,
                     degradation_seed=seed,
                     fast_free_space=bool(args.fast_free_space),
+                    speed_profile=args.speed_profile,
                     render=not args.headless,
                     verbose=True,
                 )

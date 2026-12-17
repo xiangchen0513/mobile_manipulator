@@ -65,6 +65,23 @@ class TestSensorDegradationPipeline(unittest.TestCase):
         self.assertNotIn('upd = fusion.update(frame, seg)', src)
         self.assertIn('if k != spec.target_object and k in spec.active_objects', src)
 
+    def test_executor_speed_profiles_consistency_and_traceability(self):
+        from mobile_manipulator.tasks.mobile_baselines import EXECUTOR_SPEED_PROFILES
+
+        d = EXECUTOR_SPEED_PROFILES['default']
+        fs = EXECUTOR_SPEED_PROFILES['freespace_only']
+        leg = EXECUTOR_SPEED_PROFILES['legacy_fast_all']
+        # freespace_only 仅加速自由空间(view/transit)，接触段(approach/lift)与 default 严格相等
+        self.assertEqual(fs['approach_arm_speed'], d['approach_arm_speed'])
+        self.assertEqual(fs['lift_arm_speed'], d['lift_arm_speed'])
+        self.assertGreater(fs['view_arm_speed'], d['view_arm_speed'])
+        self.assertGreater(fs['transit_arm_speed'], d['transit_arm_speed'])
+        self.assertEqual(fs['version_suffix'], '_freespace_only')
+        # 历史兼容版本名与参数严格保留不可静默篡改
+        self.assertEqual(leg['version_suffix'], '_fast_freespace')
+        self.assertEqual(leg['approach_arm_speed'], 0.45)
+        self.assertEqual(leg['lift_arm_speed'], 0.45)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

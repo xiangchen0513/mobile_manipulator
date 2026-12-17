@@ -291,6 +291,13 @@ class EpisodeResult:
     base_hold_final_yaw_deg: float | None
     episode_uid: str = ''
     executor_version: str = 'v2_direct_transit'
+    speed_profile: str = 'default'
+    physics_device: str = ''
+    arm_speed_params: dict[str, float] = field(default_factory=dict)
+    lift_peak_dz_m: float | None = None
+    hold_min_dz_m: float | None = None
+    hold_final_dz_m: float | None = None
+    hold_slip_mm: float | None = None
     failure_category: str = ''
     grasp_transition_mode: str | None = None
     direct_to_transit_clearance_m: float | None = None
@@ -398,6 +405,35 @@ def classify_episode_failure_category(
     return 'planning_rejected'
 
 
+# 执行器速度档显式注册表（严禁静默修改历史版本名对应的参数）
+EXECUTOR_SPEED_PROFILES: dict[str, dict[str, object]] = {
+    'default': dict(
+        version_suffix='',
+        view_arm_speed=0.85,
+        transit_arm_speed=0.85,
+        approach_arm_speed=0.35,
+        lift_arm_speed=0.35,
+        description='默认执行器速度（全段原速，与历史 M2D.5 / Exp04 v0.1 60 幕一致）',
+    ),
+    'freespace_only': dict(
+        version_suffix='_freespace_only',
+        view_arm_speed=2.2,
+        transit_arm_speed=2.2,
+        approach_arm_speed=0.35,
+        lift_arm_speed=0.35,
+        description='真正仅加速自由空间非接触段（视点转移/q_transit/q_pregrasp），接近/闭合/微抬/抽出/抬升/2s 悬停与默认完全一致',
+    ),
+    'legacy_fast_all': dict(
+        version_suffix='_fast_freespace',
+        view_arm_speed=2.2,
+        transit_arm_speed=2.2,
+        approach_arm_speed=0.45,
+        lift_arm_speed=0.45,
+        description='历史兼容加速档（保留 dc1f3d6/aafd168 原始版本名 *_fast_freespace 与实际参数 2.2/2.2/0.45/0.45 以供追溯）',
+    ),
+}
+
+
 class MobileGraspEpisodeRunner:
     """统一物理评测与多步决策闭环运行器（五组基线、公平对照与 M2D-3 动作顺序诊断严格共用）。"""
 
@@ -420,6 +456,7 @@ class MobileGraspEpisodeRunner:
         degradation_condition: str = 'N0_clean',
         degradation_seed: int = 101,
         fast_free_space: bool = False,
+        speed_profile: str | None = None,
         render: bool = False,
         render_every: int = 2,
         verbose: bool = True,
@@ -438,13 +475,18 @@ class MobileGraspEpisodeRunner:
         self.session_tag = str(session_tag or f"{time.strftime('%H%M%S')}_p{os.getpid() % 10000:04d}")
         self._episode_counter = int(initial_episode_counter)
         self.allow_direct_to_transit = bool(allow_direct_to_transit)
-        self.fast_free_space = bool(fast_free_space)
+        resolved_profile = str(speed_profile) if speed_profile is not None else ('legacy_fast_all' if fast_free_space else 'default')
+        if resolved_profile not in EXECUTOR_SPEED_PROFILES:
+            raise ValueError(f'Unknown speed_profile {resolved_profile!r}; choose from {tuple(EXECUTOR_SPEED_PROFILES)}')
+        prof = EXECUTOR_SPEED_PROFILES[resolved_profile]
+        self.speed_profile = resolved_profile
+        self.fast_free_space = (resolved_profile != 'default')
         base_ver = 'v2_direct_transit' if self.allow_direct_to_transit else 'v1_forced_home'
-        self.executor_version = f'{base_ver}_fast_freespace' if self.fast_free_space else base_ver
-        self.view_arm_speed = 2.2 if self.fast_free_space else 0.85
-        self.transit_arm_speed = 2.2 if self.fast_free_space else 0.85
-        self.approach_arm_speed = 0.45 if self.fast_free_space else 0.35
-        self.lift_arm_speed = 0.45 if self.fast_free_space else 0.35
+        self.executor_version = f'{base_ver}{prof["version_suffix"]}'
+        self.view_arm_speed = float(prof['view_arm_speed'])
+        self.transit_arm_speed = float(prof['transit_arm_speed'])
+        self.approach_arm_speed = float(prof['approach_arm_speed'])
+        self.lift_arm_speed = float(prof['lift_arm_speed'])
         self.reset_settle_steps = 35
         self.record_all_decision_steps = bool(record_all_decision_steps)
         self.degradation_condition = str(degradation_condition)
@@ -1596,6 +1638,21 @@ class MobileGraspEpisodeRunner:
             base_hold_final_yaw_deg=exec_rep.base_hold_final_yaw_deg if exec_rep is not None else None,
             episode_uid=episode_uid,
             executor_version=self.executor_version,
+            speed_profile=self.speed_profile,
+            physics_device=str(getattr(getattr(self.runtime, 'options', None), 'device', '')),
+            arm_speed_params=dict(
+                view_arm_speed=self.view_arm_speed,
+                transit_arm_speed=self.transit_arm_speed,
+                approach_arm_speed=self.approach_arm_speed,
+                lift_arm_speed=self.lift_arm_speed,
+            ),
+            lift_peak_dz_m=exec_rep.lift_peak_dz_m if exec_rep is not None else None,
+            hold_min_dz_m=exec_rep.hold_min_dz_m if exec_rep is not None else None,
+            hold_final_dz_m=exec_rep.hold_final_dz_m if exec_rep is not None else None,
+            hold_slip_mm=(
+                round(max(0.0, float(exec_rep.lift_peak_dz_m) - float(exec_rep.hold_min_dz_m)) * 1000.0, 2)
+                if (exec_rep is not None and exec_rep.L6_lift_achieved) else None
+            ),
             failure_category=fail_cat,
             grasp_transition_mode=exec_meta.get('grasp_transition_mode'),
             direct_to_transit_clearance_m=exec_meta.get('direct_to_transit_clearance_m'),
