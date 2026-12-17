@@ -149,9 +149,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description='Run Part 5 YCB single-object and parameterized degradation experiments.')
     parser.add_argument(
         '--mode',
-        choices=('ycb_single_shelf', 'ycb_single_table', 'degradation_builtin', 'degradation_ycb'),
+        choices=('ycb_single_shelf', 'ycb_single_table', 'degradation_builtin', 'degradation_ycb', 'random_dev_sample'),
         required=True,
     )
+    parser.add_argument('--random-json', type=str, default=None)
+    parser.add_argument('--random-indices', type=int, nargs='*', default=None)
     parser.add_argument('--conditions', nargs='*', default=None)
     parser.add_argument('--policies', nargs='*', default=None)
     parser.add_argument('--seeds', type=int, nargs='*', default=[101])
@@ -182,11 +184,21 @@ def main() -> int:
         )
         conditions = tuple(args.conditions or ('N0_clean', 'N1_moderate', 'N2_moderate', 'N3_moderate'))
         policies = tuple(args.policies or ('B5_Joint_Greedy', 'B3_FixedBase_Adaptive'))
-    else:
+    elif args.mode == 'degradation_ycb':
         scene_name = 'exp04_rack35_ycb'
         scenarios = _build_ycb_degradation_scenarios(scene_name)
         conditions = tuple(args.conditions or ('N0_clean', 'N1_moderate', 'N2_moderate', 'N3_moderate'))
         policies = tuple(args.policies or ('B5_Joint_Greedy', 'B3_FixedBase_Adaptive'))
+    else:
+        from mobile_manipulator.tasks.randomized_shelf_scenarios import load_randomized_scenarios_json
+        if not args.random_json:
+            raise ValueError('--random-json is required for mode=random_dev_sample')
+        all_sc, all_mt, _ = load_randomized_scenarios_json(Path(args.random_json))
+        idx_set = set(int(i) for i in args.random_indices) if args.random_indices else None
+        scenarios = [s for s, m in zip(all_sc, all_mt) if (idx_set is None or int(m.index) in idx_set)]
+        scene_name = scenarios[0].scene_name
+        conditions = tuple(args.conditions or ('N0_clean',))
+        policies = tuple(args.policies or ('B5_Joint_Greedy',))
 
     out_dir = Path(args.out_dir) if args.out_dir else (
         ROOT / 'generated' / 'experiments' / 'exp04_ycb_assets' / f'{args.mode}_{datetime.now().strftime("%Y%m%d_%H%M%S")}'
