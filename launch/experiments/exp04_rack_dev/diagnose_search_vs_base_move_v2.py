@@ -237,16 +237,37 @@ def _evaluate_pool_same_set(
         return _summarize_hits(hits, len(pool), len(sub_rows), st, dt_ms)
 
     rm4d_pos_rows = [r for r in results_all if r[1] > 0.0]
+    rm4d_gt005_rows = [r for r in results_all if r[1] > 0.05]
+    rm4d_band_0_005_rows = [r for r in results_all if 0.0 < r[1] <= 0.05]
     rm4d_zero_rows = [r for r in results_all if r[1] <= 0.0]
+
+    s_005_top16 = _slice_view(rm4d_gt005_rows[:16])
+    s_005_top160 = _slice_view(rm4d_gt005_rows[:160])
+    s_005_all = _slice_view(rm4d_gt005_rows)
+    s_pos_top160 = _slice_view(rm4d_pos_rows[:160])
+    s_pos_all = _slice_view(rm4d_pos_rows)
+    s_off_all = _slice_view(results_all) if check_rm4d_zero else None
+
     return dict(
         pool_total_l1_pass=len(pool),
+        pool_rm4d_gt_005=len(rm4d_gt005_rows),
+        pool_rm4d_band_0_to_005=len(rm4d_band_0_005_rows),
         pool_rm4d_pos=n_rm4d_pos,
         pool_rm4d_zero=n_rm4d_zero,
-        rm4d_on_top160=_slice_view(rm4d_pos_rows[:160]),
-        rm4d_on_all=_slice_view(rm4d_pos_rows),
-        rm4d_off_all=_slice_view(results_all) if check_rm4d_zero else None,
+        rm4d_gt005_top16=s_005_top16,
+        rm4d_gt005_top160=s_005_top160,
+        rm4d_gt005_all=s_005_all,
+        rm4d_on_top160=s_pos_top160,
+        rm4d_on_all=s_pos_all,
+        rm4d_off_all=s_off_all,
         rm4d_zero_only_hits=sum(1 for _, _, h, _ in rm4d_zero_rows if h is not None),
         rm4d_zero_only_v2_hits=sum(1 for _, _, h, _ in rm4d_zero_rows if h is not None and h.get('v2_ok')),
+        rm4d_band_0_to_005_hits=sum(1 for _, _, h, _ in rm4d_band_0_005_rows if h is not None),
+        rm4d_band_0_to_005_v2_hits=sum(1 for _, _, h, _ in rm4d_band_0_005_rows if h is not None and h.get('v2_ok')),
+        rm4d_gt005_lost_by_top160=s_005_all['n_legacy_feasible'] - s_005_top160['n_legacy_feasible'],
+        rm4d_gt005_lost_by_top160_v2=s_005_all['n_v2_and_plan_feasible'] - s_005_top160['n_v2_and_plan_feasible'],
+        rm4d_gt005_lost_by_top16=s_005_all['n_legacy_feasible'] - s_005_top16['n_legacy_feasible'],
+        rm4d_gt005_lost_by_top16_v2=s_005_all['n_v2_and_plan_feasible'] - s_005_top16['n_v2_and_plan_feasible'],
     )
 
 
@@ -478,14 +499,17 @@ def main() -> int:
             online_exec=online_exec,
             decomposition_02b=extra_02b,
         )
+        i005_16 = inplace_same_set['rm4d_gt005_top16']
+        i005_160 = inplace_same_set['rm4d_gt005_top160']
+        i005_all = inplace_same_set['rm4d_gt005_all']
         i160 = inplace_same_set['rm4d_on_top160']
         iall = inplace_same_set['rm4d_on_all']
         inoff = inplace_same_set['rm4d_off_all']
         print(
-            f"  [{tc}] pool={inplace_same_set['pool_total_l1_pass']} (rm>0:{inplace_same_set['pool_rm4d_pos']}, rm=0:{inplace_same_set['pool_rm4d_zero']}) "
-            f"| rm_top160={i160['n_legacy_feasible']}(v2:{i160['n_v2_and_plan_feasible']}) "
-            f"| rm_all={iall['n_legacy_feasible']}(v2:{iall['n_v2_and_plan_feasible']}) "
-            f"| no_rm4d_all={inoff['n_legacy_feasible']}(v2:{inoff['n_v2_and_plan_feasible']}, zero_only={inplace_same_set['rm4d_zero_only_hits']})",
+            f"  [{tc}] pool={inplace_same_set['pool_total_l1_pass']} (rm>0.05:{inplace_same_set['pool_rm4d_gt_005']}, (0,0.05]:{inplace_same_set['pool_rm4d_band_0_to_005']}, rm=0:{inplace_same_set['pool_rm4d_zero']}) "
+            f"| >0.05 top16={i005_16['n_legacy_feasible']}(v2:{i005_16['n_v2_and_plan_feasible']}) top160={i005_160['n_legacy_feasible']}(v2:{i005_160['n_v2_and_plan_feasible']}) all={i005_all['n_legacy_feasible']}(v2:{i005_all['n_v2_and_plan_feasible']}) "
+            f"| >0 all={iall['n_legacy_feasible']}(v2:{iall['n_v2_and_plan_feasible']}) band(0,0.05]={inplace_same_set['rm4d_band_0_to_005_hits']}(v2:{inplace_same_set['rm4d_band_0_to_005_v2_hits']}) "
+            f"| no_rm4d={inoff['n_legacy_feasible']}(zero_only={inplace_same_set['rm4d_zero_only_hits']})",
             flush=True,
         )
 
