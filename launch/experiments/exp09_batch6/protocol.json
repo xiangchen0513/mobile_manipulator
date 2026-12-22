@@ -1,0 +1,6 @@
+{"seed":42,"seeds":32,"capacity":[1,8,32,128],"pos_m":0.003,"rot_deg":1.5,"buffer_m":0.002,
+"benchmark":"128 deterministic FK goals repeated 3 times per capacity, separate real exact groups",
+"full":"C01..09 dual CS and C06 single, L01/02 CS and L03..08 first S, F0 MoE first, F1 std34=VN20 and std48, C10 diff0107/0189 and D01",
+"online":"K4 original CS order C02 dual C06 single C08 dual plus F1 VN K4. first valid, no reselection",
+"joint":"reference q_pre and flip from Self C02_2v C06_1v C08_2v F1_34. paired front start also for C02 C06 C08.",
+"physical":"short single shelf CPU run. C02 and C06 transferred pose dry run if prior contact. safe cu positive priority C08_2v then F1_48 then F1_34 then C04_2v (max two full cu, prefer F1_34 when available for backend pairing). original F1_34 self once if safe. No offline reselection."}

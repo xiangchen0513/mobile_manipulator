@@ -1,0 +1,14 @@
+{
+  "version": 1, "orders":["C","S","CS","SC"], "budgets":[4,8,16,32,64], "main":"CS", "K":16,
+  "seed":42, "rule":"within-source descending raw score stable; exhaust before switching; first complete plan; safety veto without replacement",
+  "holdout_mm_deg": {
+    "L01":["tall",1020,-35,0,false], "L02":["tall",1090,-35,0,false],
+    "L03":["tall",1020,-35,0,true], "L04":["tall",1090,-35,0,true],
+    "L05":["U",1020,-35,20,false], "L06":["U",1090,-35,20,false],
+    "L07":["U",1020,-35,-65,false], "L08":["U",1090,-35,-65,false]
+  },
+  "tall_mm":[66,52,135], "U_body_mm":[104,104,132],"U_inner_mm":[65,96],"U_bar_mm":[28,22,132],
+  "neighbor_mm":[50,95,170],"neighbor_offset_mm":[-10,95,0],
+  "5D":"screen single poses separately, all allowed flips, no batched route study. Full calls for C10 diff_0189 plus first two dual-IK hits per source per stratum (handle/C10) by UID; if none, first UID, max 13.",
+  "5BF":"single shelf batch: F0 MoE K16, F1 std K16 (keep misses), F1 std_0058 diagnostic, VN_0136 safety fallback only, C06 1v CS and C02 2v CS. No substitution using offline evidence. 120g for F0/F1, equal COM and inertia at body center, same default box material."
+}

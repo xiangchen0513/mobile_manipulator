@@ -1,0 +1,7 @@
+{
+ "arm":"Only six xArm effort targets. Gravity compensation from current articulation model before each step. No payload estimate. Do not change drive or world parameters.",
+ "runs":["A_C02_2v","FF_C02_2v","FF_C06_1v","FF_C08_2v","pair_C08_2v"],
+ "ramp_steps":48,"plateau":120,"step_limit_rad_s":2.0,"peak_tracking_rad":0.08,"feed_fraction":0.75,
+ "stop":"Abort on protection, excessive speed or error, oscillation or sustained projected limit. Require direct effort target readback. Abort dependent trials on dry error.",
+ "C08_gate":"B6 static safety, three dry approaches and improvement C02/C06, approach speed <=0.45 rad/s, no C08 mesh reprojection hit, held-out C08 TCP error <= prior. No alternate."
+}

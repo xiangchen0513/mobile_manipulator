@@ -28,17 +28,26 @@ import numpy as np
 
 from mobile_manipulator.tasks.grasp_executor_6dof import (
     DEFAULT_TCP_OFFSET_Z_M,
+    FINGERTIP_Z_FROM_EEF_M,
     GraspPlanner6D,
     GraspPose6D,
     MAX_SAFE_GRASP_WIDTH_M,
+    PARALLEL_FINGER_CENTER_Z_M,
     PARALLEL_FINGER_MAX_GAP_M,
     TrajectoryPlan,
     UsdCollisionValidator,
+    _fast_box_separation,
     build_grasp_rotation,
     compute_adaptive_pregrasp_opening,
 )
 from mobile_manipulator.perception.observed_grasp_candidates import (
+    EstimatedObjectSpec,
+    FINGER_PAD_BACK_Z_M,
+    FINGER_PAD_HALF_WIDTH_X_M,
+    LINK6_COLLIDER_CENTER,
+    LINK6_COLLIDER_HALF,
     LINK6_COLLIDER_LOCAL_MAX,
+    LINK6_COLLIDER_LOCAL_MIN,
     SingleViewGeometryEstimate,
 )
 
@@ -109,12 +118,51 @@ GRIPPER_CONVENTIONS: dict[str, GripperConvention] = {
         name='vgn_giga_panda',
         approach_axis='+z',
         closing_axis='+y',
-        origin_type='grasp_center',
-        origin_to_grasp_center_m=0.0,
+        origin_type='finger_base',
+        origin_to_grasp_center_m=0.038,
         max_opening_m=0.080,
         finger_depth_m=0.050,
-        requires_checkout_visual_verification=True,
-        notes='ETHZ VGN / UT-Austin GIGA Franka Panda 约定（Z=approach, Y=closing, 原点在指尖中心）；首次接入须用 panda_grasp.py 核验。',
+        requires_checkout_visual_verification=False,
+        notes=(
+            'ETHZ VGN / GIGA Franka Panda 约定（已按 third_party/vgn/src/vgn/vis.py、simulation.py、'
+            'panda/hand.urdf 及 hand.obj/finger.obj 实测核验：+Z=approach, +Y=closing, 原点在指根/掌前平面 '
+            'z_vgn=0，指面覆盖 z_vgn∈[+4.0, +50.25] mm；平移 +38 mm 至夹持中心后与我方 default_tcp=142 mm '
+            '对齐，使我方掌前位于 z_vgn=-0.85 mm、指尖达 z_vgn=+57.96 mm）。'
+        ),
+    ),
+    'edgegrasp_panda': GripperConvention(
+        name='edgegrasp_panda',
+        approach_axis='+z',
+        closing_axis='+y',
+        origin_type='palm_base',
+        origin_to_grasp_center_m=0.055,
+        max_opening_m=0.080,
+        finger_depth_m=0.050,
+        requires_checkout_visual_verification=False,
+        notes=(
+            'Edge-Grasp-Network / VN-EdgeGraspNet (ICRA 2023) Panda 约定（已按 third_party/edge_grasp_network/'
+            'simulator/utility.py::orthognal_grasps、simulation_clutter_bandit.py 及 panda/hand.urdf+hand.obj/finger.obj '
+            '实测核验：+Z=approach, +Y=closing, 原点在 PyBullet panda_hand CoM (z_urdf=+40.0 mm)，'
+            '掌前位于 z_edge=+25.96 mm，指尖位于 z_edge=+72.25 mm，接触边点 des_pos 位于 z_edge=+65.0 mm；'
+            '平移 +55.0 mm 至我方 default_tcp=142.0 mm 后，我方掌前位于 z_edge=+16.15 mm，指尖达 z_edge=+74.97 mm）。'
+        ),
+    ),
+    'graspgenx_xarm_parallel': GripperConvention(
+        name='graspgenx_xarm_parallel',
+        approach_axis='+z',
+        closing_axis='+x',
+        origin_type='palm_base',
+        origin_to_grasp_center_m=DEFAULT_TCP_OFFSET_Z_M,
+        max_opening_m=PARALLEL_FINGER_MAX_GAP_M,
+        finger_depth_m=0.05882,
+        requires_checkout_visual_verification=False,
+        notes=(
+            'GraspGen-X 自定义本平台冻结平行夹爪约定（按官方 gripper_descriptions 规范构造：'
+            '+Z=approach, +X=closing, 原点与 xarm_link6 法兰原点重合，掌前 z=103.15 mm，'
+            '可用夹指腔 z∈[103.15, 161.97] mm，内扫掠体 open=[88.0, 32.0, 58.82] mm @ z=132.56 mm，'
+            'mid=[45.0, 32.0, 58.82] mm @ z=132.56 mm；沿 +Z 平移 DEFAULT_TCP_OFFSET_Z_M=142.0 mm '
+            '与我方内部 GraspPose6D 精确 1:1 对齐，并保留完整厚指 31.93 mm 外部 OBB 独立碰撞审计）。'
+        ),
     ),
 }
 
@@ -429,6 +477,213 @@ class GripperFrameAdapter:
 
 
 # ---------------------------------------------------------------------------
+# 3b. 纯在线持物代理构造与统一夹爪-目标/闭合邻物碰撞检查（兼容外部点云直通方法）
+# ---------------------------------------------------------------------------
+
+_FINGER_BOX_HALF_XYZ_M = np.array([0.01600000, 0.01596467, 0.03346467], dtype=np.float64)
+
+
+def build_online_held_proxy_from_points(
+    target_points_w: np.ndarray | None,
+    *,
+    floor_z_m: float | None = None,
+    min_size_m: float = 0.020,
+    padding_m: float = 0.004,
+    name: str = 'observed_target_pc_aabb',
+) -> tuple[EstimatedObjectSpec | None, np.ndarray | None, dict[str, Any]]:
+    """当无有效几何拟合时，仅基于在线观测目标点云与已知支撑面高度构造保守持物扫掠 AABB 代理。
+
+    严禁读取任何三维真值；显式标注未观测背面/被遮挡体积为未知区域。
+    """
+    if target_points_w is None:
+        return None, None, dict(valid=False, source='none_unchecked', reason='target_points_none', unknown_note='missing_target_points')
+    pts = np.asarray(target_points_w, dtype=np.float64).reshape(-1, 3)
+    pts = pts[np.isfinite(pts).all(axis=1)]
+    if len(pts) < 2:
+        return None, None, dict(valid=False, source='none_unchecked', reason=f'insufficient_target_points({len(pts)})', unknown_note='missing_target_points')
+
+    if len(pts) >= 20:
+        lo = np.percentile(pts, 1.0, axis=0)
+        hi = np.percentile(pts, 99.0, axis=0)
+    else:
+        lo = pts.min(axis=0)
+        hi = pts.max(axis=0)
+
+    lo = lo - float(padding_m)
+    hi = hi + float(padding_m)
+    if floor_z_m is not None:
+        lo[2] = min(float(lo[2]), float(floor_z_m))
+        hi[2] = max(float(hi[2]), float(floor_z_m) + float(min_size_m))
+
+    center = 0.5 * (lo + hi)
+    size = np.maximum(hi - lo, float(min_size_m))
+    T_w = np.eye(4, dtype=np.float64)
+    T_w[:3, 3] = center
+    spec = EstimatedObjectSpec(name=name, shape='cuboid', size=(float(size[0]), float(size[1]), float(size[2])))
+    meta = dict(
+        valid=True,
+        source='observed_target_pointcloud_aabb',
+        n_points=int(len(pts)),
+        center_w=[round(float(v), 4) for v in center],
+        size_xyz_m=[round(float(v), 4) for v in size],
+        unknown_note='observed_surface_aabb_only;unobserved_backside_and_occluded_volume_not_modeled',
+    )
+    return spec, T_w, meta
+
+
+def check_adapted_grasp_online_collisions(
+    grasp: GraspPose6D,
+    obs: GraspObservationInput,
+    *,
+    allowed_flips: tuple[bool, ...] = (False, True),
+    palm_min_gap_m: float = 0.001,
+    approach_samples: int = 5,
+    max_palm_target_hits: int = 3,
+    max_finger_target_hits: int = 3,
+    max_closing_obs_hits: int = 3,
+) -> dict[str, Any]:
+    """统一在线夹爪-目标与闭合邻物碰撞检查（同时适用于解析候选与仅给点云的外部候选）。
+
+    显式区分：
+    - 预期夹持接触：闭合位姿两指内腔（|y| < pre_open/2）内的目标点；
+    - 非预期碰撞：
+      1) 掌部/D435 支架（xarm_link6 OBB）在接近或闭合位姿撞击估计目标 OBB 或观测目标点云；
+      2) 预开口状态双指实体在 pregrasp -> grasp 接近过程中提前撞击观测目标点云；
+      3) 闭合扫掠包络（双指+内腔）在 q_grasp 处包含观测邻物点云（闭合夹到邻物）。
+    """
+    app = np.asarray(grasp.approach_dir_w, dtype=np.float64)
+    app /= max(float(np.linalg.norm(app)), 1e-9)
+    eef_grasp = grasp.eef_position_w()
+    backoff = float(grasp.pregrasp_backoff_m)
+    pre_open = float(grasp.resolved_pregrasp_opening_m())
+    half_y = float(_FINGER_BOX_HALF_XYZ_M[1])
+    y_inner = 0.5 * pre_open
+    y_outer = y_inner + 2.0 * half_y
+    z_f_min = float(PARALLEL_FINGER_CENTER_Z_M - _FINGER_BOX_HALF_XYZ_M[2])
+    z_f_max = float(PARALLEL_FINGER_CENTER_Z_M + _FINGER_BOX_HALF_XYZ_M[2])
+    x_f_half = float(_FINGER_BOX_HALF_XYZ_M[0])
+
+    t_pts = (
+        np.asarray(obs.target_points_w, dtype=np.float64).reshape(-1, 3)
+        if (obs.target_points_w is not None and len(obs.target_points_w) > 0)
+        else np.empty((0, 3), dtype=np.float64)
+    )
+    o_pts = (
+        np.asarray(obs.obstacle_points_w, dtype=np.float64).reshape(-1, 3)
+        if (obs.obstacle_points_w is not None and len(obs.obstacle_points_w) > 0)
+        else np.empty((0, 3), dtype=np.float64)
+    )
+    est = obs.est_geometry if (obs.est_geometry is not None and obs.est_geometry.valid and obs.est_geometry.est_center_w is not None and obs.est_geometry.est_size_xyz is not None) else None
+    obj_box = None
+    if est is not None:
+        T_est = est.world_pose_matrix()
+        obj_box = (T_est[:3, 3], T_est[:3, :3], 0.5 * np.asarray(est.est_size_xyz, dtype=np.float64))
+
+    valid_flips: list[bool] = []
+    best_palm_gap_mm: float | None = None
+    min_palm_hits = 10**9
+    min_finger_hits = 10**9
+    min_close_obs_hits = 10**9
+    best_expected_clamp_pts = 0
+    any_palm_ok = False
+    any_finger_ok = False
+    any_close_obs_ok = False
+
+    fracs = np.linspace(1.0, 0.0, max(2, int(approach_samples)))
+    for fl in allowed_flips:
+        R_eef = grasp.rotation_matrix(flip_180=bool(fl))
+        # 1) 掌部 OBB vs 估计目标 OBB（末端位姿）与观测目标点云（整个接近过程）
+        palm_gap_m = None
+        palm_obb_ok = True
+        if obj_box is not None:
+            palm_box_g = (eef_grasp + R_eef @ LINK6_COLLIDER_CENTER, R_eef, LINK6_COLLIDER_HALF)
+            palm_gap_m = float(_fast_box_separation(palm_box_g, obj_box))
+            palm_obb_ok = palm_gap_m >= float(palm_min_gap_m)
+            if best_palm_gap_mm is None or palm_gap_m * 1000.0 > best_palm_gap_mm:
+                best_palm_gap_mm = palm_gap_m * 1000.0
+
+        palm_hits = 0
+        finger_hits = 0
+        if len(t_pts) > 0:
+            for frac in fracs:
+                eef_t = eef_grasp - float(frac) * backoff * app
+                rel = (t_pts - eef_t[None, :]) @ R_eef
+                in_palm = (
+                    (rel[:, 0] >= LINK6_COLLIDER_LOCAL_MIN[0] - 0.001) & (rel[:, 0] <= LINK6_COLLIDER_LOCAL_MAX[0] + 0.001)
+                    & (rel[:, 1] >= LINK6_COLLIDER_LOCAL_MIN[1] - 0.001) & (rel[:, 1] <= LINK6_COLLIDER_LOCAL_MAX[1] + 0.001)
+                    & (rel[:, 2] >= LINK6_COLLIDER_LOCAL_MIN[2] - 0.001) & (rel[:, 2] <= LINK6_COLLIDER_LOCAL_MAX[2] + 0.001)
+                )
+                palm_hits = max(palm_hits, int(in_palm.sum()))
+
+                # 预开口双指实体（排除两指之间的预期夹持内腔 |y| < y_inner）
+                in_finger_body = (
+                    (np.abs(rel[:, 0]) <= x_f_half + 0.001)
+                    & (rel[:, 2] >= z_f_min - 0.001) & (rel[:, 2] <= z_f_max + 0.001)
+                    & (np.abs(rel[:, 1]) >= y_inner + 0.001) & (np.abs(rel[:, 1]) <= y_outer + 0.001)
+                )
+                finger_hits = max(finger_hits, int(in_finger_body.sum()))
+
+            # 统计闭合位姿两指内腔中的预期目标夹持点数（不计为碰撞）
+            rel_g = (t_pts - eef_grasp[None, :]) @ R_eef
+            in_cavity_t = (
+                (np.abs(rel_g[:, 0]) <= x_f_half + 0.002)
+                & (rel_g[:, 2] >= z_f_min) & (rel_g[:, 2] <= z_f_max)
+                & (np.abs(rel_g[:, 1]) < y_inner + 0.001)
+            )
+            best_expected_clamp_pts = max(best_expected_clamp_pts, int(in_cavity_t.sum()))
+
+        # 2) 闭合扫掠包络 vs 观测邻物点云（防闭合夹到邻物）
+        close_obs_hits = 0
+        if len(o_pts) > 0:
+            rel_o = (o_pts - eef_grasp[None, :]) @ R_eef
+            in_close_o = (
+                (np.abs(rel_o[:, 0]) <= x_f_half + 0.002)
+                & (rel_o[:, 2] >= z_f_min - 0.002) & (rel_o[:, 2] <= z_f_max + 0.002)
+                & (np.abs(rel_o[:, 1]) <= y_outer + 0.002)
+            )
+            close_obs_hits = int(in_close_o.sum())
+
+        fl_palm_ok = bool(palm_obb_ok and palm_hits <= int(max_palm_target_hits))
+        fl_finger_ok = bool(finger_hits <= int(max_finger_target_hits))
+        fl_close_ok = bool(close_obs_hits <= int(max_closing_obs_hits))
+        any_palm_ok = any_palm_ok or fl_palm_ok
+        any_finger_ok = any_finger_ok or fl_finger_ok
+        any_close_obs_ok = any_close_obs_ok or fl_close_ok
+        min_palm_hits = min(min_palm_hits, palm_hits)
+        min_finger_hits = min(min_finger_hits, finger_hits)
+        min_close_obs_hits = min(min_close_obs_hits, close_obs_hits)
+
+        if fl_palm_ok and fl_finger_ok and fl_close_ok:
+            valid_flips.append(bool(fl))
+
+    ok = len(valid_flips) > 0
+    if ok:
+        reject_reason = 'ok'
+    elif not any_palm_ok:
+        reject_reason = 'col:palm_hits_target'
+    elif not any_finger_ok:
+        reject_reason = 'col:finger_early_hit_target'
+    elif not any_close_obs_ok:
+        reject_reason = 'col:closing_hits_obstacle'
+    else:
+        reject_reason = 'col:combined_flip_conflict'
+
+    return dict(
+        ok=ok,
+        allowed_flips=tuple(valid_flips),
+        reject_reason=reject_reason,
+        palm_ok=any_palm_ok,
+        palm_gap_mm=round(best_palm_gap_mm, 2) if best_palm_gap_mm is not None else None,
+        palm_target_hits=0 if min_palm_hits == 10**9 else int(min_palm_hits),
+        finger_approach_ok=any_finger_ok,
+        finger_approach_target_hits=0 if min_finger_hits == 10**9 else int(min_finger_hits),
+        closing_obs_ok=any_close_obs_ok,
+        closing_obs_hits=0 if min_close_obs_hits == 10**9 else int(min_close_obs_hits),
+        expected_clamping_target_points=int(best_expected_clamp_pts),
+    )
+
+
+# ---------------------------------------------------------------------------
 # 4. 四阶段解耦比较管线（原始抓姿 -> 夹爪适配 -> 统一规划 -> 完整物理执行挂接）
 # ---------------------------------------------------------------------------
 
@@ -439,6 +694,7 @@ class PlannedProposalItem:
     pre_rank: int
     rm4d_score: float | None = None
     palm_gap_mm: float | None = None
+    online_collision_audit: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -455,6 +711,10 @@ class FourStageEvaluationResult:
     stage3_failure_stages: dict[str, int]
     planned_feasible: list[PlannedProposalItem]
     timings_ms: dict[str, float]
+    held_object_checked: bool = False
+    held_object_proxy_source: str = 'none_unchecked'
+    held_object_unknown_note: str = ''
+    collision_audit_summary: dict[str, Any] = field(default_factory=dict)
 
 
 def evaluate_proposals_four_stages(
@@ -473,12 +733,17 @@ def evaluate_proposals_four_stages(
     target_world_pose: np.ndarray | None = None,
     validator_scene_poses: dict[str, np.ndarray] | None = None,
     validator_target_prefix: str = '',
+    enable_online_gripper_target_check: bool = True,
+    require_held_object_check: bool = True,
+    check_closing_sweep: bool = True,
 ) -> FourStageEvaluationResult:
     """在统一夹爪适配与运动规划器下，独立评测任意方法输出的候选列表。
 
     - 若 `rm4d_min_threshold is None`，不强制启用 RM4D 预筛（完全尊重外部方法原始候选排序）；
     - 若 `use_method_raw_score_order=True`，按方法自身 `raw_quality_score` 降序截取预算 `k_plan_budget`，
-      便于公平对比“外部网络原生排序”与“RM4D/混合排序”。
+      便于公平对比“外部网络原生排序”与“RM4D/混合排序”；
+    - 当 `target_object_spec` 缺失且 `obs.est_geometry` 不可用时，优先由 `obs.target_points_w` 自动构建
+      纯在线持物 AABB 代理（严禁真值补齐），若仍缺失且 `require_held_object_check=True`，则明确拒绝并记为未检查。
     """
     t0 = time.perf_counter()
     source_name = proposals[0].source_method if proposals else 'empty'
@@ -499,13 +764,23 @@ def evaluate_proposals_four_stages(
         l1_pass_list.append(ad)
     t_adapt_ms = (time.perf_counter() - t0) * 1000.0
 
-    # 可选 RM4D 评分 / 预筛（默认不强制！）
-    scored: list[tuple[float, float | None, AdaptedGraspCandidate]] = []
+    # 在线夹爪-目标/闭合邻物碰撞检查 + 可选 RM4D 评分/预筛（不强制 RM4D！）
+    scored: list[tuple[float, float | None, AdaptedGraspCandidate, tuple[bool, ...], dict[str, Any]]] = []
     bx = np.array([[float(obs.base_pose_w[0])]], dtype=np.float64)
     by = np.array([[float(obs.base_pose_w[1])]], dtype=np.float64)
     byaw = float(obs.base_pose_w[2])
     for ad in l1_pass_list:
         assert ad.grasp is not None
+        allowed_flips = tuple(ad.proposal.metadata.get('allowed_flips', (False, True)))
+        col_audit: dict[str, Any] = {}
+        if enable_online_gripper_target_check:
+            col_audit = check_adapted_grasp_online_collisions(ad.grasp, obs, allowed_flips=allowed_flips)
+            if not col_audit['ok']:
+                rk = str(col_audit['reject_reason'])
+                rej_reasons[rk] = rej_reasons.get(rk, 0) + 1
+                continue
+            allowed_flips = tuple(col_audit['allowed_flips'])
+
         rm_s: float | None = None
         if rm4d is not None:
             rm_s = float(rm4d.query_base_scores(
@@ -522,22 +797,46 @@ def evaluate_proposals_four_stages(
             rank_score = rm_s
         else:
             rank_score = 0.0
-        scored.append((rank_score, rm_s, ad))
+        scored.append((rank_score, rm_s, ad, allowed_flips, col_audit))
 
     scored.sort(key=lambda x: -x[0])
     to_plan = scored[:max(0, int(k_plan_budget))]
 
-    # 若外部方法未提供显式拟合几何，可用实测目标点云 AABB 构造纯在线持物扫掠包围盒
-    if target_object_spec is None and obs.est_geometry is not None and obs.est_geometry.valid:
+    # 统一构造持物扫掠碰撞代理（优先级：调用方显式指定 -> 在线几何拟合 -> 在线观测目标点云 AABB -> 明确记为未检查）
+    held_proxy_source = 'none_unchecked'
+    held_unknown_note = 'no_held_object_proxy_available'
+    if target_object_spec is not None and target_world_pose is not None:
+        held_proxy_source = 'caller_provided'
+        held_unknown_note = 'caller_provided_spec'
+    elif obs.est_geometry is not None and obs.est_geometry.valid:
         target_object_spec = obs.est_geometry.to_estimated_spec('estimated_target')
         target_world_pose = obs.est_geometry.world_pose_matrix()
+        held_proxy_source = 'est_geometry'
+        held_unknown_note = (
+            'est_geometry_depth_uncertain'
+            if getattr(obs.est_geometry, 'geometry_uncertain', False)
+            else 'est_geometry_fitted_obb'
+        )
+    else:
+        pc_spec, pc_T, pc_meta = build_online_held_proxy_from_points(
+            obs.target_points_w, floor_z_m=obs.floor_z_m,
+        )
+        if pc_spec is not None and pc_T is not None:
+            target_object_spec = pc_spec
+            target_world_pose = pc_T
+            held_proxy_source = str(pc_meta['source'])
+            held_unknown_note = str(pc_meta['unknown_note'])
+        else:
+            held_proxy_source = 'none_unchecked'
+            held_unknown_note = str(pc_meta.get('reason', 'missing_target_points'))
+
+    held_object_checked = bool(target_object_spec is not None and target_world_pose is not None)
 
     t_p0 = time.perf_counter()
     stage3_failures: dict[str, int] = {}
     feasible_items: list[PlannedProposalItem] = []
-    for rk, (_, rm_s, ad) in enumerate(to_plan, 1):
+    for rk, (_, rm_s, ad, allowed_flips, col_audit) in enumerate(to_plan, 1):
         assert ad.grasp is not None
-        allowed_flips = tuple(ad.proposal.metadata.get('allowed_flips', (False, True)))
         plan = planner.plan(
             q_plan_start, ad.grasp, obs.base_pose_w,
             validator=validator,
@@ -547,6 +846,9 @@ def evaluate_proposals_four_stages(
             target_world_pose=target_world_pose,
             early_exit=True,
             allowed_flips=allowed_flips,
+            held_object_proxy_source=held_proxy_source,
+            require_held_object_check=require_held_object_check,
+            check_closing_sweep=check_closing_sweep,
         )
         if plan.valid:
             feasible_items.append(PlannedProposalItem(
@@ -554,7 +856,12 @@ def evaluate_proposals_four_stages(
                 plan=plan,
                 pre_rank=rk,
                 rm4d_score=rm_s,
-                palm_gap_mm=ad.proposal.metadata.get('palm_gap_mm'),
+                palm_gap_mm=(
+                    ad.proposal.metadata.get('palm_gap_mm')
+                    if ad.proposal.metadata.get('palm_gap_mm') is not None
+                    else col_audit.get('palm_gap_mm')
+                ),
+                online_collision_audit=col_audit,
             ))
         else:
             if plan.q_grasp is None:
@@ -563,7 +870,11 @@ def evaluate_proposals_four_stages(
                 st = 'L3_transit_pregrasp'
             else:
                 rsn = str((plan.approach_validation.reason if plan.approach_validation and not plan.approach_validation.valid else plan.reason) or '')
-                if 'micro_lift' in rsn:
+                if 'held_object_unchecked' in rsn:
+                    st = 'L4_held_object_unchecked'
+                elif 'closing_sweep' in rsn:
+                    st = 'L4_closing_neighbor_pinch'
+                elif 'micro_lift' in rsn:
                     st = 'L4_micro_lift'
                 elif 'extract' in rsn:
                     st = 'L4_shelf_extract'
@@ -591,5 +902,18 @@ def evaluate_proposals_four_stages(
             adapt_ms=round(t_adapt_ms, 2),
             plan_ms=round(t_plan_ms, 2),
             total_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+        ),
+        held_object_checked=held_object_checked,
+        held_object_proxy_source=held_proxy_source,
+        held_object_unknown_note=held_unknown_note,
+        collision_audit_summary=dict(
+            enable_online_gripper_target_check=bool(enable_online_gripper_target_check),
+            require_held_object_check=bool(require_held_object_check),
+            check_closing_sweep=bool(check_closing_sweep),
+            n_palm_target_rej=int(rej_reasons.get('col:palm_hits_target', 0)),
+            n_finger_early_rej=int(rej_reasons.get('col:finger_early_hit_target', 0)),
+            n_closing_obs_rej=int(rej_reasons.get('col:closing_hits_obstacle', 0)),
+            n_closing_sweep_plan_rej=int(stage3_failures.get('L4_closing_neighbor_pinch', 0)),
+            n_held_unchecked_rej=int(stage3_failures.get('L4_held_object_unchecked', 0)),
         ),
     )

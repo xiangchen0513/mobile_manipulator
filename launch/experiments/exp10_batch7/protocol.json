@@ -1,0 +1,8 @@
+{"version":1,"frame":"world flange G/P, m rad","reach_margin_mm":8,"obb_margin_mm":10,
+ "D":"reject only static tool G/P OBB penetration >10mm. nominal approach and closing overlap are flags",
+ "pools":["B6 804 independent endpoints plus B6 online K4","B4 coverage all ranked","B5 extended all ranked"],
+ "budget":"K4 views and K4 actual candidate calls in rank order, count unknowns",
+ "ik":"seed42 shared prefixes 1/4/8/32, 3mm 1.5deg, B6 all, capacity8, early off. time paired repeated 4 seeds, known q kept apart",
+ "control":"B6 nominal plans, C02 C06 dry training, C08 held out, 120Hz, no change to gravity, friction, grasp or verdict",
+ "F":"B6 self and cu F1_34, B5 F1_48 close frame, compare actual vs rigid vs observed proxy and virtual wall"
+}

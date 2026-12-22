@@ -73,16 +73,17 @@ SCENE_NAMES = ('empty', 'tabletop40', 'occlusion40', 'tabletop40_wide', 'occlusi
                'exp03a5_shelf25', 'exp03a5_shelf30', 'exp03a5_shelf35', 'exp03a5_shelf40', 'exp03a5_shelf45',
                'exp03c_shelf35', 'exp03c_shelf30', 'exp03c_shelf35_open',
                'exp04_rack35', 'exp04_rack30',
-               'exp04_rack35_ycb', 'exp04_rack30_ycb', 'exp04_table50_ycb', 'exp04_rack35_mixed')
+               'exp04_rack35_ycb', 'exp04_rack30_ycb', 'exp04_table50_ycb', 'exp04_rack35_mixed', 'exp04_table50_mixed')
 
 
 def get_scene_cfg(name):
-    if name in ('exp04_rack35_ycb', 'exp04_rack30_ycb', 'exp04_table50_ycb', 'exp04_rack35_mixed'):
+    if name in ('exp04_rack35_ycb', 'exp04_rack30_ycb', 'exp04_table50_ycb', 'exp04_rack35_mixed', 'exp04_table50_mixed'):
         from mobile_manipulator.assets.ycb_registry import build_ycb_shelf_object_specs
         from mobile_manipulator.scene.unified_shelf_scene import EXP03C_DEFAULT_OBJECTS, UnifiedShelfSceneCfg
 
         ycb_objs = build_ycb_shelf_object_specs(require_converted_usd=True)
-        if name == 'exp04_table50_ycb':
+        if name in ('exp04_table50_ycb', 'exp04_table50_mixed'):
+            objs = (EXP03C_DEFAULT_OBJECTS + ycb_objs) if name == 'exp04_table50_mixed' else ycb_objs
             return UnifiedShelfSceneCfg(
                 shelf_clearance_m=0.35,
                 include_side_walls=False,
@@ -93,7 +94,7 @@ def get_scene_cfg(name):
                 frame_color=(0.24, 0.27, 0.31),
                 enable_indoor_lighting=True,
                 enable_shelf_led_strip=False,
-                objects=ycb_objs,
+                objects=objs,
                 default_target_name=ycb_objs[0].name,
             )
         clr = 0.30 if name == 'exp04_rack30_ycb' else 0.35

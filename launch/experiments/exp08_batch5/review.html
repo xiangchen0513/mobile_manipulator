@@ -1,0 +1,82 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>第五批 · 厚指与局部接触</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;color:#173547;margin:0 auto;max-width:1440px;background:#f1f5f8}
+header{background:#133344;color:#f5fbff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h2{margin:0;font-size:20px}section{padding:12px 24px}select,button{padding:8px 10px;border:1px solid #b8cbd8;border-radius:6px;background:white;color:#123348;font:inherit;max-width:100%}
+button{cursor:pointer}button:hover{background:#d7f5f0}#plot{height:65vh;min-height:440px}#metrics{display:flex;gap:24px;flex-wrap:wrap;font-variant-numeric:tabular-nums}b{color:#006e71}
+#uid{font-size:13px;overflow-wrap:anywhere;color:#567}small{color:#536977}label{white-space:nowrap}
+</style>
+<header><h2>厚指抓取　/　计划、实测与接触</h2><span>第五批　·　毫米　·　法兰坐标</span></header>
+<section><select id="pick"></select> <select id="phase"></select> <button id="switch">切换到剖面</button>
+<label id="slice" hidden>截面 X <input type="range" min="-16" max="16" step=".25" value="0" id="x"><span id="val"></span></label>
+<label><input type="checkbox" id="palm" checked>掌部</label> <label><input type="checkbox" id="reports">零冲量报告</label>
+<div id="uid"></div><div id="metrics"></div></section><div id="plot"></div>
+<section><b>读图</b>　左指为 +Y，右指为 −Y。模型坐标取实测阶段末帧或计划终点。剖面只切目标，色块表示夹爪和进近区域。接触点来自整段逐步记录，在随物系中对齐到末帧，剖面内投影展示全部接触点。图中网格与 PhysX 烘焙碰撞体可能不同。<br>
+<small>三维拖动旋转，滚轮缩放。实测阶段只对本批四幕开放。上方跨度及偏心来自理想轨迹，不能证明稳定。带把 F1 第 48 名属于全池探针。控制件为人工几何。L05–08 显示允许集合中第一翻转分支。阶段末相对位置可随物体脱落而变化。</small></section>
+<script>/*PLOTLY*/</script><script>
+const D=/*DATA*/, $=id=>document.getElementById(id),[hx,hy,back,tip,pc,ph]=D.grip;
+const names={ideal:'计划 · 预开终点',approach:'进近末',close:'闭合末',micro_lift:'微抬末',extract:'出架末',hold:'保持末'};
+D.cases.forEach((r,i)=>$('pick').add(new Option(r.title,i)));
+let section=false;
+const col=(v,j)=>v.map(p=>p===null?null:p[j]),fmt=v=>v==null?'—':v.toFixed(2);
+function mesh(v,f,name,color,opacity){return {type:'mesh3d',name,color,opacity,showlegend:true,flatshading:true,x:col(v,0),y:col(v,1),z:col(v,2),i:col(f,0),j:col(f,1),k:col(f,2)}}
+function change(){
+ let r=D.cases[+$('pick').value];$('phase').length=0;
+ for(let k in r.frames)$('phase').add(new Option(names[k],k));
+ if(r.key==='F1'&&r.frames.hold)$('phase').value='hold';draw()
+}
+function draw(){
+ let r=D.cases[+$('pick').value],a=r.frames[$('phase').value],d=r.diag,m=D.meshes[r.key],h=a.gap/2;
+ let v=m.v.map(p=>[0,1,2].map(j=>p.reduce((s,x,i)=>s+(x-a.e[i])*a.R[i][j],0))), traces=[];
+ let plane=+$('x').value;
+ $('slice').hidden=!section;$('val').textContent=plane;$('switch').textContent=section?'切换到三维':'切换到剖面';
+ $('uid').textContent=r.uid+'　'+(a.step?'物理步 '+a.step:'离线诊断')+'　'+(d.hit||[]).join(' / ');
+ $('metrics').innerHTML=[['当前指距',fmt(a.gap)],['旧需求',fmt(d.old_gap)],['腔内跨度',fmt(d.span)],['偏心',fmt(d.offset)],['先触指距',fmt(d.first)],['局部审计',d.state||'—']].map(([n,s])=>'<span>'+n+'　<b>'+s+'</b></span>').join('');
+ function box(c,u,name,color,alpha){
+  if(section){
+   if(Math.abs(c[0]-plane)>u[0])return;
+   traces.push({type:'scatter',mode:'lines',x:[-1,1,1,-1,-1].map(s=>c[1]+s*u[1]),y:[-1,-1,1,1,-1].map(s=>c[2]+s*u[2]),name,line:{color,width:1},fill:'toself',opacity:alpha});
+  }else{
+   let pts=Array.from({length:8},(_,i)=>c.map((p,j)=>p+u[j]*(i&(1<<j)?1:-1)));
+   traces.push(mesh(pts,[[0,1,3],[0,3,2],[4,5,7],[4,7,6],[0,4,6],[0,6,2],[1,5,7],[1,7,3],[0,1,5],[0,5,4],[2,3,7],[2,7,6]],name,color,alpha))
+  }
+ }
+ if(!section)traces.push(mesh(v,m.f,'目标表面','#62949b',.43));
+ if(section)box([0,0,(back+tip-(a.L||0))/2],[hx,h,(tip-back+(a.L||0))/2],'指间通道','#94e8cd',.28);
+ for(let s of [-1,1]){
+  box([0,s*(h+hy),(back+tip)/2],[hx,hy,(tip-back)/2],s<0?'右指':'左指',s<0?'#e88836':'#416dc7',.53);
+  if(section&&a.L)box([0,s*(h+hy),back-a.L/2],[hx,hy,a.L/2],'进近扫掠','#bf7a79',.23)
+ }
+ if($('palm').checked)box(pc,ph,'掌部','#6d7394',.25);
+ if(section){
+  let paths=[[],[],[]];
+  for(let face of m.f){
+   let p=[];
+   for(let i=0;i<3;i++){
+    let A=v[face[i]],B=v[face[(i+1)%3]];
+    if((A[0]>plane)===(B[0]>plane))continue;
+    p.push(A.map((x,j)=>x+(B[j]-x)*(plane-A[0])/(B[0]-A[0])))
+   }
+   if(p.length===2){
+    let ys=p.map(q=>q[1]), ts=[0,1];
+    for(let y of [-h-2*hy,-h,h,h+2*hy]){
+     let t=(y-ys[0])/(ys[1]-ys[0]);if(t>0&&t<1)ts.push(t)
+    }
+    ts.sort((x,y)=>x-y);
+    let interp=t=>p[0].map((x,j)=>x+t*(p[1][j]-x));
+    for(let i=1;i<ts.length;i++){
+     let A=interp(ts[i-1]),B=interp(ts[i]),y=Math.abs((A[1]+B[1])/2);
+     paths[y<=h?0:y<=h+2*hy?1:2].push(A,B,null)
+    }
+   }
+  }
+  paths.forEach((q,i)=>{if(q.length)traces.push({type:'scatter',mode:'lines',name:['指间投影','厚指投影','指外投影'][i],line:{color:['#087869','#bd3544','#6d8094'][i],width:3},x:col(q,1),y:col(q,2)})})
+ }
+ for(let [name,q] of Object.entries(a.pts)){
+  if(name==='接近报告'&&!$('reports').checked)continue;
+  traces.push({type:section?'scatter':'scatter3d',mode:'markers',name,marker:{size:section?4:3,color:({'左指冲量':'#14358d','右指冲量':'#bd4400','掌部冲量':'#b51a82','接近报告':'#a3977f'})[name]},x:col(q,section?1:0),y:col(q,section?2:1),...(section?{}:{z:col(q,2)})})
+ }
+ Plotly.react('plot',traces,{margin:{l:section?55:5,r:8,t:8,b:section?42:4},legend:{orientation:'h',y:1.03},scene:{aspectmode:'data',camera:{eye:{x:1.6,y:-1,z:.65}}},xaxis:{title:{text:'Y · 闭合'}},yaxis:{scaleanchor:'x',title:{text:'Z · 进近'}}},{responsive:true,displaylogo:false})
+}
+$('pick').onchange=change;$('phase').onchange=$('palm').onchange=$('reports').onchange=draw;$('x').oninput=draw;$('switch').onclick=()=>{section=!section;draw()};change()
+</script></html>

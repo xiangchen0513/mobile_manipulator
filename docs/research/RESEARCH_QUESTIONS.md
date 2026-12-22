@@ -6,9 +6,15 @@
 
 ## 当前焦点
 
+**2026-12-22 工程准备**　先按[模块任务书](20261222_gemini_modular_refactor.md)验证能否在同一观测下单独替换抓姿生成器、独立 IK 或完整规划器，并追溯每条候选的站位、翻转、关节解及拒绝原因。保留当前研究结论和控制保护中止状态，后续实验范围见[交接](20261222_gemini_handoff.md#评审后待定)。
+
 | 时机 | 先解决什么 | 什么证据能帮助决定下一步 |
 |---|---|---|
-| Exp04 v0.1 收尾后，待评审 | Q1、Q3–Q5　原位没找到抓法，差在观测、候选还是搜索？ | 对 02B/C/D、04C/D 重放同一候选与姿态，逐项替换几何、采样和搜索预算。先核对坐标系、关节限位和末端定义 |
+| **第七批当前评审点** | Q2、Q4、Q5　怎样在保留已有解的前提下减少无效求解？怎样同时约束运动跟踪和夹后转动？ | [前筛](experiments/exp10_batch7/20261222_1025_7cd.md)保留现有成功翻转，[分支对照](experiments/exp10_batch7/20261222_1026_7e.md)显示少初值仍漏构型。[控制反例](experiments/exp10_batch7/20261222_1023_7ab.md)要求先查速度与撤销振荡，[F1 回放](experiments/exp10_batch7/20261222_1028_7f.md)要求按障碍方向检查微抬后占用。 |
+| **第六批历史评审点** | Q2、Q4、Q5　怎样避免已有分支被优化丢失、预抓代理误判和毫米级跟踪风险？ | [能力矩阵](experiments/exp09_batch6/20261221_2342_matrix.md)显示球模型与 OBB 有冲突，指定预抓可用，IK 失败需保留未决。优先评审已知 q 保留、空腔代理、驱动稳态偏差与速度读回。[实测](experiments/exp09_batch6/20261221_2341_6cd.md)已完成 F1 共同首解单次验收，浅入孔夹杆微抬相对位移约 47 mm。暂不改控制，不开展站位、主动观察或训练。 |
+| **第五批历史评审点** | Q2、Q4、Q5　如何把预算外入孔夹杆转成预算内首选，如何识别进近早触与局部失稳？ | [几何审计](experiments/exp08_batch5/20261221_1905_5a.md)修正 5 条旧拒首解。[组合与留出](experiments/exp08_batch5/20261221_1906_5cde.md)显示旧双视 9/10、新合成 2/8。[物理验证](experiments/exp08_batch5/20261221_1907_5bf.md)中 F1 第 48 名越过孔中面并严格取出一次，K16 仍无解。优先验证 std 第 34 / VN 第 20 共同首解，核查 C06 进近受力与 C02 掌触的跟踪偏差。站位、主动观察和训练继续暂缓。 |
+| **第四批历史评审点** | Q2、Q4、Q5　局部结构是否可见、网络是否给出合适的指位、原位能否计划并保持？ | [按 ID 核查](experiments/exp07_batch4/20261221_1620_4ab.md)与[勘误](experiments/exp07_batch4/20261221_1625_errata.md)。先审超宽对照的穿孔进退、偏心及接触，区分预算内首选与全池覆盖。站位、可达性路线、主动观察和训练暂缓。 |
+| **第三批历史提议（本轮暂缓）** | Q2、Q4、Q5　① 针对“全池 `9/10` 覆盖 vs 原生 `K=16` 仅 `4–5/10`”的排序截断缺口，推进 **ComfortRM4D vs cuRobo 批量 IK** 正式消融与可达性筛选路线；② 复用 `candidate_store/`（含 `1,034` `base_ik_unreachable` 与 `4,929` `unplanned` 候选）开展底盘 `(x,y,yaw)` 联合站位优化（解锁 `C10`）；③ 结合 3D.2 多维诊断（偏心/对置角/未知度）避免高偏心低头与浅咬滑脱 | 已归档 [3A 环境报告](experiments/exp06_batch3/20261221_task3a_local_env_report.md)、[3B GraspGen-X 报告](experiments/exp06_batch3/20261221_task3b_graspgenx_report.md)、[3C EdgeGraspNet 报告](experiments/exp06_batch3/20261221_task3c_edgegrasp_report.md)、[3D 候选库与诊断可视化报告](experiments/exp06_batch3/20261221_task3d_candidates_diag_viz_report.md)、[3E 统一对比与 PhysX 报告](experiments/exp06_batch3/20261221_task3e_unified_benchmark_physx_report.md) |
 | 归因清楚后 | Q2、Q8　原位多算、补看或换位各值多少？ | 在相同初态下比较原位多算、原位补观、换位免复观和换位复观。全任务比较成功与扰动，共同成功任务比较时间，另列无解误判与超时 |
 | 策略试训前 | Q6–Q10 如何记住过去、识别无效循环、及时提交或结束？学习哪个决策？ | 共同预算、强规则、典型往返与退化轨迹、失败分类和训练目标 |
 | 扩大训练或提出泛化结论前 | Q11–Q12 是否在新布局、新物体和真实物理执行中保持收益？ | 预先划分数据，冻结评测口径，复核代理与连续 PhysX 的差异 |
@@ -67,6 +73,16 @@
 **Q12　如何知道是哪一步带来了提升？**　同初态尽量固定感知权限、候选池、规划器、执行器版本、预算和收尾规则。分开测允许历史复用与强制复观，核实实际观察次数和运动终点。保留固定底盘、分阶段、联合贪心、首帧分流等相关对照。成功率相近时比较共同成功任务的时间和风险。样本按布局统计，结果包含反例。选型前查相邻工作做法，形成稳定结果后再论证独立贡献。
 
 ## 复盘记录
+
+**2026-12-22 第七批　Q2、Q4、Q5**　固定底盘和完整法兰目标下，可按臂展上界拒绝越界请求，局部 OBB 深交只约束同模型，边界另审。C10 H110/1 两筛均过仍未命中舒适 IK。正例 UID 112 有已知合格 q，32 初值仍漏；保留原解和未决标签。C02 静止改善与运动保护中止同时成立，留出与带目标退化风险未测。F1 刚性随持对第 34 名高估下方退出余量约 24–28 mm，需区分角点运动、接触滑移与真实碰撞。见[第七批报告](experiments/exp10_batch7/)。
+
+**2026-12-21 第四批　Q2、Q4、Q5**　[4A/B](experiments/exp07_batch4/20261221_1620_4ab.md)与[4C–F](experiments/exp07_batch4/20261221_1626_4cdef.md)显示原杯背把正面远端为零点，左斜能补到远端；std 在 C08 双视五种子中仅一次 K16 规划命中，该种子新测完整取出，证据指向单壁。原杯外捏有提案但无全池完整解。超宽件穿孔候选仅在预算外，凸缘有首选，均未测物理。下次用带把/无把匹配件检查偏心滑移、实体接触、完整出架与保持。未验证主动动作收益或站位必要性。第三批真值选例及历史归因按[独立勘误](experiments/exp07_batch4/20261221_1625_errata.md)解释。
+
+**2026-12-21　Q1、Q2、Q3、Q4、Q5、Q8**　[3A 环境报告](experiments/exp06_batch3/20261221_task3a_local_env_report.md)、[3B GraspGen-X 报告](experiments/exp06_batch3/20261221_task3b_graspgenx_report.md)、[3C EdgeGraspNet 报告](experiments/exp06_batch3/20261221_task3c_edgegrasp_report.md)、[3D 候选库与诊断可视化报告](experiments/exp06_batch3/20261221_task3d_candidates_diag_viz_report.md)与[3E 统一对比与 PhysX 报告](experiments/exp06_batch3/20261221_task3e_unified_benchmark_physx_report.md) → `UnifiedLocalEnvironment` 在真实四底盘变换（平移 `+140 mm` / 偏航 `-16.1°`）下跨帧误差仅 `0.25–0.28 mm`，并实证 `10 mm` 粗体素致薄壁杯沿 `9.69%` 掠射重影与 `C10` 间隙 `+3.2 mm` 虚增；新复现的 `GraspGen-X`（纯扩散 `373 ms / 1.03 GB`）、`VN-EdgeGraspNet` 与 `EdgeGraspNet-std`（`292 ms / 0.30 GB`）在严格冻结厚指下全池覆盖均达 **`9/10`（`C01–C09` 含 `025_mug 4/4`）**，真实 120 Hz PhysX 达成 **`7/12` 出架保持 2 s（`5/12` 零意外接触：`GraspGen-X` 攻克 `C02/C04` 长盒、`EdgeGraspNet-std` 攻克 `C02` 与 `C08` 背把 `025_mug` 零意外接触完整取出）**；反例同步暴露：① 无可达性筛选的原生 `K=16` 截断将 `9/10` 压至 `4–5/10`；② `C10` 全池 `30–65` 本体无碰却原位 `0` 可达；③ 26 幕历史+本轮 PhysX 共同证伪单一 `15 mm` 夹深阈值，主因是偏心倾覆（`E04/E10` `48–51 mm` 偏心低头 `30–31°` 差 `0.06 cm`）与浅咬高角（`E06/E09`）且在线部分视角会反转简单双侧指标 → 暂定以“高分辨率点云输入 + `GraspGen-X / EdgeGraspNet-std` 作为成熟 6-DoF 候选底座 + `GraspCandidateStore` 解耦存储 + `cuRobo` 精规划”为统一基础设施，下一阶段复查条件为：完成 RM4D vs cuRobo 批量 IK 可达性筛选正式消融、解锁 `C10` 的底盘 `(x,y,yaw)` 联合站位优化，以及在实体动态障碍与学习分割上扩展验证。
+
+**2026-12-18 晚　Q1、Q3、Q4、Q5、Q8**　[2A cuRobo 报告](experiments/exp05_curobo/20261218_task2a_curobo_xarm6_report.md)、[2B VGN 报告](experiments/exp05_vgn/20261218_task2b_vgn_replay_report.md)与[2C 联合 PhysX 报告](experiments/exp05_curobo/20261218_task2c_joint_cross_and_physx_report.md) → cuRobo 已完成 xArm6 对齐（FK 差 `≤0.00018 mm`），在严守舒适限位与 15 轴 OBB 审计下挽救 `6/6` 自研 `L2_ik` 误拒（含 `C04 off_0035` PhysX 0 掌触通关）并实证 3D 绕障（`D01` 真实 PhysX 净空 `+6.53 mm`，需 `sphere_buffer=8 mm` + 独立 OBB 审计），同时证实 `RM4D` 仅排序 `83.0%` 优于硬筛 `67.0%`、原始硬件限位额外解 100% 超腕部线束保护；官方 VGN 预训练因 360° 顶视无方向 NMS（原仓 `1/10` → 前向锥 Pre-NMS `6/10` 含 `C10 2v`）、`7.5 mm` 粗体素与冻结厚指冲突（`025_mug 0/4`）以及低平前视 TSDF 窄带畸变致指尖偏浅（`0.9–6.3 mm`，真实 PhysX `0/6` 但 `offline_v2` 误标 `True`）未能直接产出稳态实机抓取 → 暂定保留自研快筛 + 按需路由 cuRobo（因单候选 `5.03 s` 不宜全池 `K=16` 盲跑），优先补齐有效夹持咬合深度校验，并在下一轮评审确定更适配低平货架与冻结厚指的局部点云抓取生成器。
+
+**2026-12-18　Q1、Q4、Q5**　[第一批诊断报告](experiments/exp04_batch1_diag/20261218_batch1_collision_graded_mug_replay_report.md)与[上轮计时勘误](experiments/exp04_random_dev/20261218_zero_plan_attribution_and_offcenter_abcd_report.md) → 补齐外部纯点云路径掌部/早碰/闭合扫掠/点云 `held_spec` 代理与 120 Hz 分阶段接触审计，反例实测捕获仅 `1.23 mm` 漂移的 `C10` 撞邻物（`222` 步）与 `C03/C04 2v` 次毫米掌隙轻触（`3,050–3,144` 步，因 `C` 将 `0.64 mm` 居中解排在 `+4.5..+9.5 mm` 偏心解之前）；核实 `025_mug` PhysX 凸分解未封孔（`17×36 mm` 小于 `32×31.9 mm` 冻结手指）与中空杯腔（`Ø72 mm`），离线杯沿夹持 `4/4` 零意外接触通关而在线 A/C `0/4`；10 组分级条件（桌面 vs 空架 + `C09` 纯视线/`C10` 纯通道）已存为 `obs_replay_v1`（`42.4 s` 零 Isaac 回放）→ 暂定保留冻结夹爪与 `80 mm` 阈值、不自改窄掌隙排序参数，待评审后以该回放集进入第二批 VGN 复现，并核查 VGN 能否在 `025_mug` 产出局部杯沿解及对朝背把手的后撤估计。
 
 **2026-12-17　Q1–Q5、Q8、Q12**　[60 幕报告](experiments/exp04_rack_dev/20261217_exp04_rack_dev_v01_60ep_baseline_report.md)与[逐幕复核及 19 篇文献对照](literature/20261218_mobile_grasp_group_meeting.md)。6 个原位参考零解主任务里 B3 完成 4 个，02B 则相反。固定底盘允许补观，参考网格与在线候选也不同。冻结场景，先查两类分歧。B5 在 18 个主任务中一视零移完成 13 个。53 次实际抓取均通过当前任务判据，11 次与离线规则分歧，未执行候选没有物理结果。暂时不能用这些记录估计物理失败分类能力。
 

@@ -2,6 +2,12 @@
 /generated/
 /assets/
 
+# Independent upstream source checkout, pinned in third_party/README.md.
+/third_party/curobo/
+/third_party/vgn/
+/third_party/GraspGenX/
+/third_party/edge_grasp_network/
+
 # Python caches and local environments.
 __pycache__/
 *.py[cod]

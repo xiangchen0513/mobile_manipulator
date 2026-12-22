@@ -211,6 +211,9 @@ class TrajectoryPlan:
     q_micro_lift: tuple[float, ...] | None = None
     q_extract_waypoints: tuple[tuple[float, ...], ...] = ()
     extract_validation: ValidationResult | None = None
+    closing_validation: ValidationResult | None = None
+    held_object_checked: bool = False
+    held_object_proxy_source: str = 'none_unchecked'
 
 
 @dataclass
@@ -1236,6 +1239,66 @@ class UsdCollisionValidator:
             reason='ok' if all_ok else first_fail_reason,
         )
 
+    def check_gripper_closing_sweep(
+        self,
+        q_grasp: np.ndarray,
+        base_pose: tuple[float, float, float],
+        scene_body_poses: dict[str, np.ndarray],
+        *,
+        pregrasp_opening_m: float,
+        exclude_scene_prefixes: tuple[str, ...] = (),
+        external_clearance_m: float = 0.003,
+        stage: str = 'closing_sweep',
+    ) -> ValidationResult:
+        """在闭合位姿 q_grasp 校验平行夹爪闭合扫掠包络（双指外包络 + 两指间闭合腔体）相对非目标邻物/静态结构的净空。
+
+        目的：堵住“预开口双指在外侧未碰、闭合后双指在内侧也未碰，但邻物恰好落入两指之间在闭合瞬间被夹住”的漏检。
+        """
+        poses = self._robot_body_poses(base_pose, np.asarray(q_grasp, dtype=np.float64), finger_gap_m=pregrasp_opening_m)
+        T6 = poses['xarm_link6']
+        R6 = T6[:3, :3]
+        p6 = T6[:3, 3]
+
+        # 与 parallel_gripper_usd_colliders.json 严格一致的指面几何尺寸
+        finger_half_x = 0.01600000
+        finger_thick_y = 2.0 * 0.01596467
+        finger_half_z = 0.03346467
+        sweep_half_y = 0.5 * float(pregrasp_opening_m) + finger_thick_y
+        sweep_c_loc = np.array([0.0, 0.0, PARALLEL_FINGER_CENTER_Z_M], dtype=np.float64)
+        sweep_h = np.array([finger_half_x, sweep_half_y, finger_half_z], dtype=np.float64)
+        sweep_box = (p6 + R6 @ sweep_c_loc, R6, sweep_h)
+        sweep_rad = float(np.linalg.norm(sweep_h))
+
+        scene_check = [
+            s for s in self.scene_shapes
+            if not any(s['path'].startswith(pref) for pref in exclude_scene_prefixes)
+        ]
+        min_ext = float('inf')
+        ext_pair = None
+        for s in scene_check:
+            wb = world_box(s, scene_body_poses)
+            d = wb[0] - sweep_box[0]
+            if math.isfinite(min_ext):
+                if math.sqrt(float(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])) - sweep_rad - float(np.linalg.norm(wb[2])) >= min_ext:
+                    continue
+            gap = _fast_box_separation(sweep_box, wb)
+            if gap < min_ext:
+                min_ext = gap
+                ext_pair = ('/World/Robot/xarm_gripper/closing_sweep', s['path'])
+
+        ok_ext = (min_ext >= external_clearance_m) if math.isfinite(min_ext) else True
+        reason = 'ok' if ok_ext else f'{stage}_neighbor_pinch_risk({min_ext*1000:.1f}mm:{ext_pair})'
+        return ValidationResult(
+            valid=bool(ok_ext),
+            min_external_clearance_m=float(min_ext) if math.isfinite(min_ext) else 10.0,
+            min_self_clearance_m=10.0,
+            closest_external_pair=ext_pair,
+            closest_self_pair=None,
+            samples_checked=1,
+            stage=stage,
+            reason=reason,
+        )
+
 
 class GraspPlanner6D:
     """通用 6-DoF 抓取规划器（plan + check_path 接口），支持顶抓/斜抓/侧抓与 180° 平行夹爪对称优化。"""
@@ -1283,6 +1346,9 @@ class GraspPlanner6D:
         extract_clearance_m: float = 0.003,
         early_exit: bool = False,
         allowed_flips: tuple[bool, ...] = (False, True),
+        held_object_proxy_source: str | None = None,
+        require_held_object_check: bool = False,
+        check_closing_sweep: bool = True,
     ) -> TrajectoryPlan:
         """规划 6-DoF 抓取与取出轨迹：
         - retract_mode='vertical'（开放桌面）：transit -> pregrasp -> grasp -> lift
@@ -1441,7 +1507,10 @@ class GraspPlanner6D:
 
             pre_val = None
             app_val = None
+            close_val = None
             ext_val = None
+            held_checked = False
+            held_src = 'none_unchecked'
             pre_finger_gap_m = grasp.resolved_pregrasp_opening_m()
             if validator is not None and scene_body_poses is not None:
                 # L3: current -> transit -> pregrasp（按候选一致预开口宽度检查，避开桌面、顶板和包括目标在内的所有物体）
@@ -1484,46 +1553,82 @@ class GraspPlanner6D:
                     if early_exit and not v_app.valid:
                         app_val = v_app
                     else:
-                        # 构造被抓刚体扫掠 OBB（若调用方提供物体规格与位姿）
-                        held_spec = None
-                        if target_object_spec is not None and target_world_pose is not None:
-                            T_l6 = validator.link6_world_pose(base_pose, q_grasp)
-                            held_spec = make_held_object_spec(target_object_spec, T_l6, target_world_pose)
-
-                        # L4b: 取出轨迹校验（使用闭合后真实夹持宽度 + 被抓物体自身扫掠碰撞！）
-                        if grasp.retract_mode == 'shelf_extract':
-                            ret_wps = [q_grasp, q_micro, *q_extract_list, q_lift]
-                            ext_val = validator.check_waypoint_path(
-                                ret_wps, base_pose, scene_body_poses,
+                        # L4a+: 闭合扫掠腔体检查（严查邻物或静态结构落入两指之间在闭合瞬间被夹住）
+                        if check_closing_sweep:
+                            close_val = validator.check_gripper_closing_sweep(
+                                q_grasp, base_pose, scene_body_poses,
+                                pregrasp_opening_m=pre_finger_gap_m,
                                 exclude_scene_prefixes=excl,
-                                stage='shelf_extract',
-                                external_clearance_m=extract_clearance_m,
-                                finger_gap_m=grasp.grasp_width_m,
-                                held_object=held_spec,
-                                allow_first_segment_support_contact=True,
-                                early_exit=early_exit,
+                                external_clearance_m=approach_clearance_m,
+                                stage='closing_sweep',
                             )
                         else:
-                            ext_val = validator.check_path(
-                                q_grasp, q_lift, base_pose, scene_body_poses,
-                                exclude_scene_prefixes=excl,
-                                stage='lift',
-                                external_clearance_m=extract_clearance_m,
-                                finger_gap_m=grasp.grasp_width_m if held_spec is not None else None,
-                                held_object=held_spec,
-                                held_allow_start_support_contact=(held_spec is not None),
-                            )
+                            close_val = ValidationResult(True, 10.0, 10.0, None, None, 0, 'closing_sweep_skipped', 'ok')
 
-                        app_val = ValidationResult(
-                            valid=bool(v_app.valid and ext_val.valid),
-                            min_external_clearance_m=min(v_app.min_external_clearance_m, ext_val.min_external_clearance_m),
-                            min_self_clearance_m=min(v_app.min_self_clearance_m, ext_val.min_self_clearance_m),
-                            closest_external_pair=v_app.closest_external_pair if v_app.min_external_clearance_m <= ext_val.min_external_clearance_m else ext_val.closest_external_pair,
-                            closest_self_pair=v_app.closest_self_pair if v_app.min_self_clearance_m <= ext_val.min_self_clearance_m else ext_val.closest_self_pair,
-                            samples_checked=v_app.samples_checked + ext_val.samples_checked,
-                            stage='approach_and_extract' if grasp.retract_mode == 'shelf_extract' else 'approach_and_lift',
-                            reason='ok' if (v_app.valid and ext_val.valid) else (v_app.reason if not v_app.valid else ext_val.reason),
-                        )
+                        if early_exit and not close_val.valid:
+                            app_val = close_val
+                        else:
+                            # 构造被抓刚体扫掠 OBB（若调用方提供物体规格与位姿）
+                            held_spec = None
+                            if target_object_spec is not None and target_world_pose is not None:
+                                T_l6 = validator.link6_world_pose(base_pose, q_grasp)
+                                held_spec = make_held_object_spec(target_object_spec, T_l6, target_world_pose)
+                                held_checked = True
+                                held_src = held_object_proxy_source or 'caller_provided'
+                            else:
+                                held_checked = False
+                                held_src = held_object_proxy_source or 'none_unchecked'
+
+                            # L4b: 取出轨迹校验（使用闭合后真实夹持宽度 + 被抓物体自身扫掠碰撞！）
+                            if grasp.retract_mode == 'shelf_extract':
+                                ret_wps = [q_grasp, q_micro, *q_extract_list, q_lift]
+                                ext_val = validator.check_waypoint_path(
+                                    ret_wps, base_pose, scene_body_poses,
+                                    exclude_scene_prefixes=excl,
+                                    stage='shelf_extract',
+                                    external_clearance_m=extract_clearance_m,
+                                    finger_gap_m=grasp.grasp_width_m,
+                                    held_object=held_spec,
+                                    allow_first_segment_support_contact=True,
+                                    early_exit=early_exit,
+                                )
+                            else:
+                                ext_val = validator.check_path(
+                                    q_grasp, q_lift, base_pose, scene_body_poses,
+                                    exclude_scene_prefixes=excl,
+                                    stage='lift',
+                                    external_clearance_m=extract_clearance_m,
+                                    finger_gap_m=grasp.grasp_width_m if held_spec is not None else None,
+                                    held_object=held_spec,
+                                    held_allow_start_support_contact=(held_spec is not None),
+                                )
+
+                            if require_held_object_check and not held_checked and ext_val.valid:
+                                ext_val = ValidationResult(
+                                    valid=False,
+                                    min_external_clearance_m=ext_val.min_external_clearance_m,
+                                    min_self_clearance_m=ext_val.min_self_clearance_m,
+                                    closest_external_pair=ext_val.closest_external_pair,
+                                    closest_self_pair=ext_val.closest_self_pair,
+                                    samples_checked=ext_val.samples_checked,
+                                    stage=ext_val.stage,
+                                    reason='held_object_unchecked_missing_spec',
+                                )
+
+                            vals_l4 = [v_app, close_val, ext_val]
+                            worst_ext_v = min(vals_l4, key=lambda x: x.min_external_clearance_m)
+                            worst_self_v = min(vals_l4, key=lambda x: x.min_self_clearance_m)
+                            first_bad = next((x for x in vals_l4 if not x.valid), None)
+                            app_val = ValidationResult(
+                                valid=(first_bad is None),
+                                min_external_clearance_m=worst_ext_v.min_external_clearance_m,
+                                min_self_clearance_m=worst_self_v.min_self_clearance_m,
+                                closest_external_pair=worst_ext_v.closest_external_pair,
+                                closest_self_pair=worst_self_v.closest_self_pair,
+                                samples_checked=sum(x.samples_checked for x in vals_l4),
+                                stage='approach_and_extract' if grasp.retract_mode == 'shelf_extract' else 'approach_and_lift',
+                                reason='ok' if first_bad is None else first_bad.reason,
+                            )
 
             plan_cand = TrajectoryPlan(
                 valid=bool((pre_val is None or pre_val.valid) and (app_val is None or app_val.valid)),
@@ -1544,6 +1649,9 @@ class GraspPlanner6D:
                 q_micro_lift=tuple(float(v) for v in q_micro) if q_micro is not None else None,
                 q_extract_waypoints=tuple(tuple(float(v) for v in qk) for qk in q_extract_list),
                 extract_validation=ext_val,
+                closing_validation=close_val,
+                held_object_checked=held_checked,
+                held_object_proxy_source=held_src,
             )
             rank_key = (
                 int(plan_cand.valid),
