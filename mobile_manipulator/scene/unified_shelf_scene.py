@@ -19,28 +19,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
 
-from mobile_manipulator.scene.multi_object_scene import SceneObjectSpec
+from mobile_manipulator.scene.object_specs import SceneObjectSpec, ShelfObjectSpec
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 SHOULDERED_BOTTLE_USD = _REPO_ROOT / 'description' / 'objects' / 'shouldered_bottle.usda'
-
-
-@dataclass(frozen=True)
-class ShelfObjectSpec(SceneObjectSpec):
-    """扩展刚体规格：支持语义类别映射（同类多实例）、复合 USD 资产与离线几何缓存路径。
-
-    防泄漏约束：geom_cache_path 与 asset_source 仅供建场与离线精细几何评测使用，严禁在线策略读取。
-    """
-    semantic_class: str = ''                # 'box' | 'can' | 'bottle' | 'barrier' | 'mug' | 'bowl'
-    usd_path: str | None = None             # 非 None 时通过 UsdFileCfg 加载复合/扫描刚体资产
-    geom_cache_path: str | None = None      # [离线专用] 精确几何缓存 (.npz)，严禁在线读取
-    asset_source: str = 'builtin'           # 'builtin' | 'ycb:<id>'（仅离线审计标注）
-
-    @property
-    def resolved_semantic_class(self) -> str:
-        if self.semantic_class:
-            return self.semantic_class
-        return 'barrier' if self.is_obstacle else self.name.split('_', 1)[0]
 
 
 # M2C+ 8 实例丰富物体目录（全部闲置物体停放于 x=-2.50 m 机器人后方地面，完全不可见）

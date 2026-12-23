@@ -4,7 +4,7 @@
 
 ## 1. 参考版本与证据范围
 
-- 仿真：`/home/xiangchen/isaac/projects/mobile_manipulator`，`research/active-view-ppo`，基线 HEAD `1c4ff2247169aa78ed89236a094749087787664b`，本轮未提交的运行核心实现另见 [RL-1b 记录](RL1_RUNTIME_IMPLEMENTATION.md)。Foundation tag `foundation-pre-rl` 对应 `3c22bfa7dc9cd1f1a6fc5b973283127f83e773a1`。
+- 仿真：`/home/xiangchen/isaac/projects/mobile_manipulator`，`research/active-view-ppo`，基线 HEAD `1c4ff2247169aa78ed89236a094749087787664b`，本轮未提交的运行核心实现另见 [RL-1b 记录](../archive_legacy_codex/design/RL1_RUNTIME_IMPLEMENTATION.md)。Foundation tag `foundation-pre-rl` 对应 `3c22bfa7dc9cd1f1a6fc5b973283127f83e773a1`。
 - 实车：`/home/xiangchen/isaac/projects/CarNav`，`master`，HEAD **`92aeb7b60e8b8f65732697c9c4ee2a66d3eaa2ab`**，检查时工作区干净。未 fetch/pull，不能据此断言远程最新提交或实车当前进程就是此版本。根目录未找到 AGENTS.md；已读 README、`src/README.md`、实车能力基线及相关模块说明。
 - 只读底盘、机械臂、夹爪、RGB-D、TF/模型及抓取服务边界；未启动 ROS 节点、连接硬件或发送控制命令。未修改 CarNav、第三方代码或依赖。
 

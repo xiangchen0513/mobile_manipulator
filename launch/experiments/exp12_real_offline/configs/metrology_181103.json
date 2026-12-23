@@ -1,0 +1,45 @@
+{
+  "rois": [
+    {
+      "name": "journal_flat_top",
+      "kind": "rect",
+      "rect_uv": [410, 20, 560, 110],
+      "known_origin_to_plane_distance_m": null,
+      "note_zh": "右上期刊平整桌面背景平面区域"
+    },
+    {
+      "name": "blue_cube_top",
+      "kind": "rect",
+      "rect_uv": [305, 95, 365, 155],
+      "known_origin_to_plane_distance_m": null,
+      "note_zh": "蓝色测试方块顶面区域"
+    },
+    {
+      "name": "green_cube_top",
+      "kind": "rect",
+      "rect_uv": [215, 220, 285, 290],
+      "known_origin_to_plane_distance_m": null,
+      "note_zh": "绿色测试方块顶面区域"
+    }
+  ],
+  "length_references": [
+    {
+      "name": "blue_cube_top_span",
+      "p1_uv": [308, 125],
+      "p2_uv": [362, 125],
+      "roi_name": "blue_cube_top",
+      "patch_radius_px": 2,
+      "known_length_m": null,
+      "note_zh": "蓝块顶面内侧横向弦长示例（第二轮由 302..368 内缩至 308..362，以避开旧端点 (368,125) 5x5 邻域触及 380->430 mm 方块右边缘深度跳变；无卡尺实测值，绝对尺度误差记未测）"
+    },
+    {
+      "name": "green_cube_top_span",
+      "p1_uv": [212, 255],
+      "p2_uv": [288, 255],
+      "roi_name": "green_cube_top",
+      "patch_radius_px": 2,
+      "known_length_m": null,
+      "note_zh": "绿块顶面横向弦长示例（无卡尺实测值，绝对尺度误差记未测）"
+    }
+  ]
+}

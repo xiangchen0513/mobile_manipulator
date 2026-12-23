@@ -1,0 +1,29 @@
+{
+  "rois": [
+    {
+      "name": "tile_clean_center",
+      "kind": "rect",
+      "rect_uv": [200, 140, 560, 310],
+      "known_origin_to_plane_distance_m": null,
+      "note_zh": "倾斜瓷砖干净区域（避开左上椅轮、下方灯带高光空洞与底部夹指）"
+    },
+    {
+      "name": "tile_lamp_glare",
+      "kind": "rect",
+      "rect_uv": [310, 340, 520, 415],
+      "known_origin_to_plane_distance_m": null,
+      "note_zh": "含日光灯带高光反射空洞的瓷砖对照区域"
+    }
+  ],
+  "length_references": [
+    {
+      "name": "tile_seam_vertical_chord",
+      "p1_uv": [320, 155],
+      "p2_uv": [320, 295],
+      "roi_name": "tile_clean_center",
+      "patch_radius_px": 2,
+      "known_length_m": null,
+      "note_zh": "倾斜瓷砖缝纵向像素弦（演示光轴ΔZ与三维长度差异；无实测参照，绝对误差记未测）"
+    }
+  ]
+}

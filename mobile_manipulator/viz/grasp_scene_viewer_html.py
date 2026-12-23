@@ -22,8 +22,14 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from mobile_manipulator.perception.compound_geom_eval import FINGER_BOX_HALF_XYZ_M
-from mobile_manipulator.perception.grasp_candidate_store import (
+from mobile_manipulator.contracts.gripper_geometry import (
+    FINGER_BOX_HALF_XYZ_M,
+    LINK6_COLLIDER_CENTER,
+    LINK6_COLLIDER_HALF,
+    LINK6_COLLIDER_LOCAL_MAX,
+    PARALLEL_FINGER_CENTER_Z_M,
+)
+from mobile_manipulator.grasping.candidate_store import (
     BasePoseEvaluationRecord,
     GraspCandidateIntrinsicRecord,
 )
@@ -33,17 +39,9 @@ from mobile_manipulator.perception.multiview_fusion import (
     VOXEL_OCC_TARGET,
     VOXEL_UNKNOWN,
 )
-from mobile_manipulator.perception.observed_grasp_candidates import (
-    LINK6_COLLIDER_CENTER,
-    LINK6_COLLIDER_HALF,
-    LINK6_COLLIDER_LOCAL_MAX,
-)
 from mobile_manipulator.perception.unified_local_env import (
     VOXEL_OCC_STATIC,
     UnifiedLocalEnvironment,
-)
-from mobile_manipulator.tasks.grasp_executor_6dof import (
-    PARALLEL_FINGER_CENTER_Z_M,
 )
 
 

@@ -1,0 +1,2483 @@
+{
+  "schema_version": "random_shelf_dev_v1",
+  "stats": {
+    "config": {
+      "scene_name": "exp04_rack35_mixed",
+      "seed": 20261217,
+      "num_scenarios": 36,
+      "max_attempts": 900,
+      "target_depth_range_m": [
+        0.1,
+        0.27
+      ],
+      "target_y_range_m": [
+        -0.34,
+        0.34
+      ],
+      "target_yaw_range_deg": [
+        -75.0,
+        75.0
+      ],
+      "num_neighbors_range": [
+        1,
+        4
+      ],
+      "min_object_gap_m": 0.018,
+      "wall_margin_m": 0.025,
+      "front_edge_margin_m": 0.035,
+      "ceiling_margin_m": 0.025,
+      "base_x_range_m": [
+        0.24,
+        0.4
+      ],
+      "base_y_range_m": [
+        -0.12,
+        0.12
+      ],
+      "base_yaw_range_deg": [
+        -8.0,
+        8.0
+      ],
+      "init_view_pool": [
+        "SV_front_mid",
+        "SV_left_oblique",
+        "SV_right_oblique"
+      ],
+      "target_pool": null,
+      "neighbor_pool": null
+    },
+    "asset_version": "exp04_rack35_mixed:789bde223bcb",
+    "requested": 36,
+    "generated": 36,
+    "total_attempts": 69,
+    "reject_counts": {
+      "target_out_of_fov": 25,
+      "neighbor_placement_crowded": 7
+    },
+    "target_pool": [
+      "bottle",
+      "bottle_slim",
+      "box",
+      "box_tall",
+      "can",
+      "can_wide",
+      "ycb_005_tomato_soup_can",
+      "ycb_004_sugar_box",
+      "ycb_008_pudding_box",
+      "ycb_009_gelatin_box",
+      "ycb_010_potted_meat_can",
+      "ycb_003_cracker_box",
+      "ycb_006_mustard_bottle",
+      "ycb_021_bleach_cleanser",
+      "ycb_025_mug"
+    ],
+    "neighbor_pool": [
+      "bottle",
+      "bottle_slim",
+      "box",
+      "box_tall",
+      "can",
+      "can_wide",
+      "barrier_tall",
+      "barrier_wide",
+      "ycb_005_tomato_soup_can",
+      "ycb_007_tuna_fish_can",
+      "ycb_002_master_chef_can",
+      "ycb_004_sugar_box",
+      "ycb_008_pudding_box",
+      "ycb_009_gelatin_box",
+      "ycb_010_potted_meat_can",
+      "ycb_003_cracker_box",
+      "ycb_006_mustard_bottle",
+      "ycb_021_bleach_cleanser",
+      "ycb_025_mug",
+      "ycb_024_bowl"
+    ]
+  },
+  "scenarios": [
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_001_ycb_004_sugar_box",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_004_sugar_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_004_sugar_box": [
+            1.1362,
+            -0.0113,
+            13.7
+          ],
+          "ycb_003_cracker_box": [
+            1.1019,
+            0.1693,
+            14.1
+          ],
+          "ycb_025_mug": [
+            1.0823,
+            0.3593,
+            -24.6
+          ],
+          "ycb_005_tomato_soup_can": [
+            0.9978,
+            0.0041,
+            -64.2
+          ],
+          "ycb_006_mustard_bottle": [
+            1.1048,
+            -0.1587,
+            68.4
+          ]
+        },
+        "base_pose": [
+          0.351,
+          0.061,
+          0.0644
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #1 (ycb_004_sugar_box, 4 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 1,
+        "scenario_id": "RAND_20261217_001_ycb_004_sugar_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 2,
+        "target_object": "ycb_004_sugar_box",
+        "target_class": "box",
+        "num_neighbors": 4,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::ycb_004_sugar_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2362,
+        "target_y_m": -0.0113,
+        "target_yaw_deg": 13.7,
+        "min_neighbor_gap_mm": 41.65,
+        "min_finger_flank_gap_mm": 41.61,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          470.2,
+          208.1
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_002_box",
+        "category": "rand_sparse_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "box",
+        "target_class": "box",
+        "active_objects": {
+          "box": [
+            1.1133,
+            -0.1649,
+            6.0
+          ],
+          "ycb_002_master_chef_can": [
+            0.9939,
+            -0.2357,
+            87.8
+          ]
+        },
+        "base_pose": [
+          0.344,
+          -0.035,
+          0.0042
+        ],
+        "view_sequence": [
+          "SV_front_mid",
+          "SV_left_oblique",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #2 (box, 1 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 2,
+        "scenario_id": "RAND_20261217_002_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 3,
+        "target_object": "box",
+        "target_class": "box",
+        "num_neighbors": 1,
+        "layout_family": "rand_sparse_occ",
+        "instance_split_key": "inst::box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2133,
+        "target_y_m": -0.1649,
+        "target_yaw_deg": 6.0,
+        "min_neighbor_gap_mm": 40.24,
+        "min_finger_flank_gap_mm": null,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_front_mid",
+        "projected_uv_px": [
+          551.8,
+          346.9
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_003_ycb_003_cracker_box",
+        "category": "rand_mid_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_003_cracker_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_003_cracker_box": [
+            1.1199,
+            0.3241,
+            26.3
+          ],
+          "bottle_slim": [
+            1.2748,
+            -0.3437,
+            39.6
+          ],
+          "box_tall": [
+            0.9768,
+            0.2076,
+            -22.7
+          ]
+        },
+        "base_pose": [
+          0.249,
+          0.088,
+          0.0773
+        ],
+        "view_sequence": [
+          "SV_front_mid",
+          "SV_left_oblique",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #3 (ycb_003_cracker_box, 2 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 3,
+        "scenario_id": "RAND_20261217_003_ycb_003_cracker_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 7,
+        "target_object": "ycb_003_cracker_box",
+        "target_class": "box",
+        "num_neighbors": 2,
+        "layout_family": "rand_mid_occ",
+        "instance_split_key": "inst::ycb_003_cracker_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2199,
+        "target_y_m": 0.3241,
+        "target_yaw_deg": 26.3,
+        "min_neighbor_gap_mm": 53.03,
+        "min_finger_flank_gap_mm": null,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_front_mid",
+        "projected_uv_px": [
+          61.3,
+          239.6
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_004_can_wide",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "can_wide",
+        "target_class": "can",
+        "active_objects": {
+          "can_wide": [
+            1.1417,
+            -0.2427,
+            15.0
+          ],
+          "can": [
+            1.0809,
+            -0.3762,
+            27.1
+          ],
+          "box": [
+            1.092,
+            -0.0458,
+            75.9
+          ],
+          "ycb_009_gelatin_box": [
+            0.9831,
+            -0.2473,
+            -13.5
+          ]
+        },
+        "base_pose": [
+          0.335,
+          -0.082,
+          0.0947
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #4 (can_wide, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 4,
+        "scenario_id": "RAND_20261217_004_can_wide",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 8,
+        "target_object": "can_wide",
+        "target_class": "can",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::can_wide",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2417,
+        "target_y_m": -0.2427,
+        "target_yaw_deg": 15.0,
+        "min_neighbor_gap_mm": 77.61,
+        "min_finger_flank_gap_mm": 81.72,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          526.5,
+          242.5
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_005_can",
+        "category": "rand_dense_gate",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "can",
+        "target_class": "can",
+        "active_objects": {
+          "can": [
+            1.1065,
+            0.0643,
+            53.4
+          ],
+          "ycb_003_cracker_box": [
+            1.028,
+            -0.0701,
+            -35.3
+          ],
+          "ycb_024_bowl": [
+            1.112,
+            0.2156,
+            73.6
+          ],
+          "ycb_005_tomato_soup_can": [
+            1.2606,
+            0.3255,
+            47.1
+          ]
+        },
+        "base_pose": [
+          0.332,
+          0.01,
+          0.055
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #5 (can, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 5,
+        "scenario_id": "RAND_20261217_005_can",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 9,
+        "target_object": "can",
+        "target_class": "can",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_gate",
+        "instance_split_key": "inst::can",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2065,
+        "target_y_m": 0.0643,
+        "target_yaw_deg": 53.4,
+        "min_neighbor_gap_mm": 35.16,
+        "min_finger_flank_gap_mm": 35.13,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          341.7,
+          249.0
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_006_bottle",
+        "category": "rand_dense_open",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "bottle",
+        "target_class": "bottle",
+        "active_objects": {
+          "bottle": [
+            1.0269,
+            0.0521,
+            50.9
+          ],
+          "ycb_021_bleach_cleanser": [
+            1.0484,
+            -0.0807,
+            -51.8
+          ],
+          "ycb_009_gelatin_box": [
+            1.1943,
+            -0.0683,
+            69.8
+          ],
+          "ycb_003_cracker_box": [
+            1.0269,
+            0.1688,
+            -18.9
+          ]
+        },
+        "base_pose": [
+          0.27,
+          0.021,
+          0.1101
+        ],
+        "view_sequence": [
+          "SV_front_mid",
+          "SV_left_oblique",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #6 (bottle, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 6,
+        "scenario_id": "RAND_20261217_006_bottle",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 10,
+        "target_object": "bottle",
+        "target_class": "bottle",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_open",
+        "instance_split_key": "inst::bottle",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1269,
+        "target_y_m": 0.0521,
+        "target_yaw_deg": 50.9,
+        "min_neighbor_gap_mm": 27.15,
+        "min_finger_flank_gap_mm": 27.16,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_front_mid",
+        "projected_uv_px": [
+          364.0,
+          277.9
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_007_ycb_004_sugar_box",
+        "category": "rand_mid_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_004_sugar_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_004_sugar_box": [
+            1.1184,
+            0.1677,
+            28.6
+          ],
+          "ycb_007_tuna_fish_can": [
+            1.0011,
+            0.0722,
+            82.3
+          ],
+          "ycb_003_cracker_box": [
+            1.1012,
+            -0.2411,
+            85.8
+          ]
+        },
+        "base_pose": [
+          0.32,
+          -0.092,
+          0.0268
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #7 (ycb_004_sugar_box, 2 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 7,
+        "scenario_id": "RAND_20261217_007_ycb_004_sugar_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 12,
+        "target_object": "ycb_004_sugar_box",
+        "target_class": "box",
+        "num_neighbors": 2,
+        "layout_family": "rand_mid_occ",
+        "instance_split_key": "inst::ycb_004_sugar_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2184,
+        "target_y_m": 0.1677,
+        "target_yaw_deg": 28.6,
+        "min_neighbor_gap_mm": 55.79,
+        "min_finger_flank_gap_mm": 267.01,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          161.3,
+          197.1
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_008_ycb_004_sugar_box",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_004_sugar_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_004_sugar_box": [
+            1.0253,
+            0.1749,
+            4.4
+          ],
+          "can": [
+            1.0707,
+            -0.1027,
+            86.2
+          ],
+          "ycb_009_gelatin_box": [
+            0.9872,
+            0.2916,
+            -14.4
+          ],
+          "ycb_010_potted_meat_can": [
+            1.2771,
+            0.2629,
+            -74.8
+          ]
+        },
+        "base_pose": [
+          0.258,
+          0.087,
+          0.0569
+        ],
+        "view_sequence": [
+          "SV_front_mid",
+          "SV_left_oblique",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #8 (ycb_004_sugar_box, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 8,
+        "scenario_id": "RAND_20261217_008_ycb_004_sugar_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 13,
+        "target_object": "ycb_004_sugar_box",
+        "target_class": "box",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::ycb_004_sugar_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1253,
+        "target_y_m": 0.1749,
+        "target_yaw_deg": 4.4,
+        "min_neighbor_gap_mm": 23.02,
+        "min_finger_flank_gap_mm": 23.03,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_front_mid",
+        "projected_uv_px": [
+          232.9,
+          284.7
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_009_ycb_021_bleach_cleanser",
+        "category": "rand_sparse_open",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_021_bleach_cleanser",
+        "target_class": "bottle",
+        "active_objects": {
+          "ycb_021_bleach_cleanser": [
+            1.0783,
+            -0.1325,
+            24.8
+          ],
+          "ycb_008_pudding_box": [
+            1.0661,
+            -0.3357,
+            -71.4
+          ]
+        },
+        "base_pose": [
+          0.398,
+          -0.107,
+          -0.0071
+        ],
+        "view_sequence": [
+          "SV_front_mid",
+          "SV_left_oblique",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #9 (ycb_021_bleach_cleanser, 1 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 9,
+        "scenario_id": "RAND_20261217_009_ycb_021_bleach_cleanser",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 14,
+        "target_object": "ycb_021_bleach_cleanser",
+        "target_class": "bottle",
+        "num_neighbors": 1,
+        "layout_family": "rand_sparse_open",
+        "instance_split_key": "inst::ycb_021_bleach_cleanser",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1783,
+        "target_y_m": -0.1325,
+        "target_yaw_deg": 24.8,
+        "min_neighbor_gap_mm": 92.23,
+        "min_finger_flank_gap_mm": 92.26,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_front_mid",
+        "projected_uv_px": [
+          372.2,
+          211.7
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_010_bottle",
+        "category": "rand_dense_open",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "bottle",
+        "target_class": "bottle",
+        "active_objects": {
+          "bottle": [
+            1.1222,
+            0.1953,
+            73.1
+          ],
+          "barrier_tall": [
+            1.1253,
+            0.08,
+            76.7
+          ],
+          "ycb_025_mug": [
+            1.2654,
+            0.3355,
+            26.9
+          ],
+          "ycb_021_bleach_cleanser": [
+            1.1321,
+            0.3774,
+            -48.7
+          ]
+        },
+        "base_pose": [
+          0.395,
+          0.088,
+          0.1148
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #10 (bottle, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 10,
+        "scenario_id": "RAND_20261217_010_bottle",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 17,
+        "target_object": "bottle",
+        "target_class": "bottle",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_open",
+        "instance_split_key": "inst::bottle",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2222,
+        "target_y_m": 0.1953,
+        "target_yaw_deg": 73.1,
+        "min_neighbor_gap_mm": 32.66,
+        "min_finger_flank_gap_mm": 32.68,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          297.6,
+          239.4
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_011_ycb_021_bleach_cleanser",
+        "category": "rand_dense_open",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_021_bleach_cleanser",
+        "target_class": "bottle",
+        "active_objects": {
+          "ycb_021_bleach_cleanser": [
+            1.0367,
+            -0.2328,
+            68.3
+          ],
+          "ycb_004_sugar_box": [
+            1.0218,
+            -0.3775,
+            -61.7
+          ],
+          "ycb_009_gelatin_box": [
+            1.2341,
+            0.3471,
+            71.3
+          ],
+          "box_tall": [
+            1.0209,
+            -0.1081,
+            -24.1
+          ]
+        },
+        "base_pose": [
+          0.307,
+          -0.096,
+          0.0127
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #11 (ycb_021_bleach_cleanser, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 11,
+        "scenario_id": "RAND_20261217_011_ycb_021_bleach_cleanser",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 18,
+        "target_object": "ycb_021_bleach_cleanser",
+        "target_class": "bottle",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_open",
+        "instance_split_key": "inst::ycb_021_bleach_cleanser",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1367,
+        "target_y_m": -0.2328,
+        "target_yaw_deg": 68.3,
+        "min_neighbor_gap_mm": 32.56,
+        "min_finger_flank_gap_mm": 32.57,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          515.6,
+          188.3
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_012_ycb_008_pudding_box",
+        "category": "rand_sparse_open",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_008_pudding_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_008_pudding_box": [
+            1.1104,
+            0.026,
+            -28.2
+          ],
+          "ycb_009_gelatin_box": [
+            1.1575,
+            0.1642,
+            5.8
+          ]
+        },
+        "base_pose": [
+          0.398,
+          -0.011,
+          -0.0494
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #12 (ycb_008_pudding_box, 1 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 12,
+        "scenario_id": "RAND_20261217_012_ycb_008_pudding_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 21,
+        "target_object": "ycb_008_pudding_box",
+        "target_class": "box",
+        "num_neighbors": 1,
+        "layout_family": "rand_sparse_open",
+        "instance_split_key": "inst::ycb_008_pudding_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2104,
+        "target_y_m": 0.026,
+        "target_yaw_deg": -28.2,
+        "min_neighbor_gap_mm": 38.74,
+        "min_finger_flank_gap_mm": 38.79,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          318.0,
+          310.5
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_013_box_tall",
+        "category": "rand_mid_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "box_tall",
+        "target_class": "box",
+        "active_objects": {
+          "box_tall": [
+            1.1608,
+            -0.2576,
+            29.9
+          ],
+          "ycb_009_gelatin_box": [
+            1.0554,
+            -0.296,
+            -57.2
+          ],
+          "ycb_025_mug": [
+            1.0387,
+            -0.1402,
+            43.3
+          ]
+        },
+        "base_pose": [
+          0.266,
+          -0.016,
+          -0.1391
+        ],
+        "view_sequence": [
+          "SV_front_mid",
+          "SV_left_oblique",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #13 (box_tall, 2 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 13,
+        "scenario_id": "RAND_20261217_013_box_tall",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 23,
+        "target_object": "box_tall",
+        "target_class": "box",
+        "num_neighbors": 2,
+        "layout_family": "rand_mid_occ",
+        "instance_split_key": "inst::box_tall",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2608,
+        "target_y_m": -0.2576,
+        "target_yaw_deg": 29.9,
+        "min_neighbor_gap_mm": 23.11,
+        "min_finger_flank_gap_mm": null,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_front_mid",
+        "projected_uv_px": [
+          534.7,
+          285.4
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_014_ycb_009_gelatin_box",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_009_gelatin_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_009_gelatin_box": [
+            1.1691,
+            -0.0722,
+            56.1
+          ],
+          "ycb_021_bleach_cleanser": [
+            1.1584,
+            -0.2632,
+            -26.6
+          ],
+          "barrier_wide": [
+            1.0226,
+            -0.0364,
+            -7.6
+          ],
+          "bottle_slim": [
+            1.268,
+            -0.1931,
+            43.3
+          ],
+          "can_wide": [
+            1.0354,
+            0.1664,
+            67.4
+          ]
+        },
+        "base_pose": [
+          0.303,
+          0.108,
+          -0.1379
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #14 (ycb_009_gelatin_box, 4 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 14,
+        "scenario_id": "RAND_20261217_014_ycb_009_gelatin_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 25,
+        "target_object": "ycb_009_gelatin_box",
+        "target_class": "box",
+        "num_neighbors": 4,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::ycb_009_gelatin_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2691,
+        "target_y_m": -0.0722,
+        "target_yaw_deg": 56.1,
+        "min_neighbor_gap_mm": 27.39,
+        "min_finger_flank_gap_mm": 93.15,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          338.7,
+          212.1
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_015_bottle",
+        "category": "rand_dense_open",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "bottle",
+        "target_class": "bottle",
+        "active_objects": {
+          "bottle": [
+            1.0053,
+            0.2577,
+            42.6
+          ],
+          "ycb_005_tomato_soup_can": [
+            0.973,
+            0.0915,
+            -43.6
+          ],
+          "ycb_002_master_chef_can": [
+            1.1743,
+            -0.0707,
+            47.9
+          ],
+          "barrier_tall": [
+            1.0157,
+            0.3927,
+            -11.4
+          ]
+        },
+        "base_pose": [
+          0.247,
+          0.097,
+          -0.0589
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #15 (bottle, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 15,
+        "scenario_id": "RAND_20261217_015_bottle",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 26,
+        "target_object": "bottle",
+        "target_class": "bottle",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_open",
+        "instance_split_key": "inst::bottle",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1053,
+        "target_y_m": 0.2577,
+        "target_yaw_deg": 42.6,
+        "min_neighbor_gap_mm": 52.72,
+        "min_finger_flank_gap_mm": 52.66,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          146.1,
+          226.9
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_016_bottle_slim",
+        "category": "rand_sparse_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "bottle_slim",
+        "target_class": "bottle",
+        "active_objects": {
+          "bottle_slim": [
+            1.0374,
+            0.0733,
+            35.7
+          ],
+          "ycb_021_bleach_cleanser": [
+            0.9901,
+            0.1731,
+            56.2
+          ]
+        },
+        "base_pose": [
+          0.294,
+          0.042,
+          -0.0915
+        ],
+        "view_sequence": [
+          "SV_front_mid",
+          "SV_left_oblique",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #16 (bottle_slim, 1 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 16,
+        "scenario_id": "RAND_20261217_016_bottle_slim",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 29,
+        "target_object": "bottle_slim",
+        "target_class": "bottle",
+        "num_neighbors": 1,
+        "layout_family": "rand_sparse_occ",
+        "instance_split_key": "inst::bottle_slim",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1374,
+        "target_y_m": 0.0733,
+        "target_yaw_deg": 35.7,
+        "min_neighbor_gap_mm": 32.32,
+        "min_finger_flank_gap_mm": 32.32,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_front_mid",
+        "projected_uv_px": [
+          170.4,
+          301.0
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_017_box_tall",
+        "category": "rand_mid_open",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "box_tall",
+        "target_class": "box",
+        "active_objects": {
+          "box_tall": [
+            1.0075,
+            0.3189,
+            37.7
+          ],
+          "ycb_008_pudding_box": [
+            1.0522,
+            0.1625,
+            -84.8
+          ],
+          "ycb_021_bleach_cleanser": [
+            1.2431,
+            -0.0771,
+            11.0
+          ]
+        },
+        "base_pose": [
+          0.326,
+          0.093,
+          0.1211
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #17 (box_tall, 2 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 17,
+        "scenario_id": "RAND_20261217_017_box_tall",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 30,
+        "target_object": "box_tall",
+        "target_class": "box",
+        "num_neighbors": 2,
+        "layout_family": "rand_mid_open",
+        "instance_split_key": "inst::box_tall",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1075,
+        "target_y_m": 0.3189,
+        "target_yaw_deg": 37.7,
+        "min_neighbor_gap_mm": 60.44,
+        "min_finger_flank_gap_mm": 60.42,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          232.9,
+          295.1
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_018_ycb_009_gelatin_box",
+        "category": "rand_sparse_open",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_009_gelatin_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_009_gelatin_box": [
+            1.1325,
+            0.3292,
+            -38.2
+          ],
+          "ycb_024_bowl": [
+            1.0509,
+            -0.2208,
+            -60.9
+          ]
+        },
+        "base_pose": [
+          0.342,
+          0.092,
+          0.1246
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #18 (ycb_009_gelatin_box, 1 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 18,
+        "scenario_id": "RAND_20261217_018_ycb_009_gelatin_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 31,
+        "target_object": "ycb_009_gelatin_box",
+        "target_class": "box",
+        "num_neighbors": 1,
+        "layout_family": "rand_sparse_open",
+        "instance_split_key": "inst::ycb_009_gelatin_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2325,
+        "target_y_m": 0.3292,
+        "target_yaw_deg": -38.2,
+        "min_neighbor_gap_mm": 428.23,
+        "min_finger_flank_gap_mm": null,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          172.7,
+          253.2
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_019_ycb_021_bleach_cleanser",
+        "category": "rand_dense_gate",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_021_bleach_cleanser",
+        "target_class": "bottle",
+        "active_objects": {
+          "ycb_021_bleach_cleanser": [
+            1.041,
+            0.1069,
+            -21.4
+          ],
+          "ycb_007_tuna_fish_can": [
+            1.0836,
+            0.3209,
+            41.2
+          ],
+          "ycb_006_mustard_bottle": [
+            0.9965,
+            -0.0404,
+            -70.8
+          ],
+          "barrier_wide": [
+            0.9743,
+            0.2377,
+            7.4
+          ],
+          "box": [
+            1.2593,
+            -0.1885,
+            37.1
+          ]
+        },
+        "base_pose": [
+          0.396,
+          -0.019,
+          0.096
+        ],
+        "view_sequence": [
+          "SV_front_mid",
+          "SV_left_oblique",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #19 (ycb_021_bleach_cleanser, 4 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 19,
+        "scenario_id": "RAND_20261217_019_ycb_021_bleach_cleanser",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 32,
+        "target_object": "ycb_021_bleach_cleanser",
+        "target_class": "bottle",
+        "num_neighbors": 4,
+        "layout_family": "rand_dense_gate",
+        "instance_split_key": "inst::ycb_021_bleach_cleanser",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.141,
+        "target_y_m": 0.1069,
+        "target_yaw_deg": -21.4,
+        "min_neighbor_gap_mm": 18.22,
+        "min_finger_flank_gap_mm": 19.4,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_front_mid",
+        "projected_uv_px": [
+          161.6,
+          264.2
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_020_ycb_006_mustard_bottle",
+        "category": "rand_mid_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_006_mustard_bottle",
+        "target_class": "bottle",
+        "active_objects": {
+          "ycb_006_mustard_bottle": [
+            1.1418,
+            0.0969,
+            -41.8
+          ],
+          "barrier_tall": [
+            1.0164,
+            0.21,
+            9.5
+          ],
+          "box_tall": [
+            1.1032,
+            0.3385,
+            38.8
+          ]
+        },
+        "base_pose": [
+          0.376,
+          0.033,
+          -0.0313
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #20 (ycb_006_mustard_bottle, 2 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 20,
+        "scenario_id": "RAND_20261217_020_ycb_006_mustard_bottle",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 37,
+        "target_object": "ycb_006_mustard_bottle",
+        "target_class": "bottle",
+        "num_neighbors": 2,
+        "layout_family": "rand_mid_occ",
+        "instance_split_key": "inst::ycb_006_mustard_bottle",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2418,
+        "target_y_m": 0.0969,
+        "target_yaw_deg": -41.8,
+        "min_neighbor_gap_mm": 59.38,
+        "min_finger_flank_gap_mm": 154.71,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          276.4,
+          208.8
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_021_box_tall",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "box_tall",
+        "target_class": "box",
+        "active_objects": {
+          "box_tall": [
+            1.1689,
+            -0.2873,
+            -47.8
+          ],
+          "bottle_slim": [
+            1.1328,
+            -0.1808,
+            38.9
+          ],
+          "ycb_004_sugar_box": [
+            1.2111,
+            -0.0975,
+            -44.8
+          ],
+          "barrier_tall": [
+            1.0576,
+            -0.345,
+            -87.1
+          ]
+        },
+        "base_pose": [
+          0.303,
+          -0.015,
+          0.1373
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #21 (box_tall, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 21,
+        "scenario_id": "RAND_20261217_021_box_tall",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 39,
+        "target_object": "box_tall",
+        "target_class": "box",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::box_tall",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2689,
+        "target_y_m": -0.2873,
+        "target_yaw_deg": -47.8,
+        "min_neighbor_gap_mm": 29.68,
+        "min_finger_flank_gap_mm": 43.45,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          595.1,
+          208.2
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_022_ycb_010_potted_meat_can",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_010_potted_meat_can",
+        "target_class": "can",
+        "active_objects": {
+          "ycb_010_potted_meat_can": [
+            1.0104,
+            0.1163,
+            70.4
+          ],
+          "ycb_007_tuna_fish_can": [
+            1.1218,
+            -0.0413,
+            49.6
+          ],
+          "ycb_009_gelatin_box": [
+            0.9716,
+            -0.009,
+            64.9
+          ],
+          "ycb_021_bleach_cleanser": [
+            0.9916,
+            0.2475,
+            73.8
+          ]
+        },
+        "base_pose": [
+          0.258,
+          0.039,
+          -0.0402
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #22 (ycb_010_potted_meat_can, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 22,
+        "scenario_id": "RAND_20261217_022_ycb_010_potted_meat_can",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 40,
+        "target_object": "ycb_010_potted_meat_can",
+        "target_class": "can",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::ycb_010_potted_meat_can",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1104,
+        "target_y_m": 0.1163,
+        "target_yaw_deg": 70.4,
+        "min_neighbor_gap_mm": 23.12,
+        "min_finger_flank_gap_mm": 23.17,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          238.4,
+          270.3
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_023_ycb_005_tomato_soup_can",
+        "category": "rand_sparse_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_005_tomato_soup_can",
+        "target_class": "can",
+        "active_objects": {
+          "ycb_005_tomato_soup_can": [
+            1.0172,
+            -0.2522,
+            32.6
+          ],
+          "box": [
+            0.9809,
+            -0.3751,
+            -9.5
+          ]
+        },
+        "base_pose": [
+          0.395,
+          -0.075,
+          -0.0321
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #23 (ycb_005_tomato_soup_can, 1 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 23,
+        "scenario_id": "RAND_20261217_023_ycb_005_tomato_soup_can",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 41,
+        "target_object": "ycb_005_tomato_soup_can",
+        "target_class": "can",
+        "num_neighbors": 1,
+        "layout_family": "rand_sparse_occ",
+        "instance_split_key": "inst::ycb_005_tomato_soup_can",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1172,
+        "target_y_m": -0.2522,
+        "target_yaw_deg": 32.6,
+        "min_neighbor_gap_mm": 46.99,
+        "min_finger_flank_gap_mm": 47.02,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          499.5,
+          406.4
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_024_ycb_003_cracker_box",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_003_cracker_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_003_cracker_box": [
+            1.0783,
+            -0.0746,
+            -72.6
+          ],
+          "ycb_010_potted_meat_can": [
+            1.0199,
+            -0.329,
+            -75.6
+          ],
+          "box_tall": [
+            1.0416,
+            0.115,
+            36.4
+          ],
+          "bottle_slim": [
+            0.9649,
+            -0.1002,
+            -61.9
+          ],
+          "ycb_004_sugar_box": [
+            1.1242,
+            -0.3105,
+            -72.2
+          ]
+        },
+        "base_pose": [
+          0.276,
+          -0.102,
+          -0.0728
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #24 (ycb_003_cracker_box, 4 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 24,
+        "scenario_id": "RAND_20261217_024_ycb_003_cracker_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 43,
+        "target_object": "ycb_003_cracker_box",
+        "target_class": "box",
+        "num_neighbors": 4,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::ycb_003_cracker_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1783,
+        "target_y_m": -0.0746,
+        "target_yaw_deg": -72.6,
+        "min_neighbor_gap_mm": 26.63,
+        "min_finger_flank_gap_mm": 61.64,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          270.3,
+          179.8
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_025_can",
+        "category": "rand_mid_open",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "can",
+        "target_class": "can",
+        "active_objects": {
+          "can": [
+            1.0496,
+            -0.2807,
+            -39.2
+          ],
+          "ycb_021_bleach_cleanser": [
+            0.9982,
+            -0.0706,
+            69.6
+          ],
+          "ycb_008_pudding_box": [
+            1.09,
+            -0.1668,
+            -34.0
+          ]
+        },
+        "base_pose": [
+          0.281,
+          0.007,
+          -0.0667
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #25 (can, 2 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 25,
+        "scenario_id": "RAND_20261217_025_can",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 44,
+        "target_object": "can",
+        "target_class": "can",
+        "num_neighbors": 2,
+        "layout_family": "rand_mid_open",
+        "instance_split_key": "inst::can",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1496,
+        "target_y_m": -0.2807,
+        "target_yaw_deg": -39.2,
+        "min_neighbor_gap_mm": 21.64,
+        "min_finger_flank_gap_mm": 29.58,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          531.1,
+          234.7
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_026_ycb_006_mustard_bottle",
+        "category": "rand_mid_open",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_006_mustard_bottle",
+        "target_class": "bottle",
+        "active_objects": {
+          "ycb_006_mustard_bottle": [
+            1.041,
+            -0.0536,
+            -12.1
+          ],
+          "ycb_010_potted_meat_can": [
+            1.0346,
+            -0.1996,
+            -15.4
+          ],
+          "ycb_005_tomato_soup_can": [
+            1.2874,
+            0.0639,
+            -73.3
+          ]
+        },
+        "base_pose": [
+          0.394,
+          -0.062,
+          -0.0123
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #26 (ycb_006_mustard_bottle, 2 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 26,
+        "scenario_id": "RAND_20261217_026_ycb_006_mustard_bottle",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 45,
+        "target_object": "ycb_006_mustard_bottle",
+        "target_class": "bottle",
+        "num_neighbors": 2,
+        "layout_family": "rand_mid_open",
+        "instance_split_key": "inst::ycb_006_mustard_bottle",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.141,
+        "target_y_m": -0.0536,
+        "target_yaw_deg": -12.1,
+        "min_neighbor_gap_mm": 39.9,
+        "min_finger_flank_gap_mm": 39.85,
+        "has_front_occluder": false,
+        "has_extract_gate_neighbor": false,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          463.7,
+          287.5
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_027_ycb_025_mug",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_025_mug",
+        "target_class": "mug",
+        "active_objects": {
+          "ycb_025_mug": [
+            1.1681,
+            0.0352,
+            13.2
+          ],
+          "ycb_009_gelatin_box": [
+            1.1431,
+            0.26,
+            -24.2
+          ],
+          "barrier_wide": [
+            1.1754,
+            -0.1218,
+            65.4
+          ],
+          "ycb_005_tomato_soup_can": [
+            0.9691,
+            0.0711,
+            -39.8
+          ],
+          "box_tall": [
+            1.0308,
+            -0.0351,
+            -75.0
+          ]
+        },
+        "base_pose": [
+          0.382,
+          -0.023,
+          0.0425
+        ],
+        "view_sequence": [
+          "SV_front_mid",
+          "SV_left_oblique",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #27 (ycb_025_mug, 4 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 27,
+        "scenario_id": "RAND_20261217_027_ycb_025_mug",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 46,
+        "target_object": "ycb_025_mug",
+        "target_class": "mug",
+        "num_neighbors": 4,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::ycb_025_mug",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2681,
+        "target_y_m": 0.0352,
+        "target_yaw_deg": 13.2,
+        "min_neighbor_gap_mm": 28.12,
+        "min_finger_flank_gap_mm": 28.12,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_front_mid",
+        "projected_uv_px": [
+          280.2,
+          333.5
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_028_bottle",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "bottle",
+        "target_class": "bottle",
+        "active_objects": {
+          "bottle": [
+            1.032,
+            -0.0542,
+            70.9
+          ],
+          "ycb_010_potted_meat_can": [
+            1.1831,
+            0.3285,
+            73.3
+          ],
+          "ycb_002_master_chef_can": [
+            0.9945,
+            -0.1889,
+            62.3
+          ],
+          "box": [
+            0.9735,
+            0.0429,
+            1.0
+          ]
+        },
+        "base_pose": [
+          0.29,
+          0.056,
+          -0.1099
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #28 (bottle, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 28,
+        "scenario_id": "RAND_20261217_028_bottle",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 47,
+        "target_object": "bottle",
+        "target_class": "bottle",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::bottle",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.132,
+        "target_y_m": -0.0542,
+        "target_yaw_deg": 70.9,
+        "min_neighbor_gap_mm": 37.16,
+        "min_finger_flank_gap_mm": 37.08,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          365.5,
+          232.5
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_029_ycb_008_pudding_box",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_008_pudding_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_008_pudding_box": [
+            1.0258,
+            0.2355,
+            -64.6
+          ],
+          "ycb_002_master_chef_can": [
+            1.01,
+            -0.1114,
+            18.6
+          ],
+          "ycb_005_tomato_soup_can": [
+            0.9704,
+            0.1242,
+            38.5
+          ],
+          "ycb_007_tuna_fish_can": [
+            1.0045,
+            0.3712,
+            60.8
+          ]
+        },
+        "base_pose": [
+          0.329,
+          -0.051,
+          0.0151
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #29 (ycb_008_pudding_box, 3 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 29,
+        "scenario_id": "RAND_20261217_029_ycb_008_pudding_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 49,
+        "target_object": "ycb_008_pudding_box",
+        "target_class": "box",
+        "num_neighbors": 3,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::ycb_008_pudding_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1258,
+        "target_y_m": 0.2355,
+        "target_yaw_deg": -64.6,
+        "min_neighbor_gap_mm": 30.16,
+        "min_finger_flank_gap_mm": 30.18,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          75.8,
+          281.0
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_030_ycb_008_pudding_box",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_008_pudding_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_008_pudding_box": [
+            1.0942,
+            -0.0615,
+            38.1
+          ],
+          "barrier_tall": [
+            1.0115,
+            -0.3148,
+            -40.7
+          ],
+          "can": [
+            0.9877,
+            -0.1823,
+            -25.6
+          ],
+          "ycb_002_master_chef_can": [
+            0.9939,
+            0.0235,
+            43.2
+          ],
+          "ycb_006_mustard_bottle": [
+            1.1694,
+            -0.3986,
+            7.8
+          ]
+        },
+        "base_pose": [
+          0.289,
+          0.048,
+          -0.1117
+        ],
+        "view_sequence": [
+          "SV_front_mid",
+          "SV_left_oblique",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #30 (ycb_008_pudding_box, 4 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 30,
+        "scenario_id": "RAND_20261217_030_ycb_008_pudding_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 51,
+        "target_object": "ycb_008_pudding_box",
+        "target_class": "box",
+        "num_neighbors": 4,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::ycb_008_pudding_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1942,
+        "target_y_m": -0.0615,
+        "target_yaw_deg": 38.1,
+        "min_neighbor_gap_mm": 19.9,
+        "min_finger_flank_gap_mm": 237.21,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_front_mid",
+        "projected_uv_px": [
+          402.9,
+          345.4
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_031_can_wide",
+        "category": "rand_sparse_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "can_wide",
+        "target_class": "can",
+        "active_objects": {
+          "can_wide": [
+            1.0929,
+            0.1246,
+            25.8
+          ],
+          "ycb_010_potted_meat_can": [
+            1.0232,
+            0.2117,
+            55.0
+          ]
+        },
+        "base_pose": [
+          0.314,
+          -0.078,
+          -0.0898
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #31 (can_wide, 1 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 31,
+        "scenario_id": "RAND_20261217_031_can_wide",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 52,
+        "target_object": "can_wide",
+        "target_class": "can",
+        "num_neighbors": 1,
+        "layout_family": "rand_sparse_occ",
+        "instance_split_key": "inst::can_wide",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1929,
+        "target_y_m": 0.1246,
+        "target_yaw_deg": 25.8,
+        "min_neighbor_gap_mm": 19.26,
+        "min_finger_flank_gap_mm": 19.22,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          121.4,
+          254.6
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_032_can_wide",
+        "category": "rand_dense_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "can_wide",
+        "target_class": "can",
+        "active_objects": {
+          "can_wide": [
+            1.0958,
+            -0.2099,
+            -20.9
+          ],
+          "bottle_slim": [
+            1.0787,
+            -0.3734,
+            50.3
+          ],
+          "ycb_007_tuna_fish_can": [
+            1.2613,
+            -0.0373,
+            66.7
+          ],
+          "ycb_021_bleach_cleanser": [
+            0.9879,
+            -0.3082,
+            68.4
+          ],
+          "ycb_004_sugar_box": [
+            1.0766,
+            -0.0718,
+            22.0
+          ]
+        },
+        "base_pose": [
+          0.255,
+          -0.079,
+          0.0908
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #32 (can_wide, 4 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 32,
+        "scenario_id": "RAND_20261217_032_can_wide",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 55,
+        "target_object": "can_wide",
+        "target_class": "can",
+        "num_neighbors": 4,
+        "layout_family": "rand_dense_occ",
+        "instance_split_key": "inst::can_wide",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1958,
+        "target_y_m": -0.2099,
+        "target_yaw_deg": -20.9,
+        "min_neighbor_gap_mm": 33.66,
+        "min_finger_flank_gap_mm": 52.69,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          481.8,
+          227.3
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_033_box",
+        "category": "rand_sparse_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "box",
+        "target_class": "box",
+        "active_objects": {
+          "box": [
+            1.079,
+            0.0139,
+            -53.1
+          ],
+          "ycb_008_pudding_box": [
+            0.9874,
+            -0.0802,
+            55.6
+          ]
+        },
+        "base_pose": [
+          0.284,
+          0.019,
+          0.0045
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #33 (box, 1 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 33,
+        "scenario_id": "RAND_20261217_033_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 59,
+        "target_object": "box",
+        "target_class": "box",
+        "num_neighbors": 1,
+        "layout_family": "rand_sparse_occ",
+        "instance_split_key": "inst::box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.179,
+        "target_y_m": 0.0139,
+        "target_yaw_deg": -53.1,
+        "min_neighbor_gap_mm": 23.91,
+        "min_finger_flank_gap_mm": null,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          376.8,
+          245.3
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_034_ycb_008_pudding_box",
+        "category": "rand_mid_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_008_pudding_box",
+        "target_class": "box",
+        "active_objects": {
+          "ycb_008_pudding_box": [
+            1.0648,
+            -0.0163,
+            -43.5
+          ],
+          "ycb_003_cracker_box": [
+            1.1366,
+            0.2993,
+            32.9
+          ],
+          "ycb_021_bleach_cleanser": [
+            0.9933,
+            -0.1332,
+            37.1
+          ]
+        },
+        "base_pose": [
+          0.35,
+          -0.107,
+          -0.1057
+        ],
+        "view_sequence": [
+          "SV_left_oblique",
+          "SV_front_mid",
+          "SV_right_oblique"
+        ],
+        "description": "Randomized shelf dev #34 (ycb_008_pudding_box, 2 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 34,
+        "scenario_id": "RAND_20261217_034_ycb_008_pudding_box",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 62,
+        "target_object": "ycb_008_pudding_box",
+        "target_class": "box",
+        "num_neighbors": 2,
+        "layout_family": "rand_mid_occ",
+        "instance_split_key": "inst::ycb_008_pudding_box",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.1648,
+        "target_y_m": -0.0163,
+        "target_yaw_deg": -43.5,
+        "min_neighbor_gap_mm": 25.7,
+        "min_finger_flank_gap_mm": 25.68,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_left_oblique",
+        "projected_uv_px": [
+          191.0,
+          333.9
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_035_ycb_010_potted_meat_can",
+        "category": "rand_mid_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "ycb_010_potted_meat_can",
+        "target_class": "can",
+        "active_objects": {
+          "ycb_010_potted_meat_can": [
+            1.158,
+            0.1643,
+            65.7
+          ],
+          "bottle_slim": [
+            1.1946,
+            0.3317,
+            -46.3
+          ],
+          "ycb_003_cracker_box": [
+            1.011,
+            0.256,
+            -57.2
+          ]
+        },
+        "base_pose": [
+          0.334,
+          0.074,
+          -0.0104
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #35 (ycb_010_potted_meat_can, 2 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 35,
+        "scenario_id": "RAND_20261217_035_ycb_010_potted_meat_can",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 63,
+        "target_object": "ycb_010_potted_meat_can",
+        "target_class": "can",
+        "num_neighbors": 2,
+        "layout_family": "rand_mid_occ",
+        "instance_split_key": "inst::ycb_010_potted_meat_can",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.258,
+        "target_y_m": 0.1643,
+        "target_yaw_deg": 65.7,
+        "min_neighbor_gap_mm": 25.48,
+        "min_finger_flank_gap_mm": 85.99,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          290.7,
+          232.9
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    },
+    {
+      "spec": {
+        "scenario_id": "RAND_20261217_036_box_tall",
+        "category": "rand_sparse_occ",
+        "scene_name": "exp04_rack35_mixed",
+        "target_object": "box_tall",
+        "target_class": "box",
+        "active_objects": {
+          "box_tall": [
+            1.1,
+            -0.151,
+            9.5
+          ],
+          "ycb_007_tuna_fish_can": [
+            0.9842,
+            -0.0648,
+            36.0
+          ]
+        },
+        "base_pose": [
+          0.244,
+          -0.076,
+          0.0641
+        ],
+        "view_sequence": [
+          "SV_right_oblique",
+          "SV_front_mid",
+          "SV_left_oblique"
+        ],
+        "description": "Randomized shelf dev #36 (box_tall, 1 neighbors, seed=20261217)"
+      },
+      "meta": {
+        "index": 36,
+        "scenario_id": "RAND_20261217_036_box_tall",
+        "scene_name": "exp04_rack35_mixed",
+        "asset_version": "exp04_rack35_mixed:789bde223bcb",
+        "seed": 20261217,
+        "attempt_idx": 68,
+        "target_object": "box_tall",
+        "target_class": "box",
+        "num_neighbors": 1,
+        "layout_family": "rand_sparse_occ",
+        "instance_split_key": "inst::box_tall",
+        "seed_group": "seed::20261217",
+        "target_depth_m": 0.2,
+        "target_y_m": -0.151,
+        "target_yaw_deg": 9.5,
+        "min_neighbor_gap_mm": 59.57,
+        "min_finger_flank_gap_mm": null,
+        "has_front_occluder": true,
+        "has_extract_gate_neighbor": true,
+        "init_view_name": "SV_right_oblique",
+        "projected_uv_px": [
+          541.2,
+          195.9
+        ],
+        "dataset_split": "dev_random_v01"
+      }
+    }
+  ]
+}

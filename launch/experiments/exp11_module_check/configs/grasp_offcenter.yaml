@@ -1,0 +1,16 @@
+mode: grasp_generation
+obs_replay_dir: generated/experiments/exp04_batch1_diag/obs_replay_v1
+case_id: C02_shelf_simple_box
+n_views: 2
+reachability:
+  prior: comfort_rm4d
+grasp_generation:
+  method: offcenter_analytical
+  params: {}
+grasp_planning:
+  method: self_grasp_planner_6d
+  params: {}
+evaluate_four_stages: true
+k_plan_budget: 16
+rm4d_min_threshold: 0.05
+include_proposals: false

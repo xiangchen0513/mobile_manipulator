@@ -22,19 +22,24 @@ import math
 import time
 import numpy as np
 
-from mobile_manipulator.kinematics.rm4d import ComfortRM4D
-from mobile_manipulator.perception.observed_grasp_candidates import (
+from mobile_manipulator.contracts.grasp_types import GraspPose6D
+from mobile_manipulator.contracts.gripper_geometry import (
     FINGERTIP_Z_FROM_EEF_M,
     LINK6_COLLIDER_CENTER,
     LINK6_COLLIDER_HALF,
     LINK6_COLLIDER_LOCAL_MAX,
     LINK6_COLLIDER_LOCAL_MIN,
-    _PALM_SAMPLE_GRID_LOCAL,
+)
+from mobile_manipulator.contracts.online_geometry import SingleViewGeometryEstimate
+from mobile_manipulator.grasping.observed_pipeline import (
     EvaluatedCandidate,
     ObservedCandidatePipelineResult,
-    SingleViewGeometryEstimate,
-    _clean_workspace_points,
     _make_grasp_from_angles,
+)
+from mobile_manipulator.kinematics.rm4d import ComfortRM4D
+from mobile_manipulator.perception.geometry_fit import (
+    _PALM_SAMPLE_GRID_LOCAL,
+    _clean_workspace_points,
     cluster_observed_obstacles,
     fit_single_view_geometry,
 )
@@ -46,9 +51,8 @@ from mobile_manipulator.perception.task_frame import (
     TaskFrame,
     compute_robot_relative_features,
 )
-from mobile_manipulator.tasks.grasp_executor_6dof import (
-    GraspPlanner6D,
-    GraspPose6D,
+from mobile_manipulator.planning.self_grasp_planner import GraspPlanner6D
+from mobile_manipulator.scene.usd_collision_validator import (
     UsdCollisionValidator,
     _fast_box_separation,
 )

@@ -1,0 +1,14 @@
+{
+  "urdf_root_link": "xarm_link_base",
+  "urdf_end_link": "xarm_xarm_gripper_base_link",
+  "controller_pose_pos_unit": "mm",
+  "controller_pose_rot_unit": "rad",
+  "controller_euler_convention": "extrinsic_xyz",
+  "tcp_offset_mode": "apply_feedback_tcp_offset_on_flange",
+  "tcp_offset_pos_unit": "mm",
+  "tcp_offset_rot_unit": "rad",
+  "tcp_offset_euler_convention": "extrinsic_xyz",
+  "base_frames_identical": true,
+  "consistency_pos_tol_mm": 2.0,
+  "consistency_rot_tol_deg": 0.5
+}

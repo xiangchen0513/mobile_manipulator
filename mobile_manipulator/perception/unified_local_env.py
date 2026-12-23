@@ -26,7 +26,13 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
-from mobile_manipulator.perception.grasp_interface import GraspObservationInput
+from mobile_manipulator.contracts.math_utils import _rotmat_to_wxyz, _se2_world_to_base
+from mobile_manipulator.contracts.online_geometry import SingleViewGeometryEstimate
+from mobile_manipulator.grasping.interface import GraspObservationInput
+from mobile_manipulator.perception.geometry_fit import (
+    cluster_observed_obstacles,
+    fit_single_view_geometry,
+)
 from mobile_manipulator.perception.multiview_fusion import (
     LocalOccupancyGrid3D,
     VOXEL_FREE,
@@ -36,17 +42,12 @@ from mobile_manipulator.perception.multiview_fusion import (
     WorkspaceBEV25D,
     _voxel_downsample,
 )
-from mobile_manipulator.perception.observed_grasp_candidates import (
-    SingleViewGeometryEstimate,
-    cluster_observed_obstacles,
-    fit_single_view_geometry,
-)
 from mobile_manipulator.perception.rgbd import backproject, transform_points
 from mobile_manipulator.perception.segmenter import target_class_to_shape_family
 from mobile_manipulator.perception.task_frame import BasePose2D, TaskFrame
-from mobile_manipulator.perception.vgn_grasp_generator import NumpyUniformTSDFVolume
+from mobile_manipulator.perception.tsdf import NumpyUniformTSDFVolume
 from mobile_manipulator.scene.collision_geometry import world_box
-from mobile_manipulator.tasks.grasp_executor_6dof import UsdCollisionValidator
+from mobile_manipulator.scene.usd_collision_validator import UsdCollisionValidator
 
 # 扩展五态体素标签（0..3 与 LocalOccupancyGrid3D 完全兼容，新增 4 区分静态固定结构）
 VOXEL_OCC_STATIC: np.uint8 = np.uint8(4)
@@ -75,20 +76,6 @@ def _filter_roi_points_no_downsample(
         & (p[:, 2] <= float(floor_z_m) + float(z_max_offset_m))
     )
     return p[ok].copy()
-
-
-def _se2_world_to_base(base_pose: tuple[float, float, float]) -> np.ndarray:
-    bx, by, byaw = float(base_pose[0]), float(base_pose[1]), float(base_pose[2])
-    c, s = math.cos(byaw), math.sin(byaw)
-    T_wb = np.eye(4, dtype=np.float64)
-    T_wb[0, 0], T_wb[0, 1], T_wb[0, 3] = c, -s, bx
-    T_wb[1, 0], T_wb[1, 1], T_wb[1, 3] = s, c, by
-    return np.linalg.inv(T_wb)
-
-
-def _rotmat_to_wxyz(R: np.ndarray) -> np.ndarray:
-    xyzw = Rotation.from_matrix(R).as_quat()
-    return np.array([xyzw[3], xyzw[0], xyzw[1], xyzw[2]], dtype=np.float64)
 
 
 def voxel_downsample_points(

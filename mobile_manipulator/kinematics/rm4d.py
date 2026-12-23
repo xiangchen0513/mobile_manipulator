@@ -21,25 +21,14 @@ import time
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from mobile_manipulator.control.arm_kinematics import UrdfArmChain
-from mobile_manipulator.project_paths import KINEMATICS_URDF
-from mobile_manipulator.tasks.graspability import (
-    FINGER_TARGET_CENTER_OFFSET_M,
+from mobile_manipulator.contracts.gripper_geometry import FINGER_TARGET_CENTER_OFFSET_M
+from mobile_manipulator.kinematics.chain import (
+    XARM6_COMFORT_LIMITS_DEG,
+    UrdfArmChain,
+    _extract_chain_constants,
     load_arm_joint_limits,
 )
-
-# 覆盖 0° 顶抓、45° 斜抓与 90° 货架侧抓的实机舒适及防线束缠绕软限位（度）
-# 注：
-# - q5 下界取 -65°（硬件下限 -97°），以完整覆盖自然肘上水平侧抓（典型 q5 ≈ -35° ~ -45°）；
-# - 平行夹爪具 180° 对称性，|q6| <= 120°（240° 行程）仍完整覆盖任意绕接近轴滚转角。
-XARM6_COMFORT_LIMITS_DEG = np.array([
-    [-65.0,  65.0],   # q1: 前向自然偏航（查询时依据底盘朝向施加）
-    [-75.0,  60.0],   # q2: 拒绝后仰奇异分支
-    [-165.0, -15.0],  # q3: 标准肘上构型
-    [-60.0,  60.0],   # q4: 禁止小臂大幅拧麻花
-    [-65.0, 150.0],   # q5: 兼顾顶抓 (+60°~+120°) 与水平侧抓 (-45°~+10°)
-    [-120.0, 120.0],  # q6: 保护腕部 D435i 线束
-], dtype=float)
+from mobile_manipulator.project_paths import KINEMATICS_URDF
 
 
 @dataclass(frozen=True)
@@ -133,15 +122,7 @@ def _rot_z(theta: np.ndarray) -> np.ndarray:
     return R
 
 
-def _extract_chain_constants(urdf_path=KINEMATICS_URDF):
-    """提取 URDF 中 xArm6 各关节固定偏移与旋转矩阵，用于纯 NumPy 批量向量化 FK/Jacobian。"""
-    chain = UrdfArmChain(urdf_path, end_link='xarm_xarm_gripper_base_link')
-    base_p_off, base_r_off = chain.fixed_transform('base_footprint', 'xarm_link_base')
-    steps = []
-    for child, parent, name, kind, xyz, rpy, axis in chain.path:
-        R_fixed = Rotation.from_euler('xyz', rpy).as_matrix()
-        steps.append((kind != 'fixed', np.asarray(xyz, dtype=np.float64), R_fixed, np.asarray(axis, dtype=np.float64)))
-    return steps, np.asarray(base_p_off, dtype=np.float64), base_r_off.as_matrix()
+# _extract_chain_constants 已统一维护于 kinematics/chain.py，此处保持同名导出以兼容旧调用方。
 
 
 def batch_xarm6_fk_and_manip(

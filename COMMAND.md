@@ -1,11 +1,11 @@
 # 项目操作命令
 
-> 当前双 RTX 3070 Ti 的驱动/NVML 已恢复一致；用户已确认 empty、50 cm RGB-D、Mission02 正常。自动验收与退出状态见 [本轮运行验收](docs/version_log/FOUNDATION_PRE_RL_RUNTIME_VALIDATION.md)，历史冻结记录不改写。
+> 当前双 RTX 3070 Ti 的驱动/NVML 已恢复一致；用户已确认 empty、50 cm RGB-D、Mission02 正常。自动验收与退出状态见 [本轮运行验收](docs/archive_legacy_codex/version_log/FOUNDATION_PRE_RL_RUNTIME_VALIDATION.md)，历史冻结记录不改写。
 
 本文件列用户直接操作的 `launch/` 入口，另按本轮要求列出独立 Isaac 排障工具；其他开发验收仍见开发文档。先启动并保持一个 GUI 实例运行，再从另一终端发送命令。控制入口只在 `launch/control/`：
 
 
-当前默认夹爪是 `mobile_manipulator/config/values/gripper.yaml` 的 `selection.type: parallel`；`gripper_cfg.py` 负责读取，不增加 GUI 夹爪参数。修改后重启；legacy_g1 仅保留为旧方案。参数入口见 [PROJECT_CONFIGURATION.md](docs/design/PROJECT_CONFIGURATION.md)。
+当前默认夹爪是 `mobile_manipulator/config/values/gripper.yaml` 的 `selection.type: parallel`；`gripper_cfg.py` 负责读取，不增加 GUI 夹爪参数。修改后重启；legacy_g1 仅保留为旧方案。参数入口见 [PROJECT_CONFIGURATION.md](docs/archive_legacy_codex/design/PROJECT_CONFIGURATION.md)。
 
 物理设备 `--device` 与渲染设备 `--render-gpu` 独立：双 3070 Ti 使用 `cuda:1` / `1`；CPU Physics 调试可用 `cpu` / `1`。单 RTX 2060 使用 `cpu` / `0`（本轮未在笔记本重验）；双 RTX 3090 按 AGENTS 核对后用 `cuda:0` / `0`（本轮未验）。本轮 CUDA_VISIBLE_DEVICES 未设置，不能静默重映射索引。
 
@@ -21,7 +21,7 @@ python tools/diagnostics/check_isaac_runtime.py --device cpu --render-gpu 1
 python tools/diagnostics/check_isaac_runtime.py --headless --device cuda:1 --render-gpu 1
 ```
 
-默认 120 步，验证动态方块落地、写报告并关闭；不是机器人/相机/抓取验收。报告默认位于 `generated/evidence/isaac_runtime/`，自定义 `--run-dir PATH`；完整日志重定向和外部时限见 [排查指南](docs/design/ISAAC_GPU_RUNTIME_GUIDE.md)。不要在已有 GUI 后台仍运行时执行。
+默认 120 步，验证动态方块落地、写报告并关闭；不是机器人/相机/抓取验收。报告默认位于 `generated/evidence/isaac_runtime/`，自定义 `--run-dir PATH`；完整日志重定向和外部时限见 [排查指南](docs/reference/ISAAC_GPU_RUNTIME_GUIDE.md)。不要在已有 GUI 后台仍运行时执行。
 
 ### 服务器 CPU Physics 与单 GPU 示例
 
@@ -81,7 +81,7 @@ cd ~/isaac/projects/mobile_manipulator
 python launch/experiments/active_view_preview.py --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 
-双 RTX 3070 Ti 的以上组合已验证。程序加载 experiment1_table50/parallel，保持原位，保存 RGB、米制深度、相机外参和实际状态，验证原目标 Hold 与一次 Reset 后自动退出。输出位于 `generated/experiments/rl1_runtime/<时间戳>/`，详见 [运行核心说明](docs/design/RL1_RUNTIME_IMPLEMENTATION.md)。这不是目标观察、主动视点策略或抓取演示；不会启动 PPO。
+双 RTX 3070 Ti 的以上组合已验证。程序加载 experiment1_table50/parallel，保持原位，保存 RGB、米制深度、相机外参和实际状态，验证原目标 Hold 与一次 Reset 后自动退出。输出位于 `generated/experiments/rl1_runtime/<时间戳>/`，详见 [运行核心说明](docs/archive_legacy_codex/design/RL1_RUNTIME_IMPLEMENTATION.md)。这不是目标观察、主动视点策略或抓取演示；不会启动 PPO。
 
 启动前确认没有其他 Isaac 实例。单 GPU 笔记本按设备规则改为 `--device cpu --render-gpu 0`；该新入口本轮未在笔记本验证。不指定 `--out` 可避免覆盖已有实验目录。
 
@@ -95,7 +95,7 @@ python launch/experiments/active_view_rgbd.py --device cuda:1 --render-gpu 1 --k
 
 这是独立科研入口，使用 experiment1_table50/parallel，计划固定底盘执行三个观察视点，不抓取、不训练。参数针对双 RTX 3070 Ti；其他设备按 AGENTS 选择，本入口尚未在其他设备验证。每次创建 `generated/experiments/rl2_active_view/<时间戳>/`，有限步数并自动退出，总运行预算不超过 600 秒；启动前确认无其他 Isaac 实例。
 
-**当前不能作为成功演示使用**：2026-12-08 唯一一次运行在 Home→观察中间姿态的执行前筛查被拒绝，未执行观察运动。未放宽门槛，原配置预计仍会拒绝；应先处理初始路径问题，不盲目反复运行。具体原因、已有代码及实际证据见 [RL-2 实验记录](docs/design/RL2_ACTIVE_VIEW_RGBD.md)。历史 RL-1b 入口保持原用途。
+**当前不能作为成功演示使用**：2026-12-08 唯一一次运行在 Home→观察中间姿态的执行前筛查被拒绝，未执行观察运动。未放宽门槛，原配置预计仍会拒绝；应先处理初始路径问题，不盲目反复运行。具体原因、已有代码及实际证据见 [RL-2 实验记录](docs/archive_legacy_codex/design/RL2_ACTIVE_VIEW_RGBD.md)。历史 RL-1b 入口保持原用途。
 
 ## Terminal 2：人工发送控制指令
 
@@ -131,7 +131,7 @@ python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device c
 
 `01_ground_truth_grasp.py` 是基础真值抓取；`02_ground_truth_grasp_rgbd.py` 默认使用 `real_intrinsics` wrist Camera 和推荐观察姿态，保持抬高的相机以 0.4 m/s 巡航前进、桌边减速，到位后直接从 observation 进入同一套真值抓取，不回 home。保存 before/after RGB、metric Depth、Camera 信息和共享抓取结果。推荐带 `--camera-preview` 运行；完成后保持窗口供观察。关闭窗口或 Ctrl+C 并确认进程完全退出，再启动下一个例程。Camera 全局默认仍为 `sim_default`。
 
-`03_occlusion_scene.py` 仅适用于 legacy_g1 的历史走廊检查，parallel 会拒绝，不绕过保护。它加载确定性 `occlusion40`（蓝块现为动态刚体），自动启用 `real_intrinsics`、推荐观察姿态和现有 camera preview，保存 RGB/Depth 与场景几何检查结果后保留窗口供观察。它不移动底盘、不执行抓取或自动解决遮挡。详情见 [OCCLUSION_SCENE.md](docs/tasks/OCCLUSION_SCENE.md)。本机严格只运行一个 Isaac Sim；启动下一例程前确认上一进程完全退出。
+`03_occlusion_scene.py` 仅适用于 legacy_g1 的历史走廊检查，parallel 会拒绝，不绕过保护。它加载确定性 `occlusion40`（蓝块现为动态刚体），自动启用 `real_intrinsics`、推荐观察姿态和现有 camera preview，保存 RGB/Depth 与场景几何检查结果后保留窗口供观察。它不移动底盘、不执行抓取或自动解决遮挡。详情见 [OCCLUSION_SCENE.md](docs/archive_legacy_codex/tasks/OCCLUSION_SCENE.md)。本机严格只运行一个 Isaac Sim；启动下一例程前确认上一进程完全退出。
 
 
 ## 注：Terminal 1的启动参数说明
@@ -159,7 +159,7 @@ python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device c
 | `--rendering_mode MODE` | `performance` | Isaac Lab 渲染 preset：`performance`、`balanced`、`quality`、`xr`；当前已验证视觉基线使用 `performance`。 |
 | `-h` / `--help` | — | 查看完整参数帮助。 |
 
-`--device` 支持 `cpu`、`cuda`、`cuda:N`，默认 `cpu`，配置 physics / simulation tensors / DLS compute device。**CPU physics 不代表整个 Isaac Sim 不使用 GPU rendering**；GUI/RTX/Camera 仍使用 GPU。此入口不支持 headless 或 livestream。配置来源见 [CONFIGURATION.md](docs/design/CONFIGURATION.md)。
+`--device` 支持 `cpu`、`cuda`、`cuda:N`，默认 `cpu`，配置 physics / simulation tensors / DLS compute device。**CPU physics 不代表整个 Isaac Sim 不使用 GPU rendering**；GUI/RTX/Camera 仍使用 GPU。此入口不支持 headless 或 livestream。配置来源见 [CONFIGURATION.md](docs/archive_legacy_codex/design/CONFIGURATION.md)。
 
 ```bash
 # 服务器或轻量 CUDA 验证：CUDA physics / tensors
@@ -174,7 +174,7 @@ python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occl
 
 Mission 沿用相同 device 入口；本机用 cuda:1 并关闭多 GPU 渲染。旧 C3 必须另选 legacy_g1，不为此修改 parallel 模型或测试条件。
 
-当前 RTX2060 6GB、约16GB RAM、无 Swap 的笔记本不推荐将 CUDA physics + GUI + Camera 作为日常交互工作流。已有轻量 CUDA 自动化通过不代表该组合在本机始终稳定；视觉异常/卡顿也不能直接判为 OOM。服务器 CUDA 路线保留，详见 [CONFIGURATION.md](docs/design/CONFIGURATION.md)。
+当前 RTX2060 6GB、约16GB RAM、无 Swap 的笔记本不推荐将 CUDA physics + GUI + Camera 作为日常交互工作流。已有轻量 CUDA 自动化通过不代表该组合在本机始终稳定；视觉异常/卡顿也不能直接判为 OOM。服务器 CUDA 路线保留，详见 [CONFIGURATION.md](docs/archive_legacy_codex/design/CONFIGURATION.md)。
 
 #### `--scene`：场景选项
 
@@ -205,7 +205,7 @@ Mission 沿用相同 device 入口；本机用 cuda:1 并关闭多 GPU 渲染。
 | `real_intrinsics` | 推荐 task camera profile；配合 Terminal 2 的 `--observation` 使用已验证观察位姿。 |
 | `real_extrinsics_candidate` | 真实外参候选，仅供诊断；mount 尚未通过任务视觉验收。 |
 
-`--camera-profile` 只选择相机配置，不移动机械臂。普通 GUI 启动后，在 Terminal 2 执行 `send_arm_target.py --observation` 进入推荐观察位姿。相机配置细节见 [CAMERA_INFRASTRUCTURE.md](docs/design/CAMERA_INFRASTRUCTURE.md)。
+`--camera-profile` 只选择相机配置，不移动机械臂。普通 GUI 启动后，在 Terminal 2 执行 `send_arm_target.py --observation` 进入推荐观察位姿。相机配置细节见 [CAMERA_INFRASTRUCTURE.md](docs/archive_legacy_codex/design/CAMERA_INFRASTRUCTURE.md)。
 
 组合示例：
 
@@ -304,7 +304,7 @@ python launch/control/send_runtime_command.py stop
 | Num0 | Gripper close，g_cmd=0.0 | 同左 |
 | Num. | Gripper open，g_cmd=1.0 | 同左 |
 
-按住连续 jog、松开停止，多轴输入限制合速度。XYZ 保持 orientation，RPY 保持 position；两者均使用当前 `xarm_link_base` frame。主键区数字不控制 Arm/Gripper，普通 `.` 保留底盘功能；Num7/1/+/-/Enter 保留。Gripper 键只在按下边沿设置一次 target，不清除 Arm/Base held。碰撞或 IK 拒绝后先松开方向键，再按 Num5。Num5 只恢复 Arm，不 reset base、scene、target、occluder、camera 或 gripper；接触仍存在时新 jog 会再次停止。`R` 仍为 **whole scene reset**。详情见 [ARM_TELEOP.md](docs/design/ARM_TELEOP.md)。
+按住连续 jog、松开停止，多轴输入限制合速度。XYZ 保持 orientation，RPY 保持 position；两者均使用当前 `xarm_link_base` frame。主键区数字不控制 Arm/Gripper，普通 `.` 保留底盘功能；Num7/1/+/-/Enter 保留。Gripper 键只在按下边沿设置一次 target，不清除 Arm/Base held。碰撞或 IK 拒绝后先松开方向键，再按 Num5。Num5 只恢复 Arm，不 reset base、scene、target、occluder、camera 或 gripper；接触仍存在时新 jog 会再次停止。`R` 仍为 **whole scene reset**。详情见 [ARM_TELEOP.md](docs/archive_legacy_codex/design/ARM_TELEOP.md)。
 
 例如以 0.03 m/s、10 deg/s 进行低速桌边探索：
 

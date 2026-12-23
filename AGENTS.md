@@ -1,8 +1,8 @@
 # AGENTS.md
 
-本文件定义 `mobile_manipulator` 硕士课题仿真与强化学习工程的长期协作规则（精简科研版）。新会话开始时，请先阅读 [docs/research/PLATFORM_PROGRESS.md](docs/research/PLATFORM_PROGRESS.md) 对齐当前里程碑与最新决策。
+Gemini 和 Codex 共同遵守本文件及[文档管理规范](docs/README.md)。开始工作先读[平台进度](PLATFORM_PROGRESS.md)与[研究问题](RESEARCH_QUESTIONS.md)的当前焦点，按需查[课题框架](RESEARCH_FRAMEWORK.md)。压缩上下文或接手旧任务后重新确认入口。旧交接、旧方案与旧账本只作历史材料。
 
-**研究问题回顾**：新会话先看[核心研究问题清单](docs/research/RESEARCH_QUESTIONS.md)的「当前焦点」。设计场景、选方法或扩大训练前，选出本轮要回答的 1–3 个问题，说明对照与判断依据。阶段复盘时检查成功率、安全、耗时长尾、无效往返和抓取条件退化，按证据更新相关条目，未测项保留为待验证。清单中的备选方案和阈值建议不视为已定要求，无需每轮重排论文章节。
+设计场景、选方法或扩大训练前，选出本轮要回答的 1–3 个问题，说明对照与判断依据。阶段复盘时检查成功率、安全、耗时长尾、无效往返和抓取条件退化，按证据更新相关条目，未测项保留为待验证。清单中的备选方案和阈值建议不视为已定要求，无需每轮重排论文章节。
 
 ---
 
@@ -47,11 +47,7 @@
 1. **核心复用模块**（`mobile_manipulator/`）：按底层能力组织（`perception/`、`tasks/`、`scene/`、`envs/`、`sim/`、`control/`），通用模块不反向依赖具体实验脚本；**不同研究阶段的 RL 环境必须分文件独立存放**，不破坏已归档里程碑。
 2. **实验入口**（`launch/experiments/<exp_id>/`）：按实验编号建独立子目录；`COMMAND.md` 仅记录常用启动命令。
 3. **原始运行产物**（`generated/experiments/<exp_id>/<YYYYMMDD_HHMMSS>_<tag>/`，Git 忽略）：存放模型权重 `.zip`、原始 `summary.json`、图表 `.png` 与日志。
-4. **科研进度与实验结论**（`docs/research/`，Git 跟踪，默认中文）：
-   - 总账：[docs/research/PLATFORM_PROGRESS.md](docs/research/PLATFORM_PROGRESS.md)（阶段推进后同步更新）；
-   - 文献：[docs/research/literature/](docs/research/literature/)；
-   - 结论：`docs/research/experiments/<exp_id>/<YYYYMMDD_HHMM>_<topic>.md`（按实验分目录、按时间排序，写清目的、配置、指标表、现象分析与原始产物路径）。
-   - 底层硬件参考见 `docs/reference/`；历史 Codex 文档均已归档至 `docs/archive_legacy_codex/`，默认无需改动。
+4. **文档归档**按 [docs/README.md](docs/README.md) 执行。用同一工具生成新记录并检查链接。平台验证和研究实验分开，通常一项工作一份记录，复核沿用原文或补勘误。更新根目录前判断结论是否改变。禁止向旧路径 `docs/research/` 追加或改写已有校验快照。
 
 ---
 

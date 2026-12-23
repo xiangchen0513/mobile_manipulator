@@ -1,6 +1,6 @@
 # Isaac GPU 启动与分层排查
 
-适用：本项目 Isaac Sim 4.5 / Isaac Lab v2.1.1；2026-12-07 双 RTX 3070 Ti。实际结果和失败记录见 [阶段验收](../version_log/FOUNDATION_PRE_RL_RUNTIME_VALIDATION.md)。不把当前设备编号推广为其他机器的默认编号。
+适用：本项目 Isaac Sim 4.5 / Isaac Lab v2.1.1；2026-12-07 双 RTX 3070 Ti。实际结果和失败记录见 [阶段验收](../archive_legacy_codex/version_log/FOUNDATION_PRE_RL_RUNTIME_VALIDATION.md)。不把当前设备编号推广为其他机器的默认编号。
 
 ## 设备分别控制什么
 

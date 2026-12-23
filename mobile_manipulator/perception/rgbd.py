@@ -1,7 +1,6 @@
 """RGB 输入、optical Z 米制深度；纯 NumPy/SciPy，无仿真真值依赖。"""
 from dataclasses import dataclass
 import numpy as np
-from matplotlib.colors import rgb_to_hsv
 from scipy.ndimage import label
 
 
@@ -61,6 +60,7 @@ def describe_points(points):
 
 
 def perceive(rgb, depth_m, K, T_reference_optical, cfg=PerceptionConfig()):
+    from matplotlib.colors import rgb_to_hsv
     if rgb.dtype != np.uint8 or rgb.shape != (*depth_m.shape, 3):
         raise ValueError('expected aligned RGB uint8 HxWx3 and optical Z HxW')
     hsv = rgb_to_hsv(rgb.astype(float)/255.)

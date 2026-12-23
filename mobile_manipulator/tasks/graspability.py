@@ -13,24 +13,14 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from mobile_manipulator.config import ARM_CONTROL_CFG
-from mobile_manipulator.control.arm_kinematics import UrdfArmChain
+from mobile_manipulator.contracts.gripper_geometry import FINGER_TARGET_CENTER_OFFSET_M
+from mobile_manipulator.kinematics.chain import UrdfArmChain, load_arm_joint_limits
 from mobile_manipulator.project_paths import KINEMATICS_URDF
 from mobile_manipulator.scene.collision_geometry import UrdfBodyPoses, box_separation
 
-# parallel 夹爪指尖在 xarm_link6 下方 0.162m；取 0.155m 使指尖距 50cm 桌面约 1.8cm、吃进 5cm 方块 3.2cm
-FINGER_TARGET_CENTER_OFFSET_M = 0.155
+# Stage-1 顶抓标称参数（FINGER_TARGET_CENTER_OFFSET_M=0.155 与 load_arm_joint_limits 统一来自 contracts / kinematics）
 PREGRASP_CLEARANCE_M = 0.08
 LIFT_DISTANCE_M = 0.10
-
-
-def load_arm_joint_limits(urdf_path=KINEMATICS_URDF) -> np.ndarray:
-    xml = ET.parse(urdf_path).getroot()
-    found = {}
-    for joint in xml.findall('joint'):
-        lim = joint.find('limit')
-        if lim is not None and joint.get('name') in ARM_CONTROL_CFG.joint_names:
-            found[joint.get('name')] = (float(lim.get('lower')), float(lim.get('upper')))
-    return np.array([found[name] for name in ARM_CONTROL_CFG.joint_names], dtype=float)
 
 
 def top_down_orientation(yaw_rad: float = 0.0) -> Rotation:

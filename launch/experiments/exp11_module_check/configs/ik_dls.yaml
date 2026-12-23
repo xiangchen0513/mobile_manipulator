@@ -1,0 +1,6 @@
+mode: ik
+endpoints_fixture: generated/experiments/exp11_module_check/20261222_pre_refactor_baseline/ik_endpoints_fixture.json
+verify_only: false
+ik:
+  method: dls_constrained_ik
+  params: {}

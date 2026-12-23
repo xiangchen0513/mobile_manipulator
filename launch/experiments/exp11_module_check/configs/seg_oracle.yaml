@@ -1,0 +1,8 @@
+mode: segmentation
+obs_replay_dir: generated/experiments/exp04_batch1_diag/obs_replay_v1
+case_id: C02_shelf_simple_box
+view_index: 0
+segmentation:
+  method: oracle_controlled
+  trial_key: C02_v0
+  params: {}

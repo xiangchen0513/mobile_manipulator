@@ -4,14 +4,8 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from mobile_manipulator.contracts.math_utils import pose_matrix
 from mobile_manipulator.scene.contact_observation import robot_group
-
-
-def pose_matrix(position, quaternion_wxyz):
-    matrix = np.eye(4)
-    matrix[:3, :3] = Rotation.from_quat(np.asarray(quaternion_wxyz)[[1,2,3,0]]).as_matrix()
-    matrix[:3, 3] = position
-    return matrix
 
 
 def collect_collision_geometry(stage):

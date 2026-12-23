@@ -1,6 +1,6 @@
 # 可选平行夹爪：实现与定向验收
 
-> 2026-12-06 当前状态补充：默认 parallel，唯一选择值位于 `mobile_manipulator/config/values/gripper.yaml: selection.type`，`gripper_cfg.py` 负责读取。旧正文中直接编辑 GRIPPER_TYPE 的操作说明为历史入口；蓝色遮挡物现已动态化。历史 PASS/FAIL 保留原范围；本轮仅完成离线检查，物理回归 NOT RUN，见 [收尾报告](../version_log/FOUNDATION_PRE_RL_FREEZE.md)。
+> 2026-12-06 当前状态补充：默认 parallel，唯一选择值位于 `mobile_manipulator/config/values/gripper.yaml: selection.type`，`gripper_cfg.py` 负责读取。旧正文中直接编辑 GRIPPER_TYPE 的操作说明为历史入口；蓝色遮挡物现已动态化。历史 PASS/FAIL 保留原范围；本轮仅完成离线检查，物理回归 NOT RUN，见 [收尾报告](../archive_legacy_codex/version_log/FOUNDATION_PRE_RL_FREEZE.md)。
 
 基线：`d5445bdb`；当前工作区在 `gripper_cfg.py` 中选择 `parallel`（保留用户已有选择）。本模型是论文实验用功能替代模型，**不是实机 G2 内部机构或已标定力学模型**。本轮没有提交或创建 tag。
 

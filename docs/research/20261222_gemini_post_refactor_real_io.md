@@ -1,0 +1,1 @@
+../handoffs/2026-12/20261222_gemini_post_refactor_real_io.md

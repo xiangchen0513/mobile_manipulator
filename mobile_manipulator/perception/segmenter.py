@@ -174,7 +174,7 @@ class OracleSegmenter(BaseSegmenter):
             t_mask = np.asarray(ctx['oracle_target_mask'], dtype=bool).copy()
             o_mask = np.asarray(ctx['oracle_obstacle_mask'], dtype=bool).copy()
         elif 'frame' in ctx:
-            from mobile_manipulator.perception.observed_grasp_candidates import extract_m2b1_instance_masks
+            from mobile_manipulator.perception.geometry_fit import extract_m2b1_instance_masks
             frame = ctx['frame']
             prim_prefix = ctx.get('target_prim_prefix')
             if not prim_prefix:

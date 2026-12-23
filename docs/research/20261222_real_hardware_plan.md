@@ -1,0 +1,1 @@
+../guides/20261222_real_hardware_plan.md

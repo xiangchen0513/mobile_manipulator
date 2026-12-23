@@ -1,0 +1,8 @@
+mode: full_plan
+obs_replay_dir: generated/experiments/exp04_batch1_diag/obs_replay_v1
+plan_case_fixture: generated/experiments/exp11_module_check/20261222_pre_refactor_baseline/fixed_plan_cases_baseline.json
+case_tag: C02_pos_offcenter
+n_views: 2
+grasp_planning:
+  method: self_grasp_planner_6d
+  params: {}

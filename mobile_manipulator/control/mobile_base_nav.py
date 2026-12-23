@@ -20,10 +20,7 @@ import numpy as np
 
 from mobile_manipulator.config import ARM_CONTROL_CFG
 from mobile_manipulator.perception.task_frame import BasePose2D, BasePoseProvider
-from mobile_manipulator.tasks.grasp_executor_6dof import (
-    UsdCollisionValidator,
-    _move_arm_tracked,
-)
+from mobile_manipulator.scene.usd_collision_validator import UsdCollisionValidator
 
 
 def wrap_angle_rad(angle_rad: float) -> float:
@@ -263,6 +260,7 @@ def move_base_continuous(
             )
             if not v_tuck.valid:
                 return _finish(False, f'arm_tuck_blocked:{v_tuck.reason}')
+        from mobile_manipulator.tasks.grasp_executor_6dof import _move_arm_tracked
         ok_arm, arm_reason, tr_arm = _move_arm_tracked(
             runtime,
             q_tuck,
