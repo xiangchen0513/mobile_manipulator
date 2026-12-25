@@ -1,0 +1,25 @@
+# CPU 基线配置组合：面向无 GPU 开发环境、合成输入或明确标注的离线回放调试。
+#
+# 实际覆盖边界：
+# - 仅启用纯 CPU 解析式抓取生成、自研独立 DLS IK 与自研 6-DoF 规划器；
+# - segmentation 与 mapping 显式设为 none（禁用）：当前不存在符合统一契约的 CPU ESDF 后端，
+#   严禁伪装 GPU 建图器或神经网络分割器在 CPU 环境下可用；
+# - reachability 默认设为 none（避免在未下载 generated/ RM4D 地图时阻塞纯源码开发；
+#   若本地已准备 latest_xarm6_comfort_rm4d.npz，可显式覆盖 reachability=comfort_rm4d）。
+profile_id: cpu_baseline
+description: 纯 CPU 开发与解析基线（无 GPU、无重型依赖、无仿真；分割与 ESDF 建图显式禁用）
+requires_gpu: false
+controlled_oracle: false
+online_autonomous_eligible: false
+coverage_notes: >-
+  仅覆盖解析抓取生成、纯 CPU 独立 DLS IK 与自研分段规划（合成几何或离线回放点云）；
+  不包含 RGB-D 神经网络分割、三维体素 ESDF 建图或物理仿真执行。
+environment_notes: 仅需基础 Python 3.10 + NumPy + SciPy + PyYAML。
+selection:
+  segmentation: none
+  mapping: none
+  grasp_generation: offcenter_analytical
+  reachability: none
+  ik: dls_constrained_ik
+  grasp_planning: self_grasp_planner_6d
+params: {}

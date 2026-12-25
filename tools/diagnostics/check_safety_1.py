@@ -66,14 +66,14 @@ def run_check(demo, app, out):
     def table_fixture(target, allow_contact=False):
         import torch
         from isaaclab.controllers import DifferentialIKController, DifferentialIKControllerCfg
-        from mobile_manipulator.tasks.ground_truth_grasp import _plan, stage_base_at_table
+        from mobile_manipulator.tasks.legacy.ground_truth_grasp import _plan, stage_base_at_table
         demo.keyboard.enabled = True
         stage_base_at_table(demo, app)
         plan = _plan(demo, np.asarray(target), arm.chain, torch,
                      DifferentialIKController, DifferentialIKControllerCfg)
         assert plan is not None, 'fixture IK failed'
         if allow_contact:
-            from mobile_manipulator.tasks.ground_truth_grasp import _execute_arm_target
+            from mobile_manipulator.tasks.legacy.ground_truth_grasp import _execute_arm_target
             try:
                 _execute_arm_target(demo, app, plan['solved']['pregrasp']['q'], .15)
             except SafetyStopError:
@@ -156,7 +156,7 @@ def run_check(demo, app, out):
             report['cases']['external_cli_rejection_and_readback']=dict(pass_test=True,
                 send_arm_target_exit_code=cli.returncode, safety_status_exit_code=readback.returncode)
             assert not send_command(dict(type='gripper_target',value=0.))['ok']
-            from mobile_manipulator.tasks.ground_truth_grasp import _execute_arm_target
+            from mobile_manipulator.tasks.legacy.ground_truth_grasp import _execute_arm_target
             try:
                 _execute_arm_target(demo,app,demo.arm_home[0].cpu().tolist(),.1)
             except SafetyStopError:
@@ -233,17 +233,17 @@ def run_check(demo, app, out):
                 start_position=start,end_position=demo.robot.data.root_pos_w[0].cpu().tolist(),
                 base_events=demo.runtime_base_safety.events[-12:])
         elif suite == 'mission01':
-            from mobile_manipulator.tasks.ground_truth_grasp import run
+            from mobile_manipulator.tasks.legacy.ground_truth_grasp import run
             result=run(demo,app,out.parents[3],trials=1)
             report['cases']['mission01']=result
             assert result['pass_test'],result
         elif suite == 'mission02':
-            from mobile_manipulator.tasks.ground_truth_grasp_rgbd import run
+            from mobile_manipulator.tasks.legacy.ground_truth_grasp_rgbd import run
             result=run(demo,app,out.parents[3])
             report['cases']['mission02']=result
             assert result['pass_test'],result
         elif suite == 'mission03':
-            from mobile_manipulator.tasks.occlusion_scene import run
+            from mobile_manipulator.tasks.legacy.occlusion_scene import run
             result=run(demo,app,out.parents[3],check=True)
             report['cases']['mission03']=result
             assert result['pass_test'],result

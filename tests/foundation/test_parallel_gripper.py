@@ -37,10 +37,10 @@ class ParallelConfigurationTests(unittest.TestCase):
 
     def test_legacy_corridor_evidence_is_not_reused_for_new_geometry(self):
         from types import SimpleNamespace
-        from mobile_manipulator.tasks.occlusion_scene import direct_grasp_obstruction
+        from mobile_manipulator.scene.occlusion_geometry import check_legacy_g1_corridor_obstruction
         demo = SimpleNamespace(gripper=SimpleNamespace(cfg=get_gripper_cfg('parallel')))
         with self.assertRaisesRegex(RuntimeError, 'legacy_g1 finger geometry'):
-            direct_grasp_obstruction(demo, ROOT)
+            check_legacy_g1_corridor_obstruction(demo, ROOT)
 
     def test_target_slew_reset_and_hold_ownership(self):
         import torch

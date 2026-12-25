@@ -1,0 +1,32 @@
+# 6-DoF 抓取位姿生成器参数默认值（与 grasping/generators/ 真实工厂与构造函数签名对应）。
+#
+# 夹爪几何与环境假设说明：
+# - centered_analytical / offcenter_analytical / offcenter_pos_only：
+#   纯 CPU 解析方法，原生使用本平台平行夹爪 xarm_parallel_internal 约定（最大开口 88 mm、规划上限 80 mm）。
+# - vgn_pretrained：原生基于 40^3 TSDF 与 Panda 夹爪（vgn_giga_panda，+38 mm 偏移），需 PyTorch + third_party/vgn。
+# - edgegrasp_std / vn_edgegrasp：原生基于局部点云边特征与 Panda 夹爪（edgegrasp_panda，+55 mm 偏移），
+#   需独立 env_edgegrasp（PyTorch + PyG + torch_cluster）与仓内权重；厚指（31.93 mm）碰撞由平台独立 OBB 审计把关。
+# - graspgenx_moe / graspgenx_diff / graspgenx_moe_dense_side：
+#   绑定冻结 xarm_parallel_frozen 自定义夹爪扫描体，需 env_graspgenx + CUDA GPU。
+category: grasp_generation
+params:
+  centered_analytical: {}
+  offcenter_analytical: {}
+  offcenter_pos_only: {}
+  vgn_pretrained: {}
+  edgegrasp_std:
+    seed: 42
+    max_return_grasps: 200
+  vn_edgegrasp:
+    seed: 42
+    max_return_grasps: 200
+  graspgenx_moe:
+    seed: 42
+    num_grasps: 200
+  graspgenx_diff:
+    seed: 42
+    num_grasps: 200
+  graspgenx_moe_dense_side:
+    seed: 42
+    num_grasps: 200
+    obb_density: dense-topandside

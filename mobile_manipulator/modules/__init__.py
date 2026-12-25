@@ -27,7 +27,14 @@ from mobile_manipulator.modules.spec import (
 
 
 def __getattr__(name: str) -> Any:
-    if name in ('Infrastructure', 'load_infrastructure'):
+    if name in (
+        'CONFIG_PRECEDENCE_ORDER',
+        'Infrastructure',
+        'METHOD_ALLOWED_PARAMS',
+        'list_profiles',
+        'load_infrastructure',
+        'validate_method_params',
+    ):
         from mobile_manipulator.modules import infrastructure
         return getattr(infrastructure, name)
     if name in ('load_pipeline_config', 'run_configured_pipeline'):
@@ -37,8 +44,10 @@ def __getattr__(name: str) -> Any:
 
 
 __all__ = [
+    'CONFIG_PRECEDENCE_ORDER',
     'CategorySpec',
     'Infrastructure',
+    'METHOD_ALLOWED_PARAMS',
     'ModuleConfigError',
     'ModuleDependencyError',
     'ModuleOption',
@@ -49,8 +58,10 @@ __all__ = [
     'get_option',
     'list_categories',
     'list_options',
+    'list_profiles',
     'load_infrastructure',
     'load_pipeline_config',
     'render_catalog_markdown',
     'run_configured_pipeline',
+    'validate_method_params',
 ]

@@ -53,22 +53,22 @@ python3 -B -m mobile_manipulator.modules run \
 
 ## 场景与仿真
 
-两个主场景的操作面上表面都距地面 50 cm。可以在相同物体布局下对照开放空间和货架约束。环境结构由 [Scene](mobile_manipulator/scene/formal_scenes.py) 定义，目标、邻物、初始底盘位姿和观察序列由 [Scenario](mobile_manipulator/tasks/shelf_scenarios.py) 描述。
+两个主场景的操作面都距地面 50 cm。可以在相同物体布局下对照开放空间和货架约束。环境结构由[场景目录](mobile_manipulator/scene/catalog.py)注册，目标、邻物、初始底盘位姿和观察序列由[任务场景](mobile_manipulator/tasks/shelf_scenarios.py)描述。
 
-| 环境 | Python `get_scene_cfg` 别名 | GUI `--scene` 参数 | 几何特点 |
-|---|---|---|---|
-| 开放桌面 | `open_table_50` | `exp04_table50_mixed` | 无侧壁、背板和顶板 |
-| 三层货架 | `constrained_shelf_35` | `exp04_rack35_mixed` | 操作层净高 35 cm，含侧壁、背板和顶板 |
-| 空场调试 | `empty` | `empty` | GUI 默认场景 |
+| 环境 | Python、GUI 和模块 CLI 共用的场景 ID | 几何特点 |
+|---|---|---|
+| 开放桌面 | `open_table_50` | 无侧壁、背板和顶板 |
+| 三层货架 | `constrained_shelf_35` | 操作层净高 35 cm，含侧壁、背板和顶板 |
+| 空场调试 | `empty` | GUI 默认场景 |
 
-[场景入口](mobile_manipulator/scene/scene_cfg.py)保留 22 个原有 ID。GUI 的参数检查使用这组 ID。主场景依赖已转换的 YCB 资产，参见[资产准备脚本](launch/experiments/exp04_ycb_assets/prepare_ycb_assets.py)。
+新代码通过[场景入口](mobile_manipulator/scene/scene_cfg.py)的 `get_formal_scene_cfg()` 加载上表中的场景。历史 ID 可用 `resolve_legacy_scene_cfg()` 回读。两个主场景默认使用混合资产包，需提前[准备 YCB 资产](launch/experiments/exp04_ycb_assets/prepare_ycb_assets.py)。仅启动 GUI 时，未指定位置的物体停放在操作区外。
 
 仿真基线为 Isaac Sim 4.5 与 Isaac Lab 2.1.1。先核对宿主机、显卡索引和显示设备，确认无其他 Isaac 实例。以下为单卡笔记本使用 CPU 物理与 GPU 0 渲染的 GUI 示例，服务器按 [GPU 配置指南](docs/reference/ISAAC_GPU_RUNTIME_GUIDE.md)调整。
 
 ```bash
 conda activate env_isaaclab
 python launch/mobile_manipulator_gui.py \
-  --scene exp04_table50_mixed --camera-profile real_intrinsics --camera-preview \
+  --scene open_table_50 --camera-profile real_intrinsics --camera-preview \
   --device cpu --render-gpu 0 --kit_args="--/renderer/multiGpu/enabled=false"
 ```
 

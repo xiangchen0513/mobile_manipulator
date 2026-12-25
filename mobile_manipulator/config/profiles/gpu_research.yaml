@@ -1,0 +1,31 @@
+# GPU 主研究配置组合：对应 exp15–exp21E 已落地的多后端研究栈（按进程分环境运行）。
+#
+# 环境隔离说明（禁止在同一 Python 进程直接同构以下全部模块）：
+# - env_vision_seg : segmentation (yoloe_text_seg / yolo26_coco_seg)
+# - env_nvblox     : mapping (nvblox_torch_mapper)
+# - env_edgegrasp  : grasp_generation (edgegrasp_std / vn_edgegrasp)
+# - env_curobo     : grasp_planning (curobo_grasp_planner) / mapping (curobo_v2_mapper) / ik (curobo_batch_ik)
+# - 基础 CPU 环境  : reachability (comfort_rm4d) / ik (dls_constrained_ik)
+#
+# 重要提醒：
+# - 本 profile 中 grasp_planning=curobo_grasp_planner 默认消费静态盒与目标代理，不暗示自动启用 ESDF；
+# - 配置校验通过不代表各隔离环境依赖、模型权重或物理抓取验收已通过。
+profile_id: gpu_research
+description: GPU 多阶段研究配置组合（YOLOE + nvblox_torch + EdgeGrasp + ComfortRM4D + cuRobo）
+requires_gpu: true
+controlled_oracle: false
+online_autonomous_eligible: false
+coverage_notes: >-
+  覆盖在线 RGB 开放词汇分割、三维 ESDF 建图、点云学习抓姿、4D 可达图与 cuRobo 轨迹规划；
+  需跨独立 Conda 环境分阶段协同执行，物理自主抓取验收尚未完成。
+environment_notes: >-
+  需要分别在 env_vision_seg、env_nvblox、env_edgegrasp、env_curobo 中按需 create() 对应模块，
+  且各权重与 RM4D 地图文件需预先准备。
+selection:
+  segmentation: yoloe_text_seg
+  mapping: nvblox_torch_mapper
+  grasp_generation: edgegrasp_std
+  reachability: comfort_rm4d
+  ik: dls_constrained_ik
+  grasp_planning: curobo_grasp_planner
+params: {}

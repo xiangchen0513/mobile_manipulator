@@ -46,7 +46,11 @@ from mobile_manipulator.tasks.grasp_executor_6dof import (
     UsdCollisionValidator,
     _move_arm_tracked,
 )
-from mobile_manipulator.tasks.shelf_scenarios import SHELF_VIEWPOINTS_Q_RAD
+from mobile_manipulator.tasks.scenarios.shelf_scenarios import (
+    SHELF_COMFORT_VIA_Q_RAD,
+    SHELF_VIEWPOINTS_Q_RAD,
+    get_shelf_viewpoints,
+)
 
 # 与仿真 D435 针孔近似一致的标称相机内参（用于在线纯 CPU 视锥可见性预测）
 _NOMINAL_K = np.array([
@@ -295,11 +299,23 @@ def resolve_safe_viewpoints(
     est_center_task: tuple[float, float, float] | None = None,
     view_names: tuple[str, ...] = VIEWPOINT_NAMES,
     prefer_canonical_at_init: bool = True,
+    viewpoint_profile: str = 'classic',
 ) -> list[ResolvedViewpoint]:
-    """在当前底盘位姿 (bx, by, byaw) 下动态求解并校验全部安全腕部观察视点。"""
+    """在当前底盘位姿 (bx, by, byaw) 下动态求解并校验全部安全腕部观察视点。
+
+    `viewpoint_profile`:
+    - `'classic'`（默认，历史兼容）：沿用 M2C/M2D 经典视点库；
+    - `'comfort'`（R3.7 正式推荐）：使用 exp15G/exp18 验证的舒适限位内视点库与舒适过渡位姿，
+      保证观察、生成、IK 与规划起点全程统一于 `XARM6_COMFORT_LIMITS_DEG`。
+    """
+    vp_table = get_shelf_viewpoints(viewpoint_profile)
+    use_comfort = (str(viewpoint_profile).strip().lower() == 'comfort')
     base_t = fusion.pose_provider.get_base_pose_task()
     base_w = fusion.pose_provider.get_base_pose_world()
-    q_home = np.asarray(ARM_CONTROL_CFG.initial_joint_pos, dtype=np.float64)
+    q_home = (
+        np.asarray(SHELF_COMFORT_VIA_Q_RAD, dtype=np.float64)
+        if use_comfort else np.asarray(ARM_CONTROL_CFG.initial_joint_pos, dtype=np.float64)
+    )
     q_cur_arr = np.asarray(q_cur, dtype=np.float64)
     T_l6_opt = get_link6_to_optical_transform()
     T_opt_l6 = np.linalg.inv(T_l6_opt)
@@ -389,7 +405,7 @@ def resolve_safe_viewpoints(
     templates['SV_left_oblique'] = (
         np.array([p_left_xy[0], p_left_xy[1], z_oblique]),
         [
-            np.asarray(SHELF_VIEWPOINTS_Q_RAD['SV_left_oblique'], dtype=np.float64),
+            np.asarray(vp_table['SV_left_oblique'], dtype=np.float64),
             np.array([0.75, -0.35, -1.15, -0.95, 1.35, 1.10]),
             np.array([0.55, -0.55, -0.85, -0.55, 0.40, 0.55]),
         ],
@@ -401,7 +417,7 @@ def resolve_safe_viewpoints(
     templates['SV_right_oblique'] = (
         np.array([p_right_xy[0], p_right_xy[1], z_oblique]),
         [
-            np.asarray(SHELF_VIEWPOINTS_Q_RAD['SV_right_oblique'], dtype=np.float64),
+            np.asarray(vp_table['SV_right_oblique'], dtype=np.float64),
             np.array([-0.75, -0.35, -1.15, 0.95, 1.35, -1.10]),
             np.array([-0.55, -0.55, -0.85, 0.55, 0.40, -0.55]),
         ],
@@ -419,9 +435,9 @@ def resolve_safe_viewpoints(
         T_w_opt_sol = None
         source = 'adaptive_ik'
 
-        # 1) 静止于初始站位时优先复用 M2C 经实测校验的经典视点（保持与 M2C 100% 一致）
-        if prefer_canonical_at_init and near_init_base and vname in SHELF_VIEWPOINTS_Q_RAD:
-            q_cand = np.asarray(SHELF_VIEWPOINTS_Q_RAD[vname], dtype=np.float64)
+        # 1) 静止于初始站位时优先复用选定档位的规范视点（classic 保持 M2C 兼容，comfort 全程处于舒适限位内）
+        if prefer_canonical_at_init and near_init_base and vname in vp_table:
+            q_cand = np.asarray(vp_table[vname], dtype=np.float64)
             ok_tr, vh, clr, cost = _verify_view_transition(
                 q_cur_arr, q_cand, base_w, online_validator, q_home=q_home, clearance_m=0.010,
             )
@@ -431,7 +447,7 @@ def resolve_safe_viewpoints(
                 min_clr = clr
                 arm_cost = cost
                 T_w_opt_sol = online_validator.link6_world_pose(base_w, q_sol) @ T_l6_opt
-                source = 'canonical_init'
+                source = 'canonical_comfort_init' if use_comfort else 'canonical_init'
 
         # 2) 移动底盘后（或经典视点受阻时）：通过精确 Look-At IK 在当前底盘下动态求解安全观察位姿
         if q_sol is None and vname in templates:
@@ -467,8 +483,8 @@ def resolve_safe_viewpoints(
 
         # 3) 若自适应 Look-At IK 未收敛（例如较远底盘站位下斜视模板超出局部迭代半径），
         #    在保证 USD 路径碰撞净空 >= 10 mm 的前提下回退检查经典关节角视点，避免斜视视点缺失。
-        if q_sol is None and vname in SHELF_VIEWPOINTS_Q_RAD and bx <= 0.44:
-            q_cand = np.asarray(SHELF_VIEWPOINTS_Q_RAD[vname], dtype=np.float64)
+        if q_sol is None and vname in vp_table and bx <= 0.44:
+            q_cand = np.asarray(vp_table[vname], dtype=np.float64)
             ok_tr, vh, clr, cost = _verify_view_transition(
                 q_cur_arr, q_cand, base_w, online_validator, q_home=q_home, clearance_m=0.010,
             )
@@ -478,7 +494,7 @@ def resolve_safe_viewpoints(
                 min_clr = clr
                 arm_cost = cost
                 T_w_opt_sol = online_validator.link6_world_pose(base_w, q_sol) @ T_l6_opt
-                source = 'canonical_fallback'
+                source = 'canonical_comfort_fallback' if use_comfort else 'canonical_fallback'
 
         if q_sol is None or T_w_opt_sol is None:
             continue
@@ -817,11 +833,16 @@ def build_dynamic_action_set(
     num_base_moves_so_far: int = 0,
     base_cfg: BaseMotionConfig = BaseMotionConfig(),
     extra_unbudgeted_plan_sample: int = 0,
+    viewpoint_profile: str = 'classic',
 ) -> DynamicActionSet:
     """构建当前步完整动态候选动作集 A_t = A_t^view ∪ A_t^base ∪ A_t^grasp（零真值泄漏）。"""
     t0 = time.perf_counter()
     base_t = fusion.pose_provider.get_base_pose_task()
-    q_home = np.asarray(ARM_CONTROL_CFG.initial_joint_pos, dtype=np.float64)
+    use_comfort = (str(viewpoint_profile).strip().lower() == 'comfort')
+    q_home = (
+        np.asarray(SHELF_COMFORT_VIA_Q_RAD, dtype=np.float64)
+        if use_comfort else np.asarray(ARM_CONTROL_CFG.initial_joint_pos, dtype=np.float64)
+    )
 
     # 1) 在当前融合地图与当前底盘位姿下执行零真值 6-DoF 候选生成与规划
     #    使用规范起始构型 q_home 规划抓取，确保不同观察视点不因机械臂起始构型差异引入混杂偏差
@@ -850,6 +871,7 @@ def build_dynamic_action_set(
         planner=planner,
         online_validator=online_validator,
         est_center_task=est_center_task,
+        viewpoint_profile=viewpoint_profile,
     )
     mv_feats = fusion.observable_multiview_features()
     view_actions: list[ActionCandidate] = []

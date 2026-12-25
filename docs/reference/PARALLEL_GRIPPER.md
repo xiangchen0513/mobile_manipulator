@@ -18,7 +18,7 @@ Isaac Sim 4.5 自带 `omni.physx.tests/.../PhysxMimicJointAPI.py` 的 Prismatic 
 - [新模型参数](../../mobile_manipulator/config/gripper_parallel_control_cfg.py)；旧 `gripper_control_cfg.py` 原样保留。
 - [新 USD 层](../../description/parallel_gripper.usda)与[构建脚本](../../tools/model/build_parallel_gripper.py)：引用只读旧资产，仅覆盖新夹爪部分，不复制整台机器人或重导入 URDF。
 - [资产工厂](../../mobile_manipulator/assets/mobile_manipulator_cfg.py)：复制旧配置后选择独立资产、名称映射和初始位置；只在 Articulation 创建前选择。
-- 复用 [GripperTarget](../../mobile_manipulator/control/gripper_target.py)、原 Runtime/Teleop、ContactSafety 及[公共抓取任务](../../mobile_manipulator/tasks/ground_truth_grasp.py)。公共动作语义不变。
+- 复用 [GripperTarget](../../mobile_manipulator/control/gripper_target.py)、原 Runtime/Teleop、ContactSafety 及[历史真值抓取任务](../../mobile_manipulator/tasks/legacy/ground_truth_grasp.py)（原顶层转发已于 infra02 退役）。公共动作语义不变。
 
 最终外观复用原 G1 基座、外壳、左右手指 Visual Mesh 和原材质引用。手指网格只按包络中心平移对齐，不缩放、不变形，分别成为新手指刚体的视觉子节点。无法适配直线运动的旧内部连杆隐藏；不重现原 G1 连杆动画。
 

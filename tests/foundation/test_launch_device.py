@@ -70,19 +70,36 @@ class LaunchDeviceTests(unittest.TestCase):
         self.assertEqual(len(cfgs), 1)
         self.assertEqual(ast.unparse(next(k.value for k in cfgs[0].keywords if k.arg == 'device')), 'options.device')
 
-    def test_missions_forward_physics_render_and_kit_arguments(self):
-        root = next(p for p in Path(__file__).resolve().parents if (p / 'mobile_manipulator' / 'project_paths.py').is_file())
-        tail = ['--device', 'cpu', '--render-gpu', '1',
-                '--kit_args=--/renderer/multiGpu/enabled=false']
-        for name in ('01_ground_truth_grasp.py', '02_ground_truth_grasp_rgbd.py'):
-            script = root/'launch/missions'/name
-            with self.subTest(name=name), patch('sys.argv', [str(script), *tail]), \
-                    patch('runpy.run_path') as run:
-                exec(compile(script.read_text(), str(script), 'exec'),
-                     {'__file__': str(script), '__name__': 'mission_forward_test'})
-                import sys
-                self.assertEqual(sys.argv[-len(tail):], tail)
-                self.assertEqual(run.call_args.args[0], str(root/'launch/mobile_manipulator_gui.py'))
+    def test_gui_cli_formal_scenes_and_device_forwarding_offline(self):
+        from mobile_manipulator.sim.gui_cli import RETIRED_GUI_FLAGS, build_gui_parser, parse_gui_args
+        # 默认保留安全空场，仅接受 empty / open_table_50 / constrained_shelf_35
+        args_default, res_default = parse_gui_args([], environ={'HEADLESS': '0', 'LIVESTREAM': '0'})
+        self.assertEqual(args_default.scene, 'empty')
+        self.assertEqual(res_default['launch_request']['render_gpu'], None)
+        for formal in ('open_table_50', 'constrained_shelf_35'):
+            args_f, res_f = parse_gui_args(
+                ['--scene', formal, '--device', 'cpu', '--render-gpu', '1',
+                 '--kit_args=--/renderer/multiGpu/enabled=false'],
+                environ={'HEADLESS': '0', 'LIVESTREAM': '0'},
+            )
+            self.assertEqual(args_f.scene, formal)
+            self.assertEqual(args_f.device, 'cpu')
+            self.assertEqual(res_f['launch_request']['render_gpu'], 1)
+        # 历史 40 cm 桌面与退役 M0 开关均必须被离线解析层拒绝
+        parser = build_gui_parser()
+        for bad_argv in (
+            ['--scene', 'tabletop40'],
+            ['--scene', 'occlusion40'],
+            ['--ground-truth-grasp-mission'],
+            ['--ground-truth-grasp-rgbd-mission'],
+            ['--occlusion-mission'],
+        ):
+            with self.subTest(bad_argv=bad_argv), self.assertRaises(SystemExit), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                parser.parse_args(bad_argv)
+        registered = set(parser._option_string_actions.keys())
+        for retired in RETIRED_GUI_FLAGS:
+            self.assertNotIn(retired, registered)
 
 
 if __name__ == '__main__':

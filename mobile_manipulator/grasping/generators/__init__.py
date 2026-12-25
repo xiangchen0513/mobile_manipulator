@@ -72,11 +72,13 @@ def create_grasp_generator(method_id: str, **kwargs: Any):
         if not THIRD_PARTY_EDGEGRASP_ROOT.exists():
             raise ModuleDependencyError(f'EdgeGraspNet source directory missing: {THIRD_PARTY_EDGEGRASP_ROOT}')
         use_vn = (mid == 'vn_edgegrasp')
-        ckpt_dir = VN_CKPT_DIR if use_vn else STD_CKPT_DIR
+        default_ckpt_dir = VN_CKPT_DIR if use_vn else STD_CKPT_DIR
+        ckpt_dir = Path(kwargs.get('ckpt_dir') or default_ckpt_dir).expanduser().resolve()
         if not ckpt_dir.exists():
             raise ModuleDependencyError(f'EdgeGraspNet checkpoint directory missing: {ckpt_dir}')
         kw = dict(kwargs)
         kw['use_vn'] = use_vn
+        kw['ckpt_dir'] = ckpt_dir
         return EdgeGraspProtocolGenerator(**kw)
 
     if mid in ('graspgenx_moe', 'graspgenx_diff', 'graspgenx_moe_dense_side'):

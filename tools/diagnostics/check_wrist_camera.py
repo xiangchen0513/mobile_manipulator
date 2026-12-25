@@ -6,7 +6,49 @@ ROOT = next(p for p in Path(__file__).resolve().parents
             if (p / 'mobile_manipulator/project_paths.py').is_file())
 
 
-def run_check(demo, app, root, arm_speed_deg=None):
+def _observation_joint5_deg(profile, requested=None):
+    from mobile_manipulator.config.camera_cfg import REAL_EXTRINSICS_CANDIDATE
+    from mobile_manipulator.config.camera_demo_cfg import resolve_camera_observation_pose
+
+    # The candidate extrinsics put the 50 cm surface above the image at 40°.
+    if requested is None and profile == REAL_EXTRINSICS_CANDIDATE:
+        return 30.0
+    return resolve_camera_observation_pose(profile, requested)[1]
+
+
+def _check_support_depth(scene_cfg, K, T_world_camera, depth):
+    """Check optical Z on the unoccupied support panel, independent of parked objects."""
+    import numpy as np
+
+    geom = scene_cfg.workcell_geometry
+    point = np.array([geom.front_edge_x_m + 0.25 * geom.depth_m,
+                      geom.center_y_m, geom.support_height_m])
+    R, origin = T_world_camera[:3, :3], T_world_camera[:3, 3]
+    p = R.T @ (point - origin)
+    if not np.isfinite(p).all() or p[2] <= 0:
+        raise ValueError(f'Support reference behind camera or invalid: {p}')
+    uv = (K @ p)[:2] / p[2]
+    h, w = depth.shape
+    if not (2 <= uv[0] < w - 2 and 2 <= uv[1] < h - 2):
+        raise ValueError(f'Support reference outside image: {uv}')
+    u, v = np.rint(uv).astype(int)
+    patch = depth[v-1:v+2, u-1:u+2]
+    if not np.isfinite(patch).all() or np.any(patch <= 0):
+        raise ValueError('Invalid depth near support reference')
+    # Use the rounded pixel ray. At a shallow angle half a pixel matters.
+    ray = R @ np.linalg.solve(K, [u, v, 1.0])
+    if not np.isfinite(ray).all() or ray[2] >= -1e-8:
+        raise ValueError('Reference ray does not face down onto the support panel')
+    expected_z = float((point[2] - origin[2]) / ray[2])
+    measured_z = float(np.median(patch))
+    if expected_z <= 0 or abs(measured_z - expected_z) >= 0.02:
+        raise ValueError(f'Support Z-depth mismatch: {measured_z} vs {expected_z} m')
+    return dict(reference='support_surface', point_world_m=point.tolist(),
+                pixel_uv=uv.tolist(), expected_surface_z_m=expected_z,
+                measured_surface_z_m=measured_z)
+
+
+def run_check(demo, app, root, arm_speed_deg=None, observation_pose=None):
     import math
     import json
     import time
@@ -30,7 +72,12 @@ def run_check(demo, app, root, arm_speed_deg=None):
     sensor_identity = id(camera)
     out = root / 'generated/c1_camera' / datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     out.mkdir(parents=True)
-    report = dict(pass_test=False, scene='tabletop40' if demo.scene.cfg else 'empty',
+    scene_name = (
+        getattr(demo.scene.cfg, 'scene_id', getattr(demo.scene.cfg, 'name', 'custom'))
+        if demo.scene.cfg is not None
+        else 'empty'
+    )
+    report = dict(pass_test=False, scene=scene_name,
         configuration=asdict(cfg), audit=wrist.audit, captures={}, following={},
         arm_command_speed_deg_s=arm_speed_deg)
     start = time.monotonic()
@@ -61,28 +108,37 @@ def run_check(demo, app, root, arm_speed_deg=None):
         d = camera.data
         rgb = d.output['rgb'][0].cpu().numpy().copy()
         depth = d.output[cfg.depth_type][0,:,:,0].cpu().numpy().copy()
-        assert rgb.shape == (cfg.height,cfg.width,3) and rgb.dtype == np.uint8, (rgb.shape,rgb.dtype)
-        assert depth.shape == (cfg.height,cfg.width) and depth.dtype == np.float32
-        assert np.isfinite(rgb).all() and rgb.max()>0 and rgb.std()>1
-        assert not np.isnan(depth).any() and not np.isneginf(depth).any()
+        if not (rgb.shape == (cfg.height, cfg.width, 3) and rgb.dtype == np.uint8):
+            raise AssertionError((rgb.shape, rgb.dtype))
+        if not (depth.shape == (cfg.height, cfg.width) and depth.dtype == np.float32):
+            raise AssertionError((depth.shape, depth.dtype))
+        if not (np.isfinite(rgb).all() and rgb.max() > 0 and (rgb.std() > 1)):
+            raise AssertionError('Blank or invalid RGB image')
+        if np.isnan(depth).any() or np.isneginf(depth).any():
+            raise AssertionError('Depth contains NaN or negative infinity')
         valid = np.isfinite(depth) & (depth > 0) & (depth <= cfg.clipping_range[1])
-        assert valid.any(), 'No finite positive depth'
+        if not valid.any():
+            raise AssertionError('No finite positive depth')
         K = d.intrinsic_matrices[0].cpu().numpy().copy()
-        assert K[0,0]>0 and K[1,1]>0 and 0<=K[0,2]<cfg.width and 0<=K[1,2]<cfg.height
+        if not (K[0, 0] > 0 and K[1, 1] > 0 and (0 <= K[0, 2] < cfg.width) and (0 <= K[1, 2] < cfg.height)):
+            raise AssertionError(f'Invalid intrinsics {K}')
         T = matrix(d.pos_w[0].cpu().numpy(), d.quat_w_ros[0].cpu().numpy())
         body = sample_state['mount']
         B = matrix(body[:3], body[3:7])
         measured = np.linalg.inv(B) @ T
         err = delta(expected_mount, measured)
-        assert np.isfinite(T).all()
-        assert err['translation_m']<2e-5 and err['rotation_deg']<.01, ('Camera not attached to wrist',err)
+        if not np.isfinite(T).all():
+            raise AssertionError('Nonfinite camera pose')
+        if not (err['translation_m'] < 2e-05 and err['rotation_deg'] < 0.01):
+            raise AssertionError(('Camera not attached to wrist', err))
         return rgb,depth,valid,K,T,measured,err
 
     def advance(n, verify=False):
         nonlocal sample_key
         count = 0
         for _ in range(n):
-            assert app.is_running() and demo.sim.is_playing()
+            if not (app.is_running() and demo.sim.is_playing()):
+                raise AssertionError('Simulation stopped during camera check')
             demo.step()
             key = (wrist.epoch,wrist.last_frame)
             if key != sample_key:
@@ -90,8 +146,6 @@ def run_check(demo, app, root, arm_speed_deg=None):
                 # reference poses at the SAME acquisition step as the image.
                 sample_state['mount'] = demo.robot.data.body_state_w[0,bid,:7].cpu().numpy().copy()
                 sample_state['base'] = demo.robot.data.root_state_w[0,:7].cpu().numpy().copy()
-                if demo.scene.target is not None:
-                    sample_state['target'] = demo.scene.target.data.root_pos_w[0].cpu().numpy().copy()
                 sample_key = key
             else:
                 continue
@@ -103,7 +157,9 @@ def run_check(demo, app, root, arm_speed_deg=None):
         return count
 
     def capture(label, reference=False):
-        assert advance(24, verify=True)>=5
+        fresh = advance(24, verify=True)
+        if not (fresh >= 5):
+            raise AssertionError('Expected at least 5 new frames in 24 physics steps')
         rgb,depth,valid,K,T,relative,err = check_frame()
         Image.fromarray(rgb).save(out / f'rgb_{label}.png')
         np.save(out / f'depth_{label}.npy', depth)
@@ -118,21 +174,8 @@ def run_check(demo, app, root, arm_speed_deg=None):
             K=K.tolist(),T_world_camera=T.tolist(),T_base_camera=(np.linalg.inv(matrix(base[:3],base[3:7]))@T).tolist(),
             T_mount_camera=relative.tolist(),mount_error=err,
             epoch=wrist.epoch,frame=wrist.last_frame,simulation_sample_time_s=wrist.sample_time_s)
-        if reference and demo.scene.target is not None:
-            # One known scene point is a camera projection/unit check, NOT an
-            # annotation overlay, detector, segmentation or visibility metric.
-            point = np.r_[sample_state['target'],1]
-            p = (np.linalg.inv(T)@point)[:3]
-            assert p[2]>0, 'Tabletop reference point behind observation camera'
-            uv = K@p; uv=uv[:2]/uv[2]
-            u,v = np.rint(uv).astype(int)
-            assert 2<=u<cfg.width-2 and 2<=v<cfg.height-2, ('Reference not in view',uv)
-            patch=depth[v-1:v+2,u-1:u+2]
-            assert np.isfinite(patch).all() and np.all(patch>0)
-            measured_z=float(np.median(patch))
-            assert abs(measured_z-p[2])<.08, ('Reference depth inconsistent with metre Z-depth',measured_z,p)
-            row['reference_depth_sanity']=dict(pixel_uv=uv.tolist(),expected_center_z_m=float(p[2]),
-                                               measured_surface_z_m=measured_z)
+        if reference:
+            row['reference_depth_sanity'] = _check_support_depth(demo.scene.cfg, K, T, depth)
         report['captures'][label]=row
         images[label]=(rgb,depth)
         print('C1_CAPTURE',label,json.dumps(row),flush=True)
@@ -144,14 +187,18 @@ def run_check(demo, app, root, arm_speed_deg=None):
         row=delta(np.array(report['captures'][a]['T_world_camera']),np.array(report['captures'][b]['T_world_camera']))
         row['rgb_mean_abs_delta']=float(np.abs(ar.astype(float)-br.astype(float)).mean())
         row['depth_mean_abs_delta_m']=float(np.abs(ad[valid]-bd[valid]).mean())
-        assert row['translation_m']>.005 or row['rotation_deg']>1
-        assert row['rgb_mean_abs_delta']>.1 and row['depth_mean_abs_delta_m']>.001,row
+        if not (row['translation_m'] > 0.005 or row['rotation_deg'] > 1):
+            raise AssertionError(('Camera failed to follow motion', row))
+        if not (row['rgb_mean_abs_delta'] > 0.1 and row['depth_mean_abs_delta_m'] > 0.001):
+            raise AssertionError(row)
         report['following'][a+'_to_'+b]=row
 
     def cli(script,*args):
         p=subprocess.run([sys.executable,str(root/'launch/control'/script),*map(str,args)],capture_output=True,text=True,timeout=10)
-        assert p.returncode==0,(p.stdout,p.stderr)
-        assert json.loads(p.stdout)['ok']
+        if p.returncode != 0:
+            raise AssertionError((p.stdout, p.stderr))
+        if not json.loads(p.stdout)['ok']:
+            raise AssertionError((script, p.stdout))
 
     def move_arm(q):
         cli('send_arm_target.py','--rad',*q,'--max-speed-deg-s',arm_speed_deg)
@@ -170,9 +217,12 @@ def run_check(demo, app, root, arm_speed_deg=None):
         demo.sim.render()
 
     try:
-        assert camera.is_initialized
-        assert demo.sim.stage.GetPrimAtPath(cfg.prim_path).IsA(UsdGeom.Camera)
-        assert abs(wrist.audit['stage_meters_per_unit']-1.)<1e-9
+        if not camera.is_initialized:
+            raise AssertionError('Camera was not initialized')
+        if not (demo.sim.stage.GetPrimAtPath(cfg.prim_path).IsA(UsdGeom.Camera)):
+            raise AssertionError(f'Missing camera prim {cfg.prim_path}')
+        if not (abs(wrist.audit['stage_meters_per_unit'] - 1.0) < 1e-09):
+            raise AssertionError('Stage units must be metres')
         # SimulationContext.reset already renders twice for Replicator; allow
         # physics/render settling before assessing the first sensor frame.
         advance(360)
@@ -181,7 +231,8 @@ def run_check(demo, app, root, arm_speed_deg=None):
             report['empty_camera_output_pass']=True
         else:
             # Explicit safe joint-space observation pose; no IK and no home edit.
-            q=demo.arm_home[0].cpu().numpy().copy();q[4]=np.deg2rad(40)
+            q = demo.arm_home[0].cpu().numpy().copy()
+            q[4] = np.deg2rad(_observation_joint5_deg(cfg.profile, observation_pose))
             report['observation_joint_target_rad']=q.tolist()
             move_arm(q)
             capture('initial',reference=True)  # initial observation pose, not robot home
@@ -190,7 +241,8 @@ def run_check(demo, app, root, arm_speed_deg=None):
             capture('arm_moved',reference=True)
             compare('initial','arm_moved')
             emit('I',E.KEY_PRESS)
-            assert demo.keyboard.command()[0]>0
+            if not (demo.keyboard.command()[0] > 0):
+                raise AssertionError('Forward keyboard command was not received')
             advance(30)
             emit('I',E.KEY_RELEASE)
             advance(240)
@@ -198,11 +250,13 @@ def run_check(demo, app, root, arm_speed_deg=None):
             compare('arm_moved','base_moved')
             stable = delta(np.array(report['captures']['arm_moved']['T_base_camera']),
                            np.array(report['captures']['base_moved']['T_base_camera']))
-            assert stable['translation_m']<.001 and stable['rotation_deg']<.05, stable
+            if not (stable['translation_m'] < 0.001 and stable['rotation_deg'] < 0.05):
+                raise AssertionError(stable)
             report['base_follow_arm_relative_stability']=stable
             cli('send_gripper_target.py',0)
             advance(360)
-            assert abs(float(demo.robot.data.joint_pos[0,demo.gripper.joint_ids[0]])-demo.gripper.joint_target)<.02
+            if not (abs(float(demo.robot.data.joint_pos[0, demo.gripper.joint_ids[0]]) - demo.gripper.joint_target) < 0.02):
+                raise AssertionError('Gripper did not reach the commanded position')
             report['gripper_control_pass']=True
         for source in ('keyboard','socket'):
             epoch=wrist.epoch
@@ -214,8 +268,10 @@ def run_check(demo, app, root, arm_speed_deg=None):
             advance(360)
             pose=capture('reset_'+source)
             err=delta(home,pose)
-            assert err['translation_m']<.01 and err['rotation_deg']<1.,err
-            assert wrist.epoch>epoch and wrist.last_frame>5 and id(wrist.sensor)==sensor_identity
+            if not (err['translation_m'] < 0.01 and err['rotation_deg'] < 1.0):
+                raise AssertionError(err)
+            if not (wrist.epoch > epoch and wrist.last_frame > 5 and (id(wrist.sensor) == sensor_identity)):
+                raise AssertionError(f'Camera did not resume on the same sensor after {source} reset')
             report[source+'_reset']=dict(pass_test=True,pose_error=err,same_sensor=True)
         report['pass_test']=True
     finally:
@@ -231,6 +287,6 @@ def run_check(demo, app, root, arm_speed_deg=None):
 if __name__=='__main__':
     import runpy
     sys.path.insert(0,str(ROOT))
-    sys.argv=[str(ROOT/'launch/mobile_manipulator_gui.py'),'--scene','tabletop40',
+    sys.argv=[str(ROOT/'launch/mobile_manipulator_gui.py'),'--scene','open_table_50',
               '--enable_cameras','--camera-check',*sys.argv[1:]]
     runpy.run_path(sys.argv[0],run_name='__main__')

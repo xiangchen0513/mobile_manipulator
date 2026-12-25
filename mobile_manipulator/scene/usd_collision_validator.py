@@ -77,7 +77,7 @@ def build_static_fixture_shapes(scene_cfg) -> list[dict]:
                 (scene_cfg.leg_width, scene_cfg.leg_width, leg_height),
                 (x, y, leg_height / 2.0),
             )
-    if scene_cfg.shelf_clearance_m is not None:
+    if getattr(scene_cfg, 'shelf_clearance_m', None) is not None:
         shelf_z = scene_cfg.table_height + scene_cfg.shelf_clearance_m + scene_cfg.shelf_thickness_m / 2.0
         _add_static_box(
             '/World/Scene/ShelfTop/geometry/mesh',

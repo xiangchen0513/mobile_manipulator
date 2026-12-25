@@ -15,7 +15,12 @@ from typing import Any, Protocol
 
 import numpy as np
 
-from mobile_manipulator.contracts.grasp_types import GraspPose6D, TrajectoryPlan, ValidationResult
+from mobile_manipulator.contracts.grasp_types import (
+    GraspPose6D,
+    TrajectoryPlan,
+    ValidationResult,
+    assess_trajectory_plan_completeness,
+)
 from mobile_manipulator.modules.spec import (
     CategorySpec,
     ModuleConfigError,
@@ -27,10 +32,50 @@ from mobile_manipulator.planning.self_grasp_planner import GraspPlanner6D
 from mobile_manipulator.scene.usd_collision_validator import UsdCollisionValidator
 
 
+def classify_self_plan_failure_detail(plan: TrajectoryPlan) -> str:
+    """返回 R3.2 细粒度失败阶段标签（优先使用规划器直接记录的真实分支诊断）。"""
+    if plan.failure_stage_detail:
+        return str(plan.failure_stage_detail)
+    if plan.valid:
+        comp = assess_trajectory_plan_completeness(plan)
+        return 'ok' if comp['independent_audit_valid'] else 'unverified_kinematic_only'
+    if plan.q_grasp is None:
+        if 'invalid_' in str(plan.reason):
+            return 'invalid_input'
+        return 'grasp_ik_failed'
+    if plan.pregrasp_validation is None:
+        return 'unverified_kinematic_only'
+    if not plan.pregrasp_validation.valid:
+        return 'transit_collision' if 'transit' in str(plan.pregrasp_validation.reason) else 'pregrasp_collision'
+    rsn = str(
+        (plan.approach_validation.reason if plan.approach_validation and not plan.approach_validation.valid else plan.reason)
+        or ''
+    )
+    if 'held_object_unchecked' in rsn:
+        return 'held_object_unchecked'
+    if 'closing_sweep_skipped' in rsn:
+        return 'closing_sweep_skipped'
+    if 'closing_sweep' in rsn:
+        return 'closing_collision'
+    if 'micro_lift' in rsn:
+        return 'micro_lift_collision'
+    if 'extract' in rsn:
+        return 'extract_collision'
+    if 'lift' in rsn:
+        return 'post_lift_collision'
+    if 'approach' in rsn:
+        return 'approach_collision'
+    return 'invalid_input' if 'invalid_' in rsn else f'other:{rsn[:24]}'
+
+
 def classify_self_plan_failure_stage(plan: TrajectoryPlan) -> str:
     """与原 grasping/interface.py::evaluate_proposals_four_stages 严格一致的失败阶段归类。"""
     if plan.valid:
         return 'PASS'
+    if plan.failure_stage_detail == 'invalid_input' or str(plan.reason).startswith('invalid_'):
+        return 'L0_invalid_input'
+    if plan.failure_stage_detail == 'unverified_kinematic_only' or plan.reason == 'unverified_kinematic_only':
+        return 'L3_unverified_kinematic_only'
     if plan.q_grasp is None:
         return 'L2_ik'
     if plan.pregrasp_validation is not None and not plan.pregrasp_validation.valid:
@@ -41,6 +86,8 @@ def classify_self_plan_failure_stage(plan: TrajectoryPlan) -> str:
     )
     if 'held_object_unchecked' in rsn:
         return 'L4_held_object_unchecked'
+    if 'closing_sweep_skipped' in rsn:
+        return 'L4_closing_sweep_skipped'
     if 'closing_sweep' in rsn:
         return 'L4_closing_neighbor_pinch'
     if 'micro_lift' in rsn:
@@ -78,6 +125,11 @@ class UnifiedGraspPlanResult:
     backend_stage_status: dict[str, Any] = field(default_factory=dict)
     timings_ms: dict[str, float] = field(default_factory=dict)
     raw_plan: Any = None
+    # R3.2 / R3.3 细粒度分阶段诊断与核验完整性摘要
+    failure_stage_detail: str = ''
+    flip_diagnostics: tuple[dict[str, Any], ...] = ()
+    eligible_for_execution: bool = False
+    verification_summary: dict[str, Any] = field(default_factory=dict)
 
 
 class BaseGraspPlanner(Protocol):
@@ -171,11 +223,13 @@ class SelfGraspPlannerAdapter:
         )
         dt_ms = (time.perf_counter() - t0) * 1000.0
         stage = classify_self_plan_failure_stage(plan)
-        audit_ok = bool(
-            plan.valid
-            and (plan.pregrasp_validation is None or plan.pregrasp_validation.valid)
-            and (plan.approach_validation is None or plan.approach_validation.valid)
+        detail = classify_self_plan_failure_detail(plan)
+        completeness = assess_trajectory_plan_completeness(
+            plan,
+            require_held_object_check=True,
+            require_closing_sweep=True,
         )
+        audit_ok = bool(completeness['independent_audit_valid'])
         return UnifiedGraspPlanResult(
             backend_id=self.backend_id,
             internal_ik_backend=self.internal_ik_backend,
@@ -195,9 +249,17 @@ class SelfGraspPlannerAdapter:
             closing_validation=plan.closing_validation,
             extract_validation=plan.extract_validation,
             segments={},
-            backend_stage_status={'self_planner_valid': bool(plan.valid)},
+            backend_stage_status={
+                'self_planner_valid': bool(plan.valid),
+                'failure_stage_detail': detail,
+                'verification_mode': completeness['mode'],
+            },
             timings_ms={'total_ms': round(dt_ms, 2)},
             raw_plan=plan,
+            failure_stage_detail=detail,
+            flip_diagnostics=plan.flip_diagnostics,
+            eligible_for_execution=bool(completeness['eligible_for_execution']),
+            verification_summary=completeness,
         )
 
     def close(self) -> None:
@@ -297,11 +359,17 @@ class CuRoboGraspPlannerAdapter:
             include_target_in_pregrasp_scene=self.include_target_in_pregrasp_scene,
             reload_scene=reload_scene,
         )
+        tp = res.to_trajectory_plan_compatible()
+        completeness = assess_trajectory_plan_completeness(
+            tp,
+            require_held_object_check=True,
+            require_closing_sweep=True,
+        )
         return UnifiedGraspPlanResult(
             backend_id=self.backend_id,
             internal_ik_backend=self.internal_ik_backend,
             valid=bool(res.valid),
-            independent_audit_valid=bool(res.independent_audit_valid),
+            independent_audit_valid=bool(res.independent_audit_valid and completeness['independent_audit_valid']),
             reason=str(res.reason),
             failure_stage=str(res.failure_stage),
             flipped_180=bool(res.flipped_180),
@@ -310,7 +378,7 @@ class CuRoboGraspPlannerAdapter:
             min_joint_margin_deg=float(res.min_joint_margin_deg),
             held_object_checked=bool(res.held_object_checked),
             held_object_proxy_source=str(res.held_object_proxy_source),
-            trajectory_plan=res.to_trajectory_plan_compatible(),
+            trajectory_plan=tp,
             pregrasp_validation=res.pregrasp_validation,
             approach_validation=res.approach_validation,
             closing_validation=res.closing_validation,
@@ -319,6 +387,9 @@ class CuRoboGraspPlannerAdapter:
             backend_stage_status=dict(res.curobo_stage_status),
             timings_ms=dict(res.timings_ms),
             raw_plan=res,
+            failure_stage_detail=str(res.failure_stage),
+            eligible_for_execution=bool(res.valid and completeness['eligible_for_execution']),
+            verification_summary=completeness,
         )
 
     def close(self) -> None:

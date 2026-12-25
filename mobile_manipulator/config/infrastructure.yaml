@@ -1,32 +1,31 @@
-# 新实验及策略代码共用。每行选一个方法，换方法不用删改其他方法的参数。
-# 查看全部选项：python3 -B -m mobile_manipulator.modules list --availability configurable
+# 基础设施统一日常配置入口（Infrastructure Layer）
+#
+# 配置四层边界：
+#   1. Robot / Runtime : mobile_manipulator/config/values/*.yaml（机器人硬件、控制、相机、夹爪、仿真冻结默认值）
+#   2. Infrastructure  : 本文件 + config/algorithms/*.yaml + config/profiles/*.yaml（六类算法选型与构造参数）
+#   3. Task            : mobile_manipulator/scene/ 与 tasks/*_scenarios.py（场景几何、任务目标、约束与成功判据）
+#   4. Experiment      : launch/experiments/<exp_id>/（随机种子、预算、对照组、输出目录与可视化）
+#
+# 覆盖优先级（由低到高）：
+#   config/algorithms/<category>.yaml（各方法默认参数）
+#   -> 本文件 infrastructure.yaml（主配置选择与显式参数）
+#   -> 指定 profile（config/profiles/<profile>.yaml，如 cpu_baseline / gpu_research / controlled_oracle）
+#   -> 实验显式覆盖（experiment_overrides）
+#   -> CLI / 调用方显式覆盖（overrides / param_overrides）
+#
+# 日常切换算法只需修改下方 selection 对应行；各方法参数分别维护于 config/algorithms/*.yaml，
+# 切换后端不会继承上一个后端的参数。查看全部选项：
+#   python3 -B -m mobile_manipulator.modules list --availability configurable
+#   python3 -B -m mobile_manipulator.modules doctor
 selection:
-  segmentation: yoloe_text_seg       # 或 yolo26_coco_seg、semantic_lite_unet
-  mapping: nvblox_torch_mapper       # 或 curobo_v2_mapper
-  grasp_generation: edgegrasp_std   # 或 offcenter_analytical、centered_analytical、vgn_pretrained 等
-  reachability: comfort_rm4d        # 或 none（不使用可达性先验）
-  ik: dls_constrained_ik            # 独立端点求解，可换 curobo_batch_ik
-  grasp_planning: curobo_grasp_planner  # 或 self_grasp_planner_6d，各自使用内置 IK
+  segmentation: yoloe_text_seg        # 可选: yoloe_text_seg / yolo26_coco_seg / semantic_lite_unet / oracle_controlled / degraded_controlled / none
+  mapping: nvblox_torch_mapper        # 可选: nvblox_torch_mapper / curobo_v2_mapper / none
+  grasp_generation: edgegrasp_std     # 可选: edgegrasp_std / vn_edgegrasp / offcenter_analytical / centered_analytical / offcenter_pos_only / vgn_pretrained / graspgenx_*
+  reachability: comfort_rm4d          # 可选: comfort_rm4d / none
+  ik: dls_constrained_ik              # 独立端点求解: dls_constrained_ik / curobo_batch_ik（不替代规划器内部 IK）
+  grasp_planning: curobo_grasp_planner  # 可选: curobo_grasp_planner / self_grasp_planner_6d（各自使用内部绑定 IK）
 
-# 按方法 ID 隔离构造参数。任务类别、观测帧、场景与动作由上层提供。
-# 默认局部地图适用于 C06 货架的世界坐标系，单位 m。两套建图环境独立启动。
-params:
-  yoloe_text_seg: {match_mode: broad}
-  yolo26_coco_seg: {match_mode: broad}
-  nvblox_torch_mapper:
-    grid_center_w: [1.05, 0.0, 0.72]
-    extent_meters_xyz: [0.80, 0.80, 0.60]
-    voxel_size_m: 0.010
-    esdf_voxel_size_m: 0.010
-    truncation_distance_vox: 3.0
-  curobo_v2_mapper:
-    grid_center_w: [1.05, 0.0, 0.72]
-    extent_meters_xyz: [0.80, 0.80, 0.60]
-    tsdf_voxel_size_m: 0.005
-    esdf_voxel_size_m: 0.010
-    image_hw: [480, 640]
-  edgegrasp_std: {seed: 42, max_return_grasps: 200}
-  curobo_grasp_planner:
-    limit_mode: comfort
-    collision_sphere_buffer: 0.002
-    use_cuda_graph: false
+# 可选：按方法 ID 覆盖 config/algorithms/*.yaml 中的个别参数（保留与旧单文件格式 100% 兼容）。
+# 提醒：curobo_grasp_planner 默认按静态盒+目标代理规划，不暗示已自动使用 ESDF；
+#       默认建图网格中心/范围针对 C06 货架世界坐标系（单位 m），换场景须显式重核。
+params: {}

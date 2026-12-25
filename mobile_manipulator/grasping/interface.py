@@ -717,6 +717,7 @@ class FourStageEvaluationResult:
     held_object_proxy_source: str = 'none_unchecked'
     held_object_unknown_note: str = ''
     collision_audit_summary: dict[str, Any] = field(default_factory=dict)
+    stage3_failure_details: dict[str, int] = field(default_factory=dict)
 
 
 def evaluate_proposals_four_stages(
@@ -772,7 +773,8 @@ def evaluate_proposals_four_stages(
     by = np.array([[float(obs.base_pose_w[1])]], dtype=np.float64)
     byaw = float(obs.base_pose_w[2])
     for ad in l1_pass_list:
-        assert ad.grasp is not None
+        if ad.grasp is None:
+            continue
         allowed_flips = tuple(ad.proposal.metadata.get('allowed_flips', (False, True)))
         col_audit: dict[str, Any] = {}
         if enable_online_gripper_target_check:
@@ -836,9 +838,11 @@ def evaluate_proposals_four_stages(
 
     t_p0 = time.perf_counter()
     stage3_failures: dict[str, int] = {}
+    stage3_failure_details: dict[str, int] = {}
     feasible_items: list[PlannedProposalItem] = []
     for rk, (_, rm_s, ad, allowed_flips, col_audit) in enumerate(to_plan, 1):
-        assert ad.grasp is not None
+        if ad.grasp is None:
+            continue
         plan = planner.plan(
             q_plan_start, ad.grasp, obs.base_pose_w,
             validator=validator,
@@ -887,6 +891,8 @@ def evaluate_proposals_four_stages(
                 else:
                     st = f'L4_other:{rsn[:24]}'
             stage3_failures[st] = stage3_failures.get(st, 0) + 1
+            det = str(plan.failure_stage_detail or st)
+            stage3_failure_details[det] = stage3_failure_details.get(det, 0) + 1
     t_plan_ms = (time.perf_counter() - t_p0) * 1000.0
 
     return FourStageEvaluationResult(
@@ -918,4 +924,5 @@ def evaluate_proposals_four_stages(
             n_closing_sweep_plan_rej=int(stage3_failures.get('L4_closing_neighbor_pinch', 0)),
             n_held_unchecked_rej=int(stage3_failures.get('L4_held_object_unchecked', 0)),
         ),
+        stage3_failure_details=stage3_failure_details,
     )

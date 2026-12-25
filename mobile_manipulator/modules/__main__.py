@@ -5,23 +5,56 @@ import argparse
 from dataclasses import asdict
 import json
 from pathlib import Path
-import sys
-from typing import Sequence
+from typing import Any, Sequence
 
+from mobile_manipulator.config.yaml_loader import ConfigurationError, load_strict_yaml_text
 from mobile_manipulator.modules.catalog import (
     get_option,
     list_categories,
     list_options,
     render_catalog_markdown,
 )
-from mobile_manipulator.modules.infrastructure import DEFAULT_CONFIG, load_infrastructure
-from mobile_manipulator.modules.spec import ModuleConfigError, ModuleDependencyError, UnsupportedCombinationError
+from mobile_manipulator.modules.infrastructure import (
+    DEFAULT_CONFIG,
+    list_profiles,
+    load_infrastructure,
+)
+from mobile_manipulator.modules.spec import (
+    ModuleConfigError,
+    ModuleDependencyError,
+    UnsupportedCombinationError,
+)
+from mobile_manipulator.scene.catalog import PUBLIC_SCENE_NAMES
+
+
+def _parse_kv_selections(exprs: Sequence[str], parser: argparse.ArgumentParser) -> dict[str, str]:
+    overrides: dict[str, str] = {}
+    for expr in exprs:
+        name, sep, method = expr.partition('=')
+        if not sep or not name or not method or name in overrides:
+            parser.error(f'Invalid or duplicate CATEGORY=METHOD: {expr!r}')
+        overrides[name] = method
+    return overrides
+
+
+def _parse_param_overrides(exprs: Sequence[str], parser: argparse.ArgumentParser) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for expr in exprs:
+        key, sep, raw_val = expr.partition('=')
+        if not sep or not key or '.' not in key:
+            parser.error(f'Invalid param override (expected TARGET.KEY=VALUE): {expr!r}')
+        try:
+            val = load_strict_yaml_text(raw_val, location=f'--param {key}')
+        except ConfigurationError as exc:
+            parser.error(str(exc))
+        out[key.strip()] = val
+    return out
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog='python3 -m mobile_manipulator.modules',
-        description='移动机械臂自主抓取课题模块化目录查询与配置切换运行 CLI。',
+        description='移动机械臂自主抓取课题模块化目录查询、配置体检与配置切换运行 CLI。',
     )
     sub = parser.add_subparsers(dest='command', required=True)
 
@@ -42,10 +75,29 @@ def _build_parser() -> argparse.ArgumentParser:
     p_md = sub.add_parser('markdown', help='导出完整中文 Markdown 模块能力目录')
     p_md.add_argument('--out', type=str, default=None, help='可选输出文件路径')
 
-    profile = sub.add_parser('profile', help='解析基础设施总配置，可选创建一个模块')
+    p_profs = sub.add_parser('profiles', help='列出内置基础设施配置组合（profiles/*.yaml）')
+    p_profs.add_argument('--json', action='store_true', help='以 JSON 格式输出')
+
+    profile = sub.add_parser('profile', help='解析基础设施总配置，可选应用 profile/场景/覆盖或创建一个模块')
     profile.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
+    profile.add_argument('--profile', dest='profile_name', type=str, default=None, help='内置 profile 名称或路径（如 cpu_baseline / gpu_research / controlled_oracle）')
+    profile.add_argument('--scene', type=str, choices=PUBLIC_SCENE_NAMES, default=None, help='可选公开场景名（empty / open_table_50 / constrained_shelf_35），绑定世界坐标建图工作区')
+    profile.add_argument('--project-root', type=Path, default=None, help='显式指定项目资源根目录（跨工作目录适用）')
     profile.add_argument('--set', dest='selections', action='append', default=[], metavar='CATEGORY=METHOD')
+    profile.add_argument('--param', dest='param_overrides', action='append', default=[], metavar='TARGET.KEY=VALUE')
+    profile.add_argument('--provenance', action='store_true', help='在输出中附带每个选择与参数的来源层')
+    profile.add_argument('--summary', action='store_true', help='以可读文本展示最终配置、主配置差异、资源绝对路径与建图工作区')
     profile.add_argument('--build', metavar='CATEGORY', help='只在当前环境创建指定模块并退出')
+
+    doctor = sub.add_parser('doctor', help='纯 CPU 轻量配置校验与当前环境依赖/资源体检（不加载 GPU）')
+    doctor.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
+    doctor.add_argument('--profile', dest='profile_name', type=str, default=None, help='内置 profile 名称或路径')
+    doctor.add_argument('--scene', type=str, choices=PUBLIC_SCENE_NAMES, default=None, help='可选公开场景名（empty / open_table_50 / constrained_shelf_35）')
+    doctor.add_argument('--project-root', type=Path, default=None, help='显式指定项目资源根目录')
+    doctor.add_argument('--set', dest='selections', action='append', default=[], metavar='CATEGORY=METHOD')
+    doctor.add_argument('--param', dest='param_overrides', action='append', default=[], metavar='TARGET.KEY=VALUE')
+    doctor.add_argument('--summary', action='store_true', help='以可读文本展示最终配置与体检摘要')
+    doctor.add_argument('--json', action='store_true', help='以 JSON 格式输出（默认即为结构化 JSON）')
 
     p_run = sub.add_parser('run', help='按 YAML/JSON 配置及 --set 覆盖运行模块切换示例')
     p_run.add_argument('--config', type=str, required=True, help='YAML/JSON 配置文件路径')
@@ -122,26 +174,73 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(md, end='')
         return 0
 
+    if args.command == 'profiles':
+        profs = list_profiles()
+        if args.json:
+            print(json.dumps(profs, indent=2, ensure_ascii=False))
+        else:
+            for p in profs:
+                flags = []
+                if p['requires_gpu']:
+                    flags.append('GPU')
+                else:
+                    flags.append('CPU')
+                if p['controlled_oracle']:
+                    flags.append('CONTROLLED_ORACLE')
+                print(f"{p['profile_id']:<20s} [{'/'.join(flags):<22s}] {p['description']}")
+        return 0
+
     if args.command == 'profile':
-        overrides = {}
-        for expr in args.selections:
-            name, sep, method = expr.partition('=')
-            if not sep or not name or not method or name in overrides:
-                parser.error(f'Invalid or duplicate CATEGORY=METHOD: {expr!r}')
-            overrides[name] = method
+        overrides = _parse_kv_selections(args.selections, parser)
+        param_ov = _parse_param_overrides(args.param_overrides, parser)
         try:
-            profile = load_infrastructure(args.config, overrides=overrides)
-            report = {'resolved_config': profile.resolved_config()}
+            infra = load_infrastructure(
+                args.config,
+                profile=args.profile_name,
+                scene=args.scene,
+                overrides=overrides,
+                param_overrides=param_ov or None,
+                project_root=args.project_root,
+            )
+            if args.summary and args.build is None:
+                print(infra.render_summary(), end='')
+                return 0
+            report: dict[str, Any] = {'resolved_config': infra.resolved_config()}
+            if args.provenance:
+                report['provenance'] = infra.provenance()
             if args.build is not None:
-                obj = profile.create(args.build)
+                obj = infra.create(args.build)
                 report['created'] = {
                     args.build: None if obj is None else f'{type(obj).__module__}.{type(obj).__qualname__}'
                 }
                 if callable(getattr(obj, 'close', None)):
                     obj.close()
-        except (OSError, ModuleConfigError, ModuleDependencyError, UnsupportedCombinationError) as exc:
+        except (OSError, ValueError, ModuleConfigError, ModuleDependencyError, UnsupportedCombinationError) as exc:
             parser.error(str(exc))
         print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.command == 'doctor':
+        overrides = _parse_kv_selections(args.selections, parser)
+        param_ov = _parse_param_overrides(args.param_overrides, parser)
+        try:
+            infra = load_infrastructure(
+                args.config,
+                profile=args.profile_name,
+                scene=args.scene,
+                overrides=overrides,
+                param_overrides=param_ov or None,
+                project_root=args.project_root,
+            )
+            if args.summary and not args.json:
+                print(infra.render_summary(), end='')
+                return 0
+            health = infra.inspect_health()
+            health['resolved_config'] = infra.resolved_config()
+            health['provenance'] = infra.provenance()
+        except (OSError, ValueError, ModuleConfigError, ModuleDependencyError, UnsupportedCombinationError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(health, indent=2, ensure_ascii=False))
         return 0
 
     if args.command == 'run':

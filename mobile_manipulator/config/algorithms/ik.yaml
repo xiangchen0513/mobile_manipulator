@@ -1,0 +1,18 @@
+# 独立端点逆运动学（IK）参数默认值（与 kinematics/ik.py::create_ik_solver 对应）。
+#
+# 关键边界：
+# - 独立 IK 仅用于单点/批量端点可达性评估、站位筛选与对照，**不替代**完整规划器内部绑定的求解器
+#   （self_grasp_planner_6d 内部固定绑定 dls_constrained_ik；curobo_grasp_planner 内部固定绑定 curobo_internal_ik）。
+# - dls_constrained_ik 为纯 CPU 运动学求解（不检查场景或自碰撞，require_scene_collision=true 将静态拒绝），
+#   结果必须配合独立 15 轴 OBB 审计。
+# - curobo_batch_ik 需 env_curobo + CUDA GPU，仅支持空夹爪与立方体场景（不支持持物 attached_object）。
+category: ik
+params:
+  dls_constrained_ik: {}
+  curobo_batch_ik:
+    capacity: 8
+    num_seeds: 8
+    seed: 42
+    diagnostic: full
+    multi_env: true
+    per_slot: true

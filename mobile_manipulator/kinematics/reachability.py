@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -28,12 +29,19 @@ def create_reachability_prior(prior_id: str, **kwargs: Any):
             raise ModuleConfigError(f"Reachability prior 'none' accepts no parameters, got {sorted(kwargs.keys())}")
         return None
     if pid == 'comfort_rm4d':
-        map_path = Path(kwargs.pop('map_path', DEFAULT_RM4D_PATH))
+        map_path = Path(kwargs.pop('map_path', DEFAULT_RM4D_PATH)).expanduser().resolve()
         if kwargs:
             raise ModuleConfigError(f"Unknown parameters for 'comfort_rm4d': {sorted(kwargs.keys())}")
-        if not map_path.exists():
+        if not map_path.is_file():
             raise ModuleDependencyError(f"ComfortRM4D map file not found: {map_path}")
-        return ComfortRM4D.load(map_path)
+        rm4d = ComfortRM4D.load(map_path)
+        h = hashlib.sha256()
+        with map_path.open('rb') as fh:
+            for chunk in iter(lambda: fh.read(65536), b''):
+                h.update(chunk)
+        rm4d.loaded_map_path = str(map_path)
+        rm4d.loaded_map_sha256 = h.hexdigest()
+        return rm4d
     raise ModuleConfigError(
         f"Unknown reachability prior {prior_id!r}; configurable options: ('none', 'comfort_rm4d')."
     )

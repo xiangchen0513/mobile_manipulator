@@ -103,6 +103,7 @@ class PregraspSafetyVerifierConfig:
     require_target_proxy: bool = True
     outside_grid_policy: str = OUTSIDE_GRID_POLICY_REQUIRE_SENSOR
     enable_continuous_subdivision: bool = True
+    enable_fixed_base_static_check: bool = True
 
     def __post_init__(self) -> None:
         if self.outside_grid_policy not in (
@@ -129,6 +130,7 @@ class PregraspSafetyVerifierConfig:
             'require_target_proxy': bool(self.require_target_proxy),
             'outside_grid_policy': str(self.outside_grid_policy),
             'enable_continuous_subdivision': bool(self.enable_continuous_subdivision),
+            'enable_fixed_base_static_check': bool(self.enable_fixed_base_static_check),
         }
 
 
@@ -1339,6 +1341,7 @@ def verify_pregrasp_trajectory(
         'joint_hw_limit_violations': 0,
         'self_collision_violations': 0,
         'static_fixture_violations': 0,
+        'base_static_fixture_violations': 0,
         'target_proxy_violations': 0,
         'esdf_confirmed_collision_samples': 0,
         'esdf_confirmed_collision_spheres': 0,
@@ -1375,6 +1378,34 @@ def verify_pregrasp_trajectory(
         pname: np.array([i for i, p in enumerate(sph_model.sphere_parts) if p == pname], dtype=np.int32)
         for pname in PART_NAMES
     }
+
+    # --- 4b) 固定底盘 6 形状外部静态碰撞一次性检查（循环外，与机械臂构型严格独立，与自碰严格分离） ---
+    base_static_check: dict[str, Any] | None = None
+    if cfg.enable_fixed_base_static_check:
+        from mobile_manipulator.planning.base_static_collision import check_fixed_base_external_static_only
+
+        base_static_check = check_fixed_base_external_static_only(
+            base_pose_w=bp,
+            static_fixture_shapes=static_fixture_shapes,
+            static_clearance_m=cfg.static_clearance_m,
+            validator=validator,
+        )
+        if not base_static_check['base_external_ok']:
+            conflicts_summary['base_static_fixture_violations'] = int(base_static_check['base_external_violation_count'])
+            if 'base_static_fixture_collision' not in all_conflict_categories:
+                all_conflict_categories.append('base_static_fixture_collision')
+            if first_conflict is None:
+                first_conflict = {
+                    'category': 'base_static_fixture_collision',
+                    'seg_idx': 0,
+                    'waypoint_idx': 0,
+                    'alpha': 0.0,
+                    'part': 'base',
+                    'link': 'base_footprint',
+                    'world_pos_m': base_static_check.get('closest_base_external_world_pos'),
+                    'evidence_source': f"base_static_fixture_obb:{base_static_check['closest_base_external_pair']}",
+                    'clearance_mm': base_static_check['min_base_external_clearance_mm'],
+                }
 
     # --- 5) 逐样本执行全部 7 项独立核验 ---
     for samp in samples:
@@ -1794,6 +1825,7 @@ def verify_pregrasp_trajectory(
         or conflicts_summary['joint_hw_limit_violations'] > 0
         or conflicts_summary['self_collision_violations'] > 0
         or conflicts_summary['static_fixture_violations'] > 0
+        or conflicts_summary['base_static_fixture_violations'] > 0
         or conflicts_summary['target_proxy_violations'] > 0
         or conflicts_summary['esdf_confirmed_collision_samples'] > 0
     )
@@ -1829,6 +1861,10 @@ def verify_pregrasp_trajectory(
     evidence_subcategories: list[str] = []
     if has_conflict:
         evidence_subcategories.append('direct_geometric_or_limit_conflict')
+    if conflicts_summary['base_static_fixture_violations'] > 0:
+        evidence_subcategories.append('base_static_fixture_obb_violation')
+    if conflicts_summary['self_collision_violations'] > 0:
+        evidence_subcategories.append('arm_self_collision_obb_violation')
     if has_swept_envelope_risk:
         evidence_subcategories.append('swept_envelope_only_risk')
     if has_map_inconsistency:
@@ -1861,6 +1897,14 @@ def verify_pregrasp_trajectory(
         'oob_links_by_part': {p: part_stats_clean[p]['oob_links_seen'] for p in PART_NAMES},
         'covered_by_independent_evidence': {
             'static_fixture_obb_verified': bool(conflicts_summary['static_fixture_violations'] == 0),
+            'base_static_fixture_obb_verified': bool(
+                base_static_check is not None
+                and base_static_check['base_external_ok']
+                and base_static_check['static_check_scope'] == 'fixed_base_known_static_fixtures_only'
+            ),
+            'base_static_check_scope': (
+                base_static_check['static_check_scope'] if base_static_check is not None else 'disabled'
+            ),
             'self_collision_obb_verified': bool(conflicts_summary['self_collision_violations'] == 0),
             'joint_limits_verified': bool(
                 conflicts_summary['joint_comfort_limit_violations'] == 0
@@ -1913,6 +1957,12 @@ def verify_pregrasp_trajectory(
             'min_hw_limit_margin_deg': round(min_hw_margin_deg, 3),
             'min_static_fixture_clearance_mm': round(min_static_clr_m * 1000.0, 3) if math.isfinite(min_static_clr_m) else None,
             'closest_static_pair': list(closest_static_pair_overall) if closest_static_pair_overall else None,
+            'min_base_static_clearance_mm': (
+                base_static_check['min_base_external_clearance_mm'] if base_static_check is not None else None
+            ),
+            'closest_base_static_pair': (
+                base_static_check['closest_base_external_pair'] if base_static_check is not None else None
+            ),
             'min_self_clearance_mm': round(min_self_clr_m * 1000.0, 3) if math.isfinite(min_self_clr_m) else None,
             'closest_self_pair': list(closest_self_pair_overall) if closest_self_pair_overall else None,
             'min_target_proxy_clearance_mm': round(min_target_proxy_clr_m * 1000.0, 3) if math.isfinite(min_target_proxy_clr_m) else None,
@@ -1922,6 +1972,7 @@ def verify_pregrasp_trajectory(
         'by_part_continuous': part_stats_clean,
         'waypoint_only_comparison': waypoint_center_totals,
         'outside_grid_evidence': outside_grid_evidence,
+        'base_static_external_check': base_static_check,
         'first_conflict': first_conflict,
         'first_swept_envelope_risk': first_swept_risk,
         'first_map_inconsistency': first_map_inconsistency,

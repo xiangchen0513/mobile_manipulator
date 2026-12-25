@@ -2,12 +2,25 @@
 
 ## 基础设施配置与纯 CPU 示例
 
-[总配置](mobile_manipulator/config/infrastructure.yaml) · [接入指南与依赖](docs/guides/infrastructure.md)
+[总配置](mobile_manipulator/config/infrastructure.yaml) · [配置接入指南](docs/guides/infrastructure.md) · [公共源码架构与开发指南](docs/guides/source_architecture.md)
 
 ```bash
-python3 -B -m mobile_manipulator.modules profile
-python3 -B -m mobile_manipulator.modules profile --set segmentation=yolo26_coco_seg --set mapping=curobo_v2_mapper
-python3 -B -m tools.diagnostics.demo_infrastructure
+# 查看配置组合、来源溯源、主配置与 profile 差异、场景工作区绑定及纯 CPU 体检（零 GPU、零仿真，任意工作目录可用）
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B -m mobile_manipulator.modules profiles
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B -m mobile_manipulator.modules profile --profile cpu_baseline --provenance
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B -m mobile_manipulator.modules profile --scene open_table_50 --summary
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B -m mobile_manipulator.modules profile --scene constrained_shelf_35 --summary
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B -m mobile_manipulator.modules doctor --profile cpu_baseline --summary
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B -m mobile_manipulator.modules doctor --profile gpu_research --summary
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B -m mobile_manipulator.modules profile --set segmentation=yolo26_coco_seg --set mapping=curobo_v2_mapper --summary
+
+# 纯 CPU 示例（无 Isaac Sim / 无 GPU / 明确标注 collision_checked=False 与非物理执行）
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B tools/diagnostics/demo_infrastructure.py
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B tools/diagnostics/example_01_inspect_infrastructure.py
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B tools/diagnostics/example_02_cpu_grasp_and_ik.py
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B tools/diagnostics/example_03_config_backend_switching.py
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B tools/diagnostics/example_04_high_level_policy_skeleton.py
+PYTHONPATH=. CUDA_VISIBLE_DEVICES="" python3 -B tools/diagnostics/example_05_config_swap_and_scene_workspace.py
 ```
 
 ## Isaac Sim 与控制入口
@@ -51,39 +64,24 @@ cd ~/isaac/projects/mobile_manipulator
 conda activate env_isaaclab
 ```
 
-```bash
-python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene experiment1_table50 --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
-```
-
-### 默认空场景
+### 默认空场景（调试安全默认）
 ```bash
 python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene empty
 ```
 
-### 高40长80的桌面场景：
+### 正式研究场景一：50 cm 开放桌面（`open_table_50`）
 ```bash
-python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene tabletop40 --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene open_table_50 --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene open_table_50 --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview
 ```
 
-### 高40长160的桌面场景：
+### 正式研究场景二：50 cm 操作层受限货架（`constrained_shelf_35`，35 cm 层间净空）
 ```bash
-python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene tabletop40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
+python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene constrained_shelf_35 --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene constrained_shelf_35 --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview
 ```
 
-### 高40长160的带遮挡物桌面场景：
-```bash
-python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview
-python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene occlusion40_wide --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
-python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
-```
-
-### 第一版论文实验场景（桌板上表面 50 cm）
-
-```bash
-python launch/mobile_manipulator_gui.py --device cuda:1 --render-gpu 1 --scene experiment1_table50 --base-safety-mode manual_safe --camera-profile real_intrinsics --camera-preview --kit_args="--/renderer/multiGpu/enabled=false"
-```
-
-桌板厚 2 cm，复用宽桌及红蓝物体的 XY 布局。此入口只加载场景，不自动执行观察或抓取；50 cm 高度下的姿态可行性尚待预实验。设备选择仍按实际硬件；笔记本可显式使用 `--device cpu`。
+正式研究场景已收敛为 `open_table_50` 与 `constrained_shelf_35`（两者操作支撑面均为 0.50 m、前沿均为 x=0.90 m，30 cm 净空及 `mixed`/`ycb`/`builtin` 资产包通过配置参数选择；`empty` 仅保留作默认空场调试）。此入口只加载场景，不自动执行观察或抓取。设备选择仍按实际硬件；笔记本可显式使用 `--device cpu`。
 
 ## 独立 RGB-D 观察演示（RL-1b，无键盘/Socket）
 
@@ -128,22 +126,9 @@ python launch/control/send_runtime_command.py base --wz 0.05 --duration 2
 python launch/control/send_runtime_command.py stop
 ```
 
-## Tutorial missions
+## 早期 M0 演示 Missions（已退役）
 
-每个 mission 独立启动 Isaac Sim。先关闭其他 Isaac 实例，再执行：
-
-```bash
-cd ~/isaac/projects/mobile_manipulator
-conda activate env_isaaclab
-python launch/missions/01_ground_truth_grasp.py --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
-python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
-# 仅在明确切换 YAML 为 legacy_g1 并重启时运行旧 C3，parallel 不运行：
-# python launch/missions/03_occlusion_scene.py --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
-```
-
-`01_ground_truth_grasp.py` 是基础真值抓取；`02_ground_truth_grasp_rgbd.py` 默认使用 `real_intrinsics` wrist Camera 和推荐观察姿态，保持抬高的相机以 0.4 m/s 巡航前进、桌边减速，到位后直接从 observation 进入同一套真值抓取，不回 home。保存 before/after RGB、metric Depth、Camera 信息和共享抓取结果。推荐带 `--camera-preview` 运行；完成后保持窗口供观察。关闭窗口或 Ctrl+C 并确认进程完全退出，再启动下一个例程。Camera 全局默认仍为 `sim_default`。
-
-`03_occlusion_scene.py` 仅适用于 legacy_g1 的历史走廊检查，parallel 会拒绝，不绕过保护。它加载确定性 `occlusion40`（蓝块现为动态刚体），自动启用 `real_intrinsics`、推荐观察姿态和现有 camera preview，保存 RGB/Depth 与场景几何检查结果后保留窗口供观察。它不移动底盘、不执行抓取或自动解决遮挡。详情见 [OCCLUSION_SCENE.md](docs/archive_legacy_codex/tasks/OCCLUSION_SCENE.md)。本机严格只运行一个 Isaac Sim；启动下一例程前确认上一进程完全退出。
+早期 M0 阶段的三个 40 cm 桌面演示脚本（`01_ground_truth_grasp`、`02_ground_truth_grasp_rgbd`、`03_occlusion_scene`）及对应 GUI 演示开关已在 `infra02` 中正式退役移除（详见 [launch/missions/README.md](launch/missions/README.md)）。历史原始报告与封存证据仍完整保留在 `docs/archive_legacy_codex/` 与 `generated/evidence/` 中。当前正式仿真调试请直接使用上方 `launch/mobile_manipulator_gui.py --scene open_table_50` 或 `--scene constrained_shelf_35`。
 
 
 ## 注：Terminal 1的启动参数说明
@@ -175,29 +160,26 @@ python launch/missions/02_ground_truth_grasp_rgbd.py --camera-preview --device c
 
 ```bash
 # 服务器或轻量 CUDA 验证：CUDA physics / tensors
-python launch/mobile_manipulator_gui.py --scene occlusion40_wide --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
+python launch/mobile_manipulator_gui.py --scene constrained_shelf_35 --device cuda:1 --render-gpu 1 --kit_args="--/renderer/multiGpu/enabled=false"
 
 # 当前笔记本日常开发推荐：CPU physics；RTX renderer 仍使用 GPU
-python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occlusion40_wide
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene open_table_50
 
 # 当前笔记本 Camera / manual teleop 推荐：CPU physics + GPU RTX rendering
-python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene open_table_50 --camera-preview --camera-profile real_intrinsics
 ```
-
-Mission 沿用相同 device 入口；本机用 cuda:1 并关闭多 GPU 渲染。旧 C3 必须另选 legacy_g1，不为此修改 parallel 模型或测试条件。
 
 当前 RTX2060 6GB、约16GB RAM、无 Swap 的笔记本不推荐将 CUDA physics + GUI + Camera 作为日常交互工作流。已有轻量 CUDA 自动化通过不代表该组合在本机始终稳定；视觉异常/卡顿也不能直接判为 OOM。服务器 CUDA 路线保留，详见 [CONFIGURATION.md](docs/archive_legacy_codex/design/CONFIGURATION.md)。
 
-#### `--scene`：场景选项
+#### `--scene`：公开场景选项（收敛为两类正式场景 + 空场默认）
 
 | 选项 | 内容 |
 | --- | --- |
-| `empty` | 空场景，保留 robot 与 ground。 |
-| `tabletop40` | 桌面 X 深度 0.60 m、Y 长度 0.80 m、顶面高度 0.40 m，包含 target cube。 |
-| `occlusion40` | 与 `tabletop40` 相同，增加动态 occluder（0.216 kg、重力与碰撞）。 |
-| `tabletop40_wide` | 桌面 X 深度 0.60 m、Y 长度 1.60 m、顶面高度 0.40 m，包含 target cube；四腿随桌面外移。 |
-| `occlusion40_wide` | 与 `tabletop40_wide` 相同，增加动态 occluder（0.216 kg、重力与碰撞）。 |
-| `experiment1_table50` | X 深度 0.60 m、Y 长度 1.60 m；桌板上表面 0.50 m、厚度 0.02 m；红蓝动态物体随桌高放置。 |
+| `empty` | 默认空场景（仅调试用），保留 robot 与 ground，避免默认意外建场。 |
+| `open_table_50` | **正式研究场景一**：50 cm 开放桌面（宽 0.96 m、深 0.45 m、顶面高 0.50 m、前沿 x=0.90 m，5 块静态结构、默认 mixed 20 物体）。 |
+| `constrained_shelf_35` | **正式研究场景二**：50 cm 操作层三层受限货架（宽 0.96 m、深 0.45 m、前沿 x=0.90 m、层间净空 0.35 m，37 块静态结构、默认 mixed 20 物体；30 cm 净空及 `mixed`/`ycb`/`builtin` 资产包通过配置参数切换）。 |
+
+> 历史实验场景 ID（如 `exp04_*`、`exp03c_*`、`experiment1_table50`、`tabletop40*`、`occlusion40*` 等）仅保留于 `mobile_manipulator.scene.catalog.resolve_legacy_scene_cfg()` 供历史实验脚本或归档回读，不再作为公开 GUI `--scene` 选项。
 
 #### `--base-safety-mode`：安全策略选项
 
@@ -222,11 +204,11 @@ Mission 沿用相同 device 入口；本机用 cuda:1 并关闭多 GPU 渲染。
 组合示例：
 
 ```bash
-# 标准桌面 + 推荐相机 + 实时预览；安全策略默认 manual_safe
-python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene tabletop40 --camera-profile real_intrinsics --camera-preview
+# 50 cm 开放桌面 + 推荐相机 + 实时预览；安全策略默认 manual_safe
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene open_table_50 --camera-profile real_intrinsics --camera-preview
 
-# 宽遮挡场景 + task 策略 + 推荐相机 + 实时预览
-python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occlusion40_wide --base-safety-mode task --camera-profile real_intrinsics --camera-preview
+# 50 cm 受限货架 + task 策略 + 推荐相机 + 实时预览
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene constrained_shelf_35 --base-safety-mode task --camera-profile real_intrinsics --camera-preview
 ```
 
 ## 注：Terminal 2的启动参数说明
@@ -321,7 +303,7 @@ python launch/control/send_runtime_command.py stop
 例如以 0.03 m/s、10 deg/s 进行低速桌边探索：
 
 ```bash
-python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occlusion40_wide --camera-preview --camera-profile real_intrinsics --arm-cartesian-speed 0.03 --arm-cartesian-angular-speed-deg-s 10
+python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene open_table_50 --camera-preview --camera-profile real_intrinsics --arm-cartesian-speed 0.03 --arm-cartesian-angular-speed-deg-s 10
 ```
 
 永久默认值可修改 `mobile_manipulator/config/values/arm.yaml` 的 `arm_cartesian_teleop_speed_m_s`（m/s）和 `arm_cartesian_teleop_angular_speed_rad_s`（rad/s），重启 GUI 生效。配置是请求速度；实际运动仍受关节命令速度、IK 跟踪和碰撞停止约束，较高速度可能触发 IK reject。

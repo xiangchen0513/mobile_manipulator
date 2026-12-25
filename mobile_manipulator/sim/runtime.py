@@ -24,7 +24,7 @@ from mobile_manipulator.control.arm_target import ArmTargetState
 from mobile_manipulator.control.gripper_target import GripperTarget
 from mobile_manipulator.scene import configure_planar_support, audit_planar_support
 from mobile_manipulator.scene.base_table_safety import BaseTableSafetyCfg, BaseTableSafetyGuard
-from mobile_manipulator.scene.tabletop_scene import TabletopScene
+from mobile_manipulator.scene.shared.builder import build_scene_for_runtime, reset_scene_for_runtime
 from .commands import InProcessCommands
 from .frames import RGBDFrame
 
@@ -118,14 +118,7 @@ class SimulationRuntime(InProcessCommands):
         light.func('/World/Light', light)
         self.robot = Articulation(_build_instance_robot_cfg(options.gripper_type, self._arm_control_cfg))
         scene_cfg = get_scene_cfg(options.scene)
-        from mobile_manipulator.scene.multi_object_scene import MultiObjectTableScene, MultiObjectTableSceneCfg
-        from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfScene, UnifiedShelfSceneCfg
-        if isinstance(scene_cfg, UnifiedShelfSceneCfg):
-            self.scene = UnifiedShelfScene(self.sim.stage, scene_cfg)
-        elif isinstance(scene_cfg, MultiObjectTableSceneCfg):
-            self.scene = MultiObjectTableScene(self.sim.stage, scene_cfg)
-        else:
-            self.scene = TabletopScene(self.sim.stage, scene_cfg)
+        self.scene = build_scene_for_runtime(self.sim.stage, scene_cfg)
         self.wrist_camera = None
         if options.enable_camera:
             from mobile_manipulator.sensors.wrist_camera import WristCamera
@@ -326,17 +319,13 @@ class SimulationRuntime(InProcessCommands):
         self.gripper.reset()
         self.gripper_visuals.update()
         self.wheel_visuals.reset()
-        from mobile_manipulator.scene.multi_object_scene import MultiObjectTableScene
-        from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfScene
-        if isinstance(self.scene, (MultiObjectTableScene, UnifiedShelfScene)):
-            self.scene.reset(
-                target_pose=target_pose,
-                occluder_pose=occluder_pose,
-                active_target=active_target,
-                object_poses=object_poses,
-            )
-        else:
-            self.scene.reset(target_pose=target_pose, occluder_pose=occluder_pose)
+        reset_scene_for_runtime(
+            self.scene,
+            target_pose=target_pose,
+            occluder_pose=occluder_pose,
+            active_target=active_target,
+            object_poses=object_poses,
+        )
         if self.wrist_camera is not None:
             self.wrist_camera.reset()
         self.arm_reset_verifications.append(applied.verification)

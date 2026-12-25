@@ -1,0 +1,13 @@
+# 可达性先验参数默认值（与 kinematics/reachability.py::create_reachability_prior 对应）。
+#
+# 关键边界：
+# - comfort_rm4d 依赖离线生成的 4D 舒适可达图（默认相对项目根路径：
+#   generated/experiments/exp02_rm4d_comfort_map/latest_xarm6_comfort_rm4d.npz）。
+# - ComfortRM4D 地图标定偏移与普通 6-DoF 抓取 TCP 偏置（DEFAULT_TCP_OFFSET_Z_M=0.142 m）不同，
+#   其数学定义与离线地图文件已冻结，禁止通过配置改写地图标定语义。
+# - RM4D 仅为无环境碰撞的运动学舒适度先验；当前站位不可达绝不代表抓姿本体应被删除。
+# - none 表示显式不加载可达性先验（create('reachability') 返回 None）。
+category: reachability
+params:
+  none: {}
+  comfort_rm4d: {}

@@ -1,4 +1,4 @@
-"""单实例 GUI + 原用户通路接触验收；C3.10.1 将总位移改为信息项。"""
+"""[仅供历史回读] 单实例 GUI + 原用户通路接触验收；C3.10.1 将总位移改为信息项。"""
 from pathlib import Path
 import sys
 
@@ -11,7 +11,7 @@ def run_check(demo,app,root,mode):
     import numpy as np
     import carb.input
     from mobile_manipulator.teleop.runtime_command_server import send_command
-    from mobile_manipulator.tasks.ground_truth_grasp import _jsonable
+    from mobile_manipulator.contracts.json_utils import to_jsonable as _jsonable
 
     out=root/'generated/evidence/runtime_collision_safety'/datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     out.mkdir(parents=True)
@@ -201,10 +201,10 @@ def run_check(demo,app,root,mode):
             report['table_leg_contact_count']+=sum(e['event']=='CONTACT START' for e in report['cases'][3]['events'])
         elif mode in ('mission01','mission02'):
             if mode=='mission01':
-                from mobile_manipulator.tasks.ground_truth_grasp import run
+                from mobile_manipulator.tasks.legacy.ground_truth_grasp import run
                 report['grasp_result']=run(demo,app,root,trials=1)
             else:
-                from mobile_manipulator.tasks.ground_truth_grasp_rgbd import run
+                from mobile_manipulator.tasks.legacy.ground_truth_grasp_rgbd import run
                 report['camera_result']=run(demo,app,root)
                 assert report['camera_result']['pass_test']
                 path=max((root/'generated/evidence/ground_truth_grasp_rgbd').glob('*/grasp_result.json'),key=lambda p:p.parent.name)
@@ -215,7 +215,7 @@ def run_check(demo,app,root,mode):
             report['scoped_legacy_staging_restored']=not demo.legacy_base_staging
             assert report['scoped_legacy_staging_restored']
         elif mode=='occlusion':
-            from mobile_manipulator.tasks.occlusion_scene import run
+            from mobile_manipulator.tasks.legacy.occlusion_scene import run
             run(demo,app,root,check=True)
             path=max((root/'generated/evidence/occlusion_scene').glob('*/report.json'),key=lambda p:p.parent.name)
             report['occlusion_result']=json.loads(path.read_text());assert report['occlusion_result']['pass_test']
@@ -240,16 +240,10 @@ def run_check(demo,app,root,mode):
         print('RUNTIME_COLLISION_RESULT',report['pass_test'],str(out),flush=True)
     return report, out
 
-
-if __name__=='__main__':
-    import argparse,runpy
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode',choices=('contacts','mission01','mission02','occlusion'),default='contacts')
-    options,framework_args=parser.parse_known_args()
-    selected=options.mode
-    sys.path.insert(0,str(ROOT))
-    sys.argv=[str(ROOT/'launch/mobile_manipulator_gui.py'),'--scene','occlusion40' if selected=='occlusion' else 'tabletop40',
-              '--runtime-collision-check',selected]
-    if selected in ('mission02','occlusion'):sys.argv.extend(['--enable_cameras','--camera-profile','real_intrinsics','--camera-preview'])
-    sys.argv.extend(framework_args)
-    runpy.run_path(sys.argv[0],run_name='__main__')
+if __name__ == '__main__':
+    print(
+        f'[RETIRED] {Path(__file__).name} requires retired 40 cm scenes and GUI flags. '
+        'Historical checks are kept for reference only.',
+        file=sys.stderr,
+    )
+    raise SystemExit(2)

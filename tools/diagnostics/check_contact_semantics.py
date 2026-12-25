@@ -124,7 +124,7 @@ def worker(args):
     from mobile_manipulator.control.gripper_target import GripperTarget
     from mobile_manipulator.control.arm_target import ArmTargetState
     from mobile_manipulator.scene import configure_planar_support, audit_planar_support
-    from mobile_manipulator.scene.tabletop_scene import TabletopScene
+    from mobile_manipulator.scene.legacy.tabletop_scene import TabletopScene
     from mobile_manipulator.scene.scene_cfg import get_scene_cfg
     from mobile_manipulator.scene.contact_observation import ContactObservation, enable_contact_reporting
     from mobile_manipulator.scene.runtime_base_safety import RuntimeBaseSafety

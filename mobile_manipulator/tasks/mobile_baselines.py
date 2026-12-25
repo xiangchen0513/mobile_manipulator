@@ -48,7 +48,7 @@ from mobile_manipulator.tasks.mobile_active_actions import (
     execute_viewpoint_capture,
     resolve_safe_viewpoints,
 )
-from mobile_manipulator.tasks.shelf_scenarios import ShelfScenarioSpec
+from mobile_manipulator.tasks.scenarios.shelf_scenarios import ShelfScenarioSpec
 
 
 def _yaw_quat_wxyz(yaw_deg: float) -> tuple[float, float, float, float]:
@@ -457,6 +457,7 @@ class MobileGraspEpisodeRunner:
         degradation_seed: int = 101,
         fast_free_space: bool = False,
         speed_profile: str | None = None,
+        viewpoint_profile: str = 'classic',
         render: bool = False,
         render_every: int = 2,
         verbose: bool = True,
@@ -492,6 +493,7 @@ class MobileGraspEpisodeRunner:
         self.degradation_condition = str(degradation_condition)
         self.degradation_seed = int(degradation_seed)
         self.degradation_spec = get_degradation_spec(self.degradation_condition)
+        self.viewpoint_profile = str(viewpoint_profile).strip().lower()
         self.render = bool(render)
         self.render_every = max(1, int(render_every))
         self.verbose = bool(verbose)
@@ -573,6 +575,7 @@ class MobileGraspEpisodeRunner:
             online_val, _, _ = fusion.build_online_validator()
             vps = resolve_safe_viewpoints(
                 fusion, q_cur=q_cur, planner=self.planner, online_validator=online_val,
+                viewpoint_profile=self.viewpoint_profile,
                 view_names=(vp_name,) if not allow_fallback_any else (vp_name, *[v for v in VIEWPOINT_NAMES if v != vp_name]),
             )
             chosen_vp = next((v for v in vps if v.view_name == vp_name), vps[0] if (allow_fallback_any and vps) else None)
@@ -618,19 +621,31 @@ class MobileGraspEpisodeRunner:
                 attrs['valid_depth'] = deg_valid
                 online_frame = SimpleNamespace(**attrs)
 
+            from mobile_manipulator.perception.segmentation import build_segmenter_context
+
             rgb_u8 = np.asarray(online_frame.rgb, dtype=np.uint8)[:, :, :3]
+            seg_ctx = build_segmenter_context(
+                self.segmenter,
+                valid_depth=np.asarray(online_frame.valid_depth, dtype=bool),
+                oracle_frame=online_frame,
+                target_prim_prefix=gt_target_spec.prim_path,
+                trial_key=view_trial_key,
+                seed=self.degradation_seed,
+            )
             seg = self.segmenter.predict(
                 rgb=rgb_u8,
                 target_class=spec.target_class,
                 depth_m=np.asarray(online_frame.depth_m, dtype=np.float32),
-                context=dict(
-                    frame=online_frame,
-                    target_prim_prefix=gt_target_spec.prim_path,
-                    trial_key=view_trial_key,
-                    seed=self.degradation_seed,
-                ),
+                context=seg_ctx,
             )
-            valid_t_depth_pts = int((np.asarray(online_frame.valid_depth, dtype=bool) & np.asarray(seg.target_mask, dtype=bool)).sum())
+            depth_f64 = np.asarray(online_frame.depth_m, dtype=np.float64)
+            eff_valid_depth = (
+                np.asarray(online_frame.valid_depth, dtype=bool)
+                & np.isfinite(depth_f64)
+                & (depth_f64 > 0.05)
+                & (depth_f64 < 2.2)
+            )
+            valid_t_depth_pts = int((eff_valid_depth & np.asarray(seg.target_mask, dtype=bool)).sum())
             upd = fusion.update(online_frame, seg)
             num_views += 1
             views_since_last_move += 1
@@ -759,6 +774,7 @@ class MobileGraspEpisodeRunner:
                 num_base_moves_so_far=num_base_moves,
                 base_cfg=self.base_cfg,
                 extra_unbudgeted_plan_sample=self.extra_unbudgeted_plan_sample,
+                viewpoint_profile=self.viewpoint_profile,
             )
             pipe = aset.pipeline_result
             total_planning_calls += int(pipe.num_planned)

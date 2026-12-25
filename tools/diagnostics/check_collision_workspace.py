@@ -1,4 +1,4 @@
-"""C3.5 单实例诊断入口；实际 GUI Demo、collider audit、contact 与任务回归。"""
+"""[仅供历史回读] C3.5 单实例诊断入口；实际 GUI Demo、collider audit、contact 与任务回归。"""
 from pathlib import Path
 import sys
 
@@ -109,10 +109,10 @@ def run_check(demo, app, root, mode):
         elif mode in ('mission01','mission02'):
             demo.step = checked_step
             if mode == 'mission01':
-                from mobile_manipulator.tasks.ground_truth_grasp import run
+                from mobile_manipulator.tasks.legacy.ground_truth_grasp import run
                 grasp = run(demo,app,root,trials=1)
             else:
-                from mobile_manipulator.tasks.ground_truth_grasp_rgbd import run
+                from mobile_manipulator.tasks.legacy.ground_truth_grasp_rgbd import run
                 camera = run(demo,app,root)
                 report['camera_result'] = camera
                 observation_key=tuple(np.round(camera['observation_target_q_rad'],6))
@@ -139,7 +139,7 @@ def run_check(demo, app, root, mode):
             assert report['task_contact_classification_pass']
         elif mode == 'occlusion':
             demo.step = checked_step
-            from mobile_manipulator.tasks.occlusion_scene import run
+            from mobile_manipulator.tasks.legacy.occlusion_scene import run
             run(demo,app,root,check=True)
             paths = list((root/'generated/evidence/occlusion_scene').glob('*/report.json'))
             latest = max(paths,key=lambda p:p.parent.name)
@@ -155,22 +155,14 @@ def run_check(demo, app, root, mode):
         demo.step = original_step
         report['contacts'] = observer.snapshot()
         observer.close()
-        from mobile_manipulator.tasks.ground_truth_grasp import _jsonable
+        from mobile_manipulator.contracts.json_utils import to_jsonable as _jsonable
         (out/'summary.json').write_text(json.dumps(_jsonable(report),indent=2,allow_nan=False)+'\n')
         print('COLLISION_WORKSPACE_RESULT',report['pass_test'],str(out),flush=True)
 
-
 if __name__ == '__main__':
-    import argparse,runpy
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode',choices=('audit','mission01','mission02','occlusion','contact'),default='audit')
-    options,framework_args=parser.parse_known_args()
-    selected=options.mode
-    sys.path.insert(0,str(ROOT))
-    sys.argv=[str(ROOT/'launch/mobile_manipulator_gui.py'),'--scene',
-              'occlusion40' if selected=='occlusion' else 'tabletop40',
-              '--collision-workspace-check','--collision-workspace-mode',selected]
-    if selected in ('mission02','occlusion'):
-        sys.argv.extend(['--enable_cameras','--camera-profile','real_intrinsics','--camera-preview'])
-    sys.argv.extend(framework_args)
-    runpy.run_path(sys.argv[0],run_name='__main__')
+    print(
+        f'[RETIRED] {Path(__file__).name} requires retired 40 cm scenes and GUI flags. '
+        'Historical checks are kept for reference only.',
+        file=sys.stderr,
+    )
+    raise SystemExit(2)

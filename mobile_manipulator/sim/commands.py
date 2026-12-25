@@ -5,6 +5,42 @@ import math
 from mobile_manipulator.control.arm_target import validate_arm_target, validate_speed
 from mobile_manipulator.control.gripper_target import validate_gripper_target
 
+TERMINAL_FAILURE_COMMAND_STATUSES: frozenset[str] = frozenset({
+    'stale',
+    'superseded',
+    'cancelled',
+    'timed_out',
+    'rejected',
+    'safety_stopped',
+    'missing_receipt',
+})
+
+
+def is_command_arrived(receipt: dict | None) -> bool:
+    """严格到位判据：仅当 status=='succeeded' 且未出现 actual_at_target=False 时为到位。
+
+    `target_generated` 仅表示插值目标生成完毕，绝不等价于实际反馈到位或执行成功。
+    """
+    if not isinstance(receipt, dict):
+        return False
+    if receipt.get('status') != 'succeeded':
+        return False
+    if 'actual_at_target' in receipt and receipt['actual_at_target'] is not True:
+        return False
+    return True
+
+
+def is_command_terminal_failure(receipt: dict | None) -> tuple[bool, str]:
+    """检查命令回执是否处于终止失败态或缺失态。"""
+    if not isinstance(receipt, dict):
+        return True, 'missing_receipt'
+    status = receipt.get('status')
+    if not isinstance(status, str) or not status:
+        return True, 'missing_receipt'
+    if status in TERMINAL_FAILURE_COMMAND_STATUSES:
+        return True, status
+    return False, status
+
 
 class InProcessCommands:
     """由 SimulationRuntime 提供现有控制器、实际反馈和仿真时间。"""
@@ -81,6 +117,20 @@ class InProcessCommands:
     def command_result(self, command_id):
         """返回副本；到位只由实际反馈判定，目标生成完成不等于到位。"""
         return deepcopy(self._commands[command_id])
+
+    def safe_command_result(self, command_id):
+        """安全读取命令回执：若回执已被环形缓冲淘汰或不存在，返回显式 missing_receipt 而非静默忽略。"""
+        row = self._commands.get(command_id)
+        if row is None:
+            return dict(
+                id=command_id,
+                kind='unknown',
+                status='missing_receipt',
+                reason='command_receipt_missing_or_evicted',
+                trajectory_complete=False,
+                actual_at_target=False,
+            )
+        return deepcopy(row)
 
     def _cancel_records(self, reason, kinds=('arm', 'gripper', 'base'), status='cancelled'):
         for kind in kinds:

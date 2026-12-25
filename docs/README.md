@@ -28,7 +28,7 @@ Gemini 和 Codex 共用本页。入口为 [AGENTS.md](../AGENTS.md) 和 [GEMINI.
 
 | 用途 | 目录与示例 | 工具类别 |
 |---|---|---|
-| 可持续更新的操作指南 | [guides/](guides/) · [实机早期验证](guides/20261222_real_hardware_plan.md) · [模块指南快照](research/20261222_module_guide.md) | `guide` |
+| 可持续更新的操作指南 | [guides/](guides/) · [基础设施配置指南](guides/infrastructure.md) · [公共源码架构与开发指南](guides/source_architecture.md) · [实机早期验证](guides/20261222_real_hardware_plan.md) · [模块指南快照](research/20261222_module_guide.md) | `guide` |
 | 硬件、标定、坐标、接口与数据格式 | [reference/](reference/) · [夹爪参数](reference/PARALLEL_GRIPPER.md) | `reference` |
 | 文献精读、方法与开源审查 | [literature/](literature/) | `literature` |
 | 组会材料、导师意见与待确认事项 | [meetings/](meetings/)`YYYY-MM/` | `meeting` |

@@ -1,0 +1,15 @@
+# 完整 6-DoF 抓取轨迹规划器参数默认值（与 planning/grasp_planners.py::create_grasp_planner 对应）。
+#
+# 关键边界：
+# - self_grasp_planner_6d（纯 CPU）内部绑定 dls_constrained_ik，使用固定前向过渡点 q_transit，无 3D 绕障。
+# - curobo_grasp_planner（env_curobo + CUDA GPU）内部绑定 cuRobo MotionPlanner IK；
+#   **注意**：默认配置按已知静态盒与目标代理规划，**不代表已自动消费三维 ESDF 地图**
+#   （规划器是否接入 ESDF 须在调用层显式构建并核验，且仍须经过独立 OBB/安全审计）。
+# - 配置解析通过不代表依赖、权重、GPU 设备与物理执行验证已通过。
+category: grasp_planning
+params:
+  self_grasp_planner_6d: {}
+  curobo_grasp_planner:
+    limit_mode: comfort
+    collision_sphere_buffer: 0.002
+    use_cuda_graph: false

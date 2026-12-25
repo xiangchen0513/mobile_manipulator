@@ -37,7 +37,11 @@ class InfrastructureTests(unittest.TestCase):
             self.assertNotIn('truncation_distance_vox', mapper.call_args.kwargs)
         with patch('mobile_manipulator.perception.segmentation.create_segmenter') as seg:
             config.create('segmentation')
-            seg.assert_called_once_with('yolo26_coco_seg', match_mode='broad')
+            self.assertEqual(seg.call_args.args, ('yolo26_coco_seg',))
+            self.assertEqual(seg.call_args.kwargs['match_mode'], 'broad')
+            self.assertNotIn('text_prompts', seg.call_args.kwargs)
+            expected_w = config.provenance()['categories']['segmentation']['resolved_paths']['weights_path']
+            self.assertEqual(seg.call_args.kwargs['weights_path'], expected_w)
         config.section('mapping')['params']['grid_center_w'][0] = 100
         self.assertEqual(config.section('mapping')['params']['grid_center_w'][0], 1.05)
 

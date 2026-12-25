@@ -1,0 +1,22 @@
+# 受控理想感知对照配置组合（CONTROLLED ORACLE — 严禁误认为真实网络自主抓取配置）。
+#
+# 适用范围：
+# - 理想感知上界对照、受控消融与算法诊断（例如隔离感知误差以分析抓姿生成/规划瓶颈）；
+# - 仅用于明确标注的受控实验，严禁将使用本 profile 的结果报告为真实在线网络自主抓取成功率。
+profile_id: controlled_oracle
+description: "[受控真值对照] 理想分割上界 + 纯 CPU 解析抓取与自研规划（非真实在线感知）"
+requires_gpu: false
+controlled_oracle: true
+online_autonomous_eligible: false
+coverage_notes: >-
+  使用 oracle_controlled 理想掩膜（online_safe=False），mapping 显式禁用；
+  仅用于受控上界对照与离线诊断，不具备真实自主感知语义。
+environment_notes: 仅需基础 Python 3.10 + NumPy + SciPy + PyYAML；若启用 comfort_rm4d 需准备 RM4D 地图。
+selection:
+  segmentation: oracle_controlled
+  mapping: none
+  grasp_generation: offcenter_analytical
+  reachability: none
+  ik: dls_constrained_ik
+  grasp_planning: self_grasp_planner_6d
+params: {}

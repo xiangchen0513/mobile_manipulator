@@ -10,7 +10,7 @@ from mobile_manipulator.config.camera_demo_cfg import resolve_camera_observation
 from mobile_manipulator.sensors.wrist_camera_demo import (
     capture_camera_frame, move_camera_arm, _pose_matrix,
 )
-from mobile_manipulator.tasks import ground_truth_grasp
+from mobile_manipulator.tasks.legacy import ground_truth_grasp
 
 
 def run(demo, app, root, *, observation_pose=None):

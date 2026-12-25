@@ -88,7 +88,7 @@ def prepare_contact(demo, app, root):
     """Place a safe high pose away from target/occluder; user performs actual jog."""
     import torch
     from isaaclab.controllers import DifferentialIKController, DifferentialIKControllerCfg
-    from mobile_manipulator.tasks.ground_truth_grasp import stage_base_at_table, _plan
+    from mobile_manipulator.tasks.legacy.ground_truth_grasp import stage_base_at_table, _plan
     from mobile_manipulator.control.arm_target import DEFAULT_ARM_TARGET_SPEED_RAD_S
     while demo.settle_steps:
         demo.step()

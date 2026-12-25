@@ -1,4 +1,4 @@
-"""C3.7 单实例基础设施验收：safety profiles 或 wide scene/workspace；不训练。"""
+"""[仅供历史回读] C3.7 单实例基础设施验收：safety profiles 或 wide scene/workspace；不训练。"""
 from pathlib import Path
 import sys
 
@@ -30,7 +30,7 @@ def run_check(demo, app, root, mode, *, manual_contact_evidence=None):
     from scipy.spatial.transform import Rotation
     from mobile_manipulator.scene.collision_geometry import clearance
     from mobile_manipulator.teleop.runtime_command_server import send_command
-    from mobile_manipulator.tasks.ground_truth_grasp import _jsonable
+    from mobile_manipulator.contracts.json_utils import to_jsonable as _jsonable
 
     kind = 'safety_profiles' if mode == 'profiles' else 'wide_table_workspace'
     out = root/'generated/evidence'/kind/datetime.now().strftime('%Y%m%d_%H%M%S_%f')
@@ -172,7 +172,7 @@ def run_check(demo, app, root, mode, *, manual_contact_evidence=None):
                 report['resets'].append(dict(pass_test=True,target_position_m=positions[-1].tolist(),
                     target_position_range_m=np.ptp(positions,axis=0).tolist()))
             assert demo.wrist_camera is not None
-            from mobile_manipulator.tasks.occlusion_scene import _observe
+            from mobile_manipulator.tasks.legacy.occlusion_scene import _observe
             from mobile_manipulator.sensors.wrist_camera_demo import capture_camera_frame
             _observe(demo,app)
             capture,*_ = capture_camera_frame(demo,app,out,'wide_observation')
@@ -217,21 +217,10 @@ def run_check(demo, app, root, mode, *, manual_contact_evidence=None):
         (out/'summary.json').write_text(json.dumps(_jsonable(report),indent=2,allow_nan=False)+'\n')
         print('TRAINING_SCENE_RESULT',report['pass_test'],str(out),flush=True)
 
-
 if __name__ == '__main__':
-    import argparse
-    import runpy
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode',choices=('profiles','workspace'),default='profiles')
-    parser.add_argument('--reuse-manual-contact-evidence',type=Path,default=None)
-    options, framework_args = parser.parse_known_args()
-    selected = options.mode
-    sys.path.insert(0,str(ROOT))
-    sys.argv = [str(ROOT/'launch/mobile_manipulator_gui.py'),'--scene',
-                'tabletop40' if selected=='profiles' else 'tabletop40_wide','--training-scene-check',selected]
-    if selected=='workspace':
-        sys.argv.extend(['--camera-profile','real_intrinsics','--camera-preview'])
-    if options.reuse_manual_contact_evidence is not None:
-        sys.argv.extend(['--reuse-manual-contact-evidence',str(options.reuse_manual_contact_evidence)])
-    sys.argv.extend(framework_args)
-    runpy.run_path(sys.argv[0],run_name='__main__')
+    print(
+        f'[RETIRED] {Path(__file__).name} requires retired 40 cm scenes and GUI flags. '
+        'Historical checks are kept for reference only.',
+        file=sys.stderr,
+    )
+    raise SystemExit(2)

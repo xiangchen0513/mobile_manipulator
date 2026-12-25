@@ -1,0 +1,26 @@
+# 三维体素 ESDF 建图算法参数默认值（与 perception/mappers/{nvblox_mapper,curobo_mapper}.py 构造签名对应）。
+#
+# 坐标与范围约定：
+# - grid_center_w、extent_meters_xyz、*_voxel_size_m 单位均为米（m），默认世界坐标系针对 C06 货架；
+#   切换场景或任务区后须显式核对 grid_center_w 与 extent_meters_xyz。
+# - 相机输入采用 ROS optical 坐标约定（+X 右、+Y 下、+Z 视线前向）与米制深度图。
+# - 建图有效深度范围（depth_min_m=0.05, depth_max_m=2.50）与分割有效深度（0.05–3.0 m）、
+#   传感器 clipping_range（0.02–10.0 m）含义不同，禁止混用。
+# - nvblox_torch_mapper 运行于独立隔离环境 env_nvblox，curobo_v2_mapper 运行于 env_curobo，
+#   两者不可在同一 Python 进程中直接同构；均需要 CUDA GPU。
+# - CPU 无 GPU 环境请显式选择 mapping: none（当前无统一契约 CPU ESDF 后端，禁止伪装 GPU 建图器在 CPU 可用）。
+category: mapping
+params:
+  none: {}
+  nvblox_torch_mapper:
+    grid_center_w: [1.05, 0.0, 0.72]
+    extent_meters_xyz: [0.80, 0.80, 0.60]
+    voxel_size_m: 0.010
+    esdf_voxel_size_m: 0.010
+    truncation_distance_vox: 3.0
+  curobo_v2_mapper:
+    grid_center_w: [1.05, 0.0, 0.72]
+    extent_meters_xyz: [0.80, 0.80, 0.60]
+    tsdf_voxel_size_m: 0.005
+    esdf_voxel_size_m: 0.010
+    image_hw: [480, 640]

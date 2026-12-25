@@ -884,7 +884,7 @@ class CuRoboGraspPlanner:
                 finger_gap_m=pre_gap_m,
             )
 
-            # 5) L4a+: closing sweep 邻物夹击检查
+            # 5) L4a+: closing sweep 邻物夹击检查（禁止伪造 valid=True 的跳过结果）
             if check_closing_sweep:
                 close_val = validator.check_gripper_closing_sweep(
                     q_grasp_end, base_pose, body_poses,
@@ -894,7 +894,7 @@ class CuRoboGraspPlanner:
                     stage='curobo_closing_sweep',
                 )
             else:
-                close_val = ValidationResult(True, 10.0, 10.0, None, None, 0, 'closing_sweep_skipped', 'ok')
+                close_val = None
 
             # 6) L4b: 持物微抬 -> 抽出 -> 架外抬升（闭合指宽 + 完整无裁剪 HeldObjectSpec OBB！）
             ext_vals: list[ValidationResult] = []
@@ -1002,7 +1002,21 @@ class CuRoboGraspPlanner:
 
             tcp_ok = (tcp_pos_err <= 0.005 and tcp_rot_err_deg <= 2.5)
             comfort_ok = bool(comfort_metrics.get('op_all_within_comfort', False)) if self.limit_mode == 'comfort' else True
-            ind_ok = bool(pre_val.valid and v_app.valid and close_val.valid and ext_val.valid and tcp_ok and comfort_ok)
+            close_ok = bool(
+                close_val is not None
+                and close_val.valid
+                and str(close_val.stage) != 'closing_sweep_skipped'
+                and int(close_val.samples_checked) > 0
+            )
+            ind_ok = bool(
+                pre_val is not None and pre_val.valid
+                and v_app is not None and v_app.valid
+                and close_ok
+                and ext_val is not None and ext_val.valid
+                and (held_checked or not require_held_object_check)
+                and tcp_ok
+                and comfort_ok
+            )
 
             if ind_ok:
                 fail_stage = 'PASS'
@@ -1013,18 +1027,18 @@ class CuRoboGraspPlanner:
             elif not comfort_ok:
                 fail_stage = 'L2_comfort_limit_violation'
                 reason = f"comfort_limit_viol({comfort_metrics['op_max_comfort_violation_deg']:.2f}deg)"
-            elif not pre_val.valid:
+            elif pre_val is None or not pre_val.valid:
                 fail_stage = 'L3_audit_pregrasp_obb'
-                reason = pre_val.reason
-            elif not v_app.valid:
+                reason = 'pregrasp_validation_missing' if pre_val is None else pre_val.reason
+            elif v_app is None or not v_app.valid:
                 fail_stage = 'L4_audit_approach_obb'
-                reason = v_app.reason
-            elif not close_val.valid:
-                fail_stage = 'L4_closing_neighbor_pinch'
-                reason = close_val.reason
+                reason = 'approach_validation_missing' if v_app is None else v_app.reason
+            elif not close_ok:
+                fail_stage = 'L4_closing_sweep_skipped' if close_val is None else 'L4_closing_neighbor_pinch'
+                reason = 'closing_sweep_skipped' if close_val is None else close_val.reason
             else:
                 fail_stage = 'L4_audit_extract_obb'
-                reason = ext_val.reason
+                reason = 'extract_validation_missing' if ext_val is None else ext_val.reason
 
             cand = CuRoboGraspPlanResult(
                 curobo_success=True,

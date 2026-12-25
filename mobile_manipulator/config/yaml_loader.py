@@ -1,14 +1,17 @@
 """小型纯数据加载器：模块相对路径、严格键检查、类型恢复；不依赖 Isaac。"""
 from functools import wraps
+import json
 import math
 from pathlib import Path
 import types
-from typing import Union, get_args, get_origin, get_type_hints
+from typing import Any, Union, get_args, get_origin, get_type_hints
 
 import yaml
 
 
 CONFIG_DIR = Path(__file__).resolve().parent / 'values'
+ALGORITHMS_CONFIG_DIR = Path(__file__).resolve().parent / 'algorithms'
+PROFILES_CONFIG_DIR = Path(__file__).resolve().parent / 'profiles'
 
 
 class ConfigurationError(ValueError):
@@ -128,3 +131,54 @@ def positive_fields(cfg, *names, allow_zero=False):
         value = getattr(cfg, name)
         if value is not None and (value < 0 if allow_zero else value <= 0):
             raise ValueError(f'{name} 必须 {">= 0" if allow_zero else "> 0"}')
+
+
+def _unique_json_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if not isinstance(key, str):
+            raise ConfigurationError(f'JSON 键必须是字符串，收到 {key!r}')
+        if key in result:
+            raise ConfigurationError(f'重复 JSON 键 {key!r}')
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(token: str) -> Any:
+    raise ConfigurationError(f'JSON 不允许非有限数值常量 {token!r}')
+
+
+def load_strict_yaml_text(text: str, *, location: str = '<yaml>') -> Any:
+    """严格解析 YAML 文本：拒绝重复键、非字符串键与非安全标签。"""
+    try:
+        return yaml.load(text, Loader=_UniqueKeyLoader)
+    except (yaml.YAMLError, ConfigurationError) as exc:
+        raise ConfigurationError(f'无法解析 YAML {location}: {exc}') from exc
+
+
+def load_strict_json_text(text: str, *, location: str = '<json>') -> Any:
+    """严格解析 JSON 文本：拒绝重复键与 NaN/Infinity 常量。"""
+    try:
+        return json.loads(
+            text,
+            object_pairs_hook=_unique_json_pairs,
+            parse_constant=_reject_json_constant,
+        )
+    except (json.JSONDecodeError, ConfigurationError, ValueError) as exc:
+        raise ConfigurationError(f'无法解析 JSON {location}: {exc}') from exc
+
+
+def load_strict_mapping_file(path: str | Path) -> dict[str, Any]:
+    """严格读取 YAML/JSON 配置文件，要求顶层为映射且无重复键。"""
+    p = Path(path).expanduser()
+    try:
+        text = p.read_text(encoding='utf-8')
+    except OSError as exc:
+        raise ConfigurationError(f'无法读取配置文件 {p}: {exc}') from exc
+    if p.suffix.lower() == '.json':
+        data = load_strict_json_text(text, location=str(p))
+    else:
+        data = load_strict_yaml_text(text, location=str(p))
+    if not isinstance(data, dict):
+        raise ConfigurationError(f'{p}: 期望顶层配置映射，收到 {type(data).__name__}')
+    return data

@@ -279,7 +279,9 @@ class YOLOESegmenter(BaseSegmenter):
         depth_m: np.ndarray | None = None,
         context: dict[str, Any] | None = None,
     ) -> SegmentationResult:
-        ctx = context or {}
+        from mobile_manipulator.perception.segmentation import validate_online_segmenter_context
+
+        ctx = validate_online_segmenter_context(context)
         mode = ctx.get('match_mode', self.match_mode)
         valid_depth = ctx.get('valid_depth')
         instances, infer_meta = self.predict_instances(rgb)

@@ -1,18 +1,43 @@
-# Rebuildable model/run outputs; runtime references live in description/runtime/.
+# Local datasets, models, experiment evidence and backups.
+# Keep mobile_manipulator/assets/ and description/ under version control.
 /generated/
 /assets/
 
-# Independent upstream source checkout, pinned in third_party/README.md.
+# Independent upstream source checkouts, pinned in third_party/README.md.
 /third_party/curobo/
 /third_party/vgn/
 /third_party/GraspGenX/
 /third_party/edge_grasp_network/
 
-# Python caches and local environments.
+# Ignore only core and core.<numeric PID> dumps, never source packages.
+core
+!core/
+core.[0-9]*
+!core.[0-9]*[!0-9]*
+!core.[0-9]*/
+
+# Python caches, local environments and packaging outputs.
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+/htmlcov/
 .venv/
+/venv/
+*.egg-info/
+/build/
+/dist/
+
+# Training runs and local release bundles at the project root.
+/runs/
+/wandb/
+/tensorboard/
+/checkpoints/
+/releases/
 
 # Local logs, editor state and OS metadata (formal evidence belongs in generated/).
 *.log
@@ -24,7 +49,8 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Local credentials and crash dumps.
+# Local environment settings; allow checked-in templates.
 .env
-core
-core.*
+.env.*
+!.env.example
+!.env.template

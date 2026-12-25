@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import math
+from typing import Any
 import numpy as np
 
 from .gripper_geometry import (
@@ -95,9 +96,12 @@ class ValidationResult:
     reason: str
 
 
+VALID_RETRACT_MODES: tuple[str, ...] = ('vertical', 'shelf_extract')
+
+
 @dataclass(frozen=True)
 class TrajectoryPlan:
-    """6-DoF 抓取规划输出（含高精度 TCP 误差、6D 雅可比质量指标与可选货架抽出航点）。"""
+    """6-DoF 抓取规划输出（含高精度 TCP 误差、6D 雅可比质量指标、分阶段诊断与核验完整性标志）。"""
     valid: bool
     reason: str
     q_transit: tuple[float, ...] | None
@@ -118,6 +122,144 @@ class TrajectoryPlan:
     closing_validation: ValidationResult | None = None
     held_object_checked: bool = False
     held_object_proxy_source: str = 'none_unchecked'
+    # R3.2 / R3.3 新增诊断与核验完整性字段（均有向后兼容默认值）
+    failure_stage_detail: str = ''
+    flip_diagnostics: tuple[dict[str, Any], ...] = ()
+    kinematic_plan_generated: bool | None = None
+    validations_complete: bool | None = None
+    validations_passed: bool | None = None
+    independent_audit_valid: bool | None = None
+    eligible_for_execution: bool | None = None
+
+
+def _is_finite_q6(q: tuple[float, ...] | None) -> bool:
+    if q is None or len(q) != 6:
+        return False
+    return all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v)) for v in q)
+
+
+def assess_trajectory_plan_completeness(
+    plan: TrajectoryPlan,
+    *,
+    require_held_object_check: bool = True,
+    require_closing_sweep: bool = True,
+) -> dict[str, Any]:
+    """显式区分轨迹是否生成、几何核验是否完整、核验是否通过、持物是否检查与执行资格。
+
+    严禁把 `None`（未核验）或主动跳过的 `closing_sweep_skipped` 误判为独立核验通过。
+    """
+    blocking: list[str] = []
+    if plan.retract_mode not in VALID_RETRACT_MODES:
+        blocking.append(f'invalid_retract_mode:{plan.retract_mode}')
+
+    base_segs_ok = (
+        _is_finite_q6(plan.q_transit)
+        and _is_finite_q6(plan.q_pregrasp)
+        and _is_finite_q6(plan.q_grasp)
+        and _is_finite_q6(plan.q_lift)
+    )
+    if not base_segs_ok:
+        blocking.append('missing_or_nonfinite_core_waypoints')
+
+    shelf_segs_ok = True
+    if plan.retract_mode == 'shelf_extract':
+        if not _is_finite_q6(plan.q_micro_lift):
+            shelf_segs_ok = False
+            blocking.append('shelf_extract_missing_q_micro_lift')
+        if not plan.q_extract_waypoints or not all(_is_finite_q6(wp) for wp in plan.q_extract_waypoints):
+            shelf_segs_ok = False
+            blocking.append('shelf_extract_missing_q_extract_waypoints')
+
+    kinematic_ok = bool(plan.retract_mode in VALID_RETRACT_MODES and base_segs_ok and shelf_segs_ok)
+
+    pre_v = plan.pregrasp_validation
+    app_v = plan.approach_validation
+    cls_v = plan.closing_validation
+    ext_v = plan.extract_validation
+
+    pre_present = pre_v is not None
+    app_present = app_v is not None
+    ext_present = ext_v is not None
+    cls_skipped = (
+        cls_v is None
+        or str(cls_v.stage) == 'closing_sweep_skipped'
+        or str(cls_v.reason) == 'closing_sweep_skipped'
+        or int(cls_v.samples_checked) <= 0
+    )
+    cls_present = not cls_skipped
+
+    if not pre_present:
+        blocking.append('pregrasp_validation_missing')
+    elif not pre_v.valid:
+        blocking.append(f'pregrasp_validation_failed:{pre_v.reason}')
+
+    if not app_present:
+        blocking.append('approach_validation_missing')
+    elif not app_v.valid:
+        blocking.append(f'approach_validation_failed:{app_v.reason}')
+
+    if require_closing_sweep:
+        if not cls_present:
+            blocking.append('closing_validation_missing_or_skipped')
+        elif cls_v is not None and not cls_v.valid:
+            blocking.append(f'closing_validation_failed:{cls_v.reason}')
+
+    if not ext_present:
+        blocking.append('extract_validation_missing')
+    elif not ext_v.valid:
+        blocking.append(f'extract_validation_failed:{ext_v.reason}')
+
+    held_ok = bool(plan.held_object_checked)
+    if require_held_object_check and not held_ok:
+        blocking.append('held_object_unchecked')
+
+    req_vals_complete = bool(
+        pre_present
+        and app_present
+        and ext_present
+        and (cls_present if require_closing_sweep else True)
+    )
+    req_vals_passed = bool(
+        req_vals_complete
+        and pre_v is not None and pre_v.valid
+        and app_v is not None and app_v.valid
+        and ext_v is not None and ext_v.valid
+        and ((cls_v is not None and cls_v.valid) if require_closing_sweep else True)
+    )
+    # 独立核验通过与执行资格均强制要求：运动学完整 + 全部必需校验存在且通过 + 持物检查已完成（当要求时）+ plan.valid
+    independent_audit_ok = bool(
+        kinematic_ok
+        and req_vals_complete
+        and req_vals_passed
+        and (held_ok if require_held_object_check else True)
+        and bool(plan.valid)
+    )
+    eligible_exec = bool(
+        independent_audit_ok
+        and cls_present
+        and cls_v is not None and cls_v.valid
+        and held_ok
+    )
+
+    if not pre_present and not app_present and not ext_present and kinematic_ok:
+        mode = 'kinematic_only_unverified'
+    elif independent_audit_ok:
+        mode = 'complete_verified'
+    else:
+        mode = 'incomplete_or_failed'
+
+    return {
+        'mode': mode,
+        'kinematic_plan_generated': kinematic_ok,
+        'required_segments_complete': bool(base_segs_ok and shelf_segs_ok),
+        'required_validations_complete': req_vals_complete,
+        'required_validations_passed': req_vals_passed,
+        'closing_validation_checked': cls_present,
+        'held_object_checked': held_ok,
+        'independent_audit_valid': independent_audit_ok,
+        'eligible_for_execution': eligible_exec,
+        'blocking_reasons': blocking,
+    }
 
 
 @dataclass

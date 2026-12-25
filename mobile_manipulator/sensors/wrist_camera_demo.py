@@ -156,8 +156,9 @@ def run_wrist_camera_visual_mission(demo, app, root: Path, observation_pose=None
     cfg = camera.cfg
     observation_pose_name, observation_joint5_deg = resolve_camera_observation_pose(
         cfg.profile, observation_pose)
+    scene_name = getattr(getattr(demo, 'scene_cfg', None), 'name', None) or 'empty'
     report = {
-        'scene': 'tabletop40',
+        'scene': scene_name,
         'camera_profile': cfg.profile,
         'configuration': asdict(cfg),
         'camera_audit': camera.audit,

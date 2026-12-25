@@ -51,8 +51,12 @@ def list_categories() -> list[CategorySpec]:
     """返回全部 12 大功能类别（按 order 升序），并校验 category_id 与 option_id 全局唯一。"""
     cats = [_load_category(cid) for cid, _, _ in _CATEGORY_REGISTRY]
     cats.sort(key=lambda c: c.order)
+    seen_cats: set[str] = set()
     seen_opts: set[str] = set()
     for c in cats:
+        if c.category_id in seen_cats:
+            raise RuntimeError(f'Duplicate category_id detected across catalog: {c.category_id!r}')
+        seen_cats.add(c.category_id)
         for opt in c.options:
             if opt.option_id in seen_opts:
                 raise RuntimeError(f'Duplicate option_id detected across catalog: {opt.option_id!r}')

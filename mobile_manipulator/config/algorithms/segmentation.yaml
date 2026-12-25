@@ -1,0 +1,25 @@
+# 目标分割算法参数默认值（与 perception/segmentation.py 及 segmenters/* 真实构造签名严格对应）。
+#
+# 说明：
+# - 仅保留当前工厂/构造函数真实消费且具研究意义的覆盖参数；未列字段沿用各后端类内验证默认值。
+# - yoloe_text_seg / yolo26_coco_seg 需隔离环境 env_vision_seg 及本地权重（禁止自动下载）；
+#   可按需在主配置、profile 或调用方覆盖：weights_path, device, imgsz, conf_thresh, iou_thresh,
+#   min_target_pixels, synonym_dedup_iou, match_mode (strict | broad)。
+# - semantic_lite_unet 需 PyTorch（如 env_curobo）及本地 checkpoint_path；
+#   可按需覆盖：checkpoint_path, device, pixel_prob_thresh, min_component_pixels,
+#   min_target_pixels, min_target_confidence, min_obstacle_pixels, num_cpu_threads。
+# - oracle_controlled / degraded_controlled 属于受控仿真对照（online_safe=False），
+#   严禁误作真实网络自主抓取感知。
+# - 有效深度范围由分割后处理/融合层控制（默认 0.05–3.0 m），不等同于相机传感器 clipping_range (0.02–10.0 m)。
+category: segmentation
+params:
+  none: {}
+  yoloe_text_seg:
+    match_mode: broad
+  yolo26_coco_seg:
+    match_mode: broad
+  semantic_lite_unet: {}
+  oracle_controlled: {}
+  degraded_controlled:
+    condition_id: N2_moderate
+    seed: 101

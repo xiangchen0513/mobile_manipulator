@@ -13,7 +13,7 @@ from mobile_manipulator.config.arm_control_cfg import ARM_CONTROL_CFG
 from mobile_manipulator.config.gripper_control_cfg import GRIPPER_CONTROL_CFG
 from mobile_manipulator.config.camera_demo_cfg import resolve_camera_observation_pose
 from mobile_manipulator.control.arm_target import validate_arm_target
-from mobile_manipulator.tasks.ground_truth_grasp import PREGRASP_CLEARANCE_M
+from mobile_manipulator.tasks.legacy.ground_truth_grasp import PREGRASP_CLEARANCE_M
 from mobile_manipulator.project_paths import GRASP_CORRIDOR_REFERENCE_PATH
 
 

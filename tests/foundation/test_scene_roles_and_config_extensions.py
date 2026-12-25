@@ -28,10 +28,16 @@ from mobile_manipulator.config.camera_cfg import (
     WRIST_CAMERA_CFG,
     get_wrist_camera_config,
 )
+from mobile_manipulator.scene.constrained_shelf import ConstrainedShelfSceneCfg
 from mobile_manipulator.scene.contact_policy import ContactPolicy, EntityRole, EntityRoleResolver
 from mobile_manipulator.scene.legacy.multi_object_scene import MultiObjectTableSceneCfg
 from mobile_manipulator.scene.legacy.presets import TabletopSceneCfg
-from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, get_scene_cfg
+from mobile_manipulator.scene.open_table import OpenTableSceneCfg
+from mobile_manipulator.scene.scene_cfg import (
+    HISTORICAL_ALL_SCENE_NAMES,
+    SCENE_NAMES,
+    get_scene_cfg,
+)
 from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfSceneCfg
 from tests.foundation.test_configuration import snapshot
 
@@ -44,7 +50,7 @@ UNKNOWN = '/World/Scene/UnregisteredObstacle/geometry'
 
 class SceneRolesByConfigTypeTests(unittest.TestCase):
     def test_all_22_presets_and_formal_aliases_by_scene_type(self) -> None:
-        all_names = list(SCENE_NAMES) + ['open_table_50', 'constrained_shelf_35']
+        all_names = list(dict.fromkeys([*SCENE_NAMES, *HISTORICAL_ALL_SCENE_NAMES]))
         for name in all_names:
             with self.subTest(scene=name):
                 cfg = get_scene_cfg(name)
@@ -81,7 +87,7 @@ class SceneRolesByConfigTypeTests(unittest.TestCase):
                     for obj in cfg.objects:
                         self.assertEqual(resolver.resolve(obj.prim_path + '/geometry').role, EntityRole.OBJECT)
                         self.assertFalse(policy.evaluate((FINGER, obj.prim_path + '/geometry')).shared_stop)
-                elif isinstance(cfg, UnifiedShelfSceneCfg):
+                elif isinstance(cfg, (OpenTableSceneCfg, ConstrainedShelfSceneCfg, UnifiedShelfSceneCfg)):
                     self.assertEqual(resolver.resolve(cfg.table_path + '/Floor/geometry').role, EntityRole.FIXTURE)
                     self.assertTrue(policy.evaluate((ARM, cfg.table_path + '/Floor/geometry')).shared_stop)
                     self.assertGreater(len(cfg.objects), 0)

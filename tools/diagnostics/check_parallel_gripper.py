@@ -15,10 +15,15 @@ parser.add_argument('--phase', choices=('visual', 'motion-contact', 'grasp'), de
 opts, remaining = parser.parse_known_args()
 if resolve_gripper_type() != 'parallel':
     parser.error("Set selection.type: parallel in mobile_manipulator/config/values/gripper.yaml before this check")
+if opts.phase == 'grasp':
+    parser.error(
+        "The legacy M0 tabletop40 single-cube '--phase grasp' check has been retired in infra02. "
+        "Use '--phase visual' or '--phase motion-contact' with formal scenes ('open_table_50' / 'empty')."
+    )
 out = ROOT/'generated/evidence/parallel_gripper'/datetime.now().strftime('%Y%m%d_%H%M%S_%f')
 out.mkdir(parents=True)
 sys.argv = [str(ROOT/'launch/mobile_manipulator_gui.py'),
-            '--scene', 'tabletop40', '--base-safety-mode', 'task', *remaining]
+            '--scene', 'open_table_50', '--base-safety-mode', 'task', *remaining]
 ns = runpy.run_path(sys.argv[0], run_name='parallel_gripper_check')
 app = ns['app']
 demo = None
@@ -33,7 +38,7 @@ try:
     from pxr import PhysicsSchemaTools
     from mobile_manipulator.config.gripper_parallel_control_cfg import PARALLEL_GRIPPER_CFG as CFG
     from mobile_manipulator.scene.contact_policy import EntityRole
-    from mobile_manipulator.tasks import ground_truth_grasp as grasp
+    from mobile_manipulator.tasks.legacy import ground_truth_grasp as grasp
     from mobile_manipulator.tasks.safety import task_step
 
     demo = ns['Demo']()

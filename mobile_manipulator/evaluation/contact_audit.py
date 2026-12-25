@@ -127,9 +127,18 @@ _EXPECTED_CONTACT_CATEGORIES: frozenset[str] = frozenset({
     'expected_target_support_floor',
     'expected_finger_target_clamp',
     'expected_non_target_scene_ground_rest',
+    'expected_inactive_parked_ground_rest',
+    'expected_fixture_ground_support',
+    'expected_neighbor_support_rest',
     'other_scene_static',
     'robot_self_deferred',
 })
+
+DEFAULT_LEGAL_SUPPORT_PREFIXES: tuple[str, ...] = (
+    '/World/Scene/Table',
+    '/World/Scene/Shelf',
+    '/World/Scene/ShelfTop',
+)
 
 
 class StrictPhaseContactRecorder:
@@ -154,9 +163,28 @@ class StrictPhaseContactRecorder:
         target_prim_prefix: str,
         support_colliders: set[str] | tuple[str, ...] | list[str] = (),
         initial_event_sequence: int = 0,
+        inactive_parked_prefixes: set[str] | tuple[str, ...] | list[str] | None = None,
+        active_neighbor_prefixes: set[str] | tuple[str, ...] | list[str] | None = None,
+        legal_support_prefixes: set[str] | tuple[str, ...] | list[str] = DEFAULT_LEGAL_SUPPORT_PREFIXES,
+        strict_object_activation_audit: bool = False,
     ) -> None:
         self.target_prefix = str(target_prim_prefix).rstrip('/')
         self.support_colliders = set(str(p) for p in support_colliders)
+        self.inactive_parked_prefixes = (
+            {str(p).rstrip('/') for p in inactive_parked_prefixes}
+            if inactive_parked_prefixes is not None else None
+        )
+        self.active_neighbor_prefixes = (
+            {str(p).rstrip('/') for p in active_neighbor_prefixes}
+            if active_neighbor_prefixes is not None else None
+        )
+        self.legal_support_prefixes = tuple(str(p).rstrip('/') for p in legal_support_prefixes)
+        # 一旦调用方显式提供激活/停放前缀，或启用 strict_object_activation_audit，即强制区分活动邻物/停放物/未知状态
+        self.strict_object_activation_audit = bool(
+            strict_object_activation_audit
+            or inactive_parked_prefixes is not None
+            or active_neighbor_prefixes is not None
+        )
         self.last_seq = int(initial_event_sequence)
         self.last_sim_step: int | None = None
         self.seen_sequences: set[int] = set()
@@ -179,6 +207,17 @@ class StrictPhaseContactRecorder:
     @staticmethod
     def _is_valid_prim_path(val: Any) -> bool:
         return isinstance(val, str) and val.startswith('/') and len(val) > 1 and '//' not in val
+
+    @staticmethod
+    def _matches_any_prefix(path: str, prefixes: set[str] | tuple[str, ...] | None) -> bool:
+        if not prefixes:
+            return False
+        for pref in prefixes:
+            if not pref:
+                continue
+            if path == pref or path.startswith(pref + '/'):
+                return True
+        return False
 
     def classify_pair(self, p0: str, p1: str, *, phase: str, policy: dict[str, Any] | None) -> str:
         """按完整碰撞体路径、当前任务阶段与 ContactPolicy 结果严格分类。"""
@@ -235,11 +274,31 @@ class StrictPhaseContactRecorder:
             return 'unknown_target_contact'
 
         if a.startswith('/World/Scene/') and b.startswith('/World/Scene/'):
+            if self.strict_object_activation_audit:
+                a_nb = self._matches_any_prefix(a, self.active_neighbor_prefixes)
+                b_nb = self._matches_any_prefix(b, self.active_neighbor_prefixes)
+                if a_nb or b_nb:
+                    oth = b if a_nb else a
+                    if '/Floor' in oth or '/Top' in oth or self._matches_any_prefix(oth, self.legal_support_prefixes):
+                        return 'expected_neighbor_support_rest'
             return 'other_scene_static'
+
         if (a.startswith('/World/Ground/') and b.startswith('/World/Scene/')) or (
             b.startswith('/World/Ground/') and a.startswith('/World/Scene/')
         ):
-            return 'expected_non_target_scene_ground_rest'
+            scene_p = b if a.startswith('/World/Ground/') else a
+            if not self.strict_object_activation_audit:
+                # 历史兼容路径（仅在未声明对象激活状态且未开启严格模式时保持 exp13 语义）
+                return 'expected_non_target_scene_ground_rest'
+            # 严格模式（R3.6）：显式区分合法支撑结构、已确认未激活停放物、活动非目标邻物跌落与激活态未知对象
+            if self._matches_any_prefix(scene_p, self.legal_support_prefixes):
+                return 'expected_fixture_ground_support'
+            if self._matches_any_prefix(scene_p, self.active_neighbor_prefixes):
+                return 'unexpected_active_neighbor_ground_drop'
+            if self._matches_any_prefix(scene_p, self.inactive_parked_prefixes):
+                return 'expected_inactive_parked_ground_rest'
+            # 严禁在不知是否激活时默认归为安全停放！
+            return 'unknown_activation_scene_ground_contact'
         return 'unknown_contact_category'
 
     def _add_gap(self, sim_step: int, phase: str, code: str, detail: str) -> None:
@@ -581,10 +640,40 @@ class StrictPhaseContactRecorder:
         }
 
 
+class StrictActivatedContactRecorder(StrictPhaseContactRecorder):
+    """默认开启对象激活态严格区分的接触审计器（R3.6 正式入口）。
+
+    未知激活状态的非目标场景物体触地绝不默认归类为安全停放，强制记为
+    `unknown_activation_scene_ground_contact` 并使 `audit_complete=False`。
+    """
+
+    def __init__(
+        self,
+        *,
+        target_prim_prefix: str,
+        support_colliders: set[str] | tuple[str, ...] | list[str] = (),
+        initial_event_sequence: int = 0,
+        inactive_parked_prefixes: set[str] | tuple[str, ...] | list[str] | None = None,
+        active_neighbor_prefixes: set[str] | tuple[str, ...] | list[str] | None = None,
+        legal_support_prefixes: set[str] | tuple[str, ...] | list[str] = DEFAULT_LEGAL_SUPPORT_PREFIXES,
+    ) -> None:
+        super().__init__(
+            target_prim_prefix=target_prim_prefix,
+            support_colliders=support_colliders,
+            initial_event_sequence=initial_event_sequence,
+            inactive_parked_prefixes=inactive_parked_prefixes,
+            active_neighbor_prefixes=active_neighbor_prefixes,
+            legal_support_prefixes=legal_support_prefixes,
+            strict_object_activation_audit=True,
+        )
+
+
 __all__ = [
+    'DEFAULT_LEGAL_SUPPORT_PREFIXES',
     'PHASE_CONTACT_AUDITOR_ORIGIN',
     'PHASE_CONTACT_AUDITOR_VERSION',
     'VALID_EXECUTION_PHASES',
     'PhaseContactAuditor',
+    'StrictActivatedContactRecorder',
     'StrictPhaseContactRecorder',
 ]

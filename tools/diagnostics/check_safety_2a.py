@@ -52,7 +52,7 @@ def run_check(demo, app, out, *, suite='roles'):
     def plan_at(point):
         import torch
         from isaaclab.controllers import DifferentialIKController, DifferentialIKControllerCfg
-        from mobile_manipulator.tasks.ground_truth_grasp import _plan, stage_base_at_table
+        from mobile_manipulator.tasks.legacy.ground_truth_grasp import _plan, stage_base_at_table
         demo.keyboard.enabled = True
         stage_base_at_table(demo, app)
         plan = _plan(demo, np.asarray(point), demo.arm_teleop.chain, torch,
@@ -79,7 +79,8 @@ def run_check(demo, app, out, *, suite='roles'):
     try:
         reset()
         if suite == 'grasp':
-            from mobile_manipulator.tasks.ground_truth_grasp import run, _jsonable
+            from mobile_manipulator.contracts.json_utils import to_jsonable as _jsonable
+            from mobile_manipulator.tasks.legacy.ground_truth_grasp import run
             from mobile_manipulator.project_paths import MOBILE_MANIPULATOR_ROOT
             result = _jsonable(run(demo, app, MOBILE_MANIPULATOR_ROOT, trials=1))
             (out/'grasp_compatibility.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
@@ -121,7 +122,7 @@ def run_check(demo, app, out, *, suite='roles'):
 
         reset()
         plan = plan_at([.98,-.18,.425])
-        from mobile_manipulator.tasks.ground_truth_grasp import _execute_arm_target
+        from mobile_manipulator.tasks.legacy.ground_truth_grasp import _execute_arm_target
         _execute_arm_target(demo,app,plan['solved']['pregrasp']['q'],.25)
         rows = seek(plan['solved']['grasp']['q'], 'physical_fixture', 'robot_fixture')
         assert rows and demo.contact_safety.state == 'CONTACT_HOLD'

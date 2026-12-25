@@ -2,22 +2,22 @@
 from __future__ import annotations
 
 from mobile_manipulator.modules.spec import CategorySpec, ModuleOption
-from mobile_manipulator.perception.geometry_fit import (
+from mobile_manipulator.perception.geometry.geometry_fit import (
     cluster_observed_obstacles,
     fit_single_view_geometry,
 )
-from mobile_manipulator.perception.multiview_fusion import (
+from mobile_manipulator.perception.fusion.multiview_fusion import (
     LocalOccupancyGrid3D,
     MultiViewSceneFusion,
     WorkspaceBEV25D,
 )
-from mobile_manipulator.perception.tsdf import (
+from mobile_manipulator.perception.fusion.tsdf import (
     NumpyUniformTSDFVolume,
     build_tsdf_from_saved_views,
 )
 from mobile_manipulator.perception.mappers.esdf_grid import UniformESDFGrid
 from mobile_manipulator.perception.mappers.factory import create_volumetric_mapper
-from mobile_manipulator.perception.unified_local_env import (
+from mobile_manipulator.perception.fusion.unified_local_env import (
     SeparatedLocalOccupancyGrid3D,
     UnifiedLocalEnvironment,
 )
@@ -36,7 +36,7 @@ MAPPING_CATEGORY = CategorySpec(
             category_id='mapping',
             title_zh='统一局部环境融合器（UnifiedLocalEnvironment，主用）',
             summary_zh='支持动态底盘位姿变化的多视角 RGB-D 融合器，同时保留全分辨率点云与五态体素栅格，可按需导出点云/TSDF/UsdCollisionValidator/cuRobo Cuboids。',
-            impl_path='mobile_manipulator/perception/unified_local_env.py::UnifiedLocalEnvironment',
+            impl_path='mobile_manipulator/perception/fusion/unified_local_env.py::UnifiedLocalEnvironment',
             availability='standalone_only',
             verification_status='verified_base_env',
             online_safe=True,
@@ -49,7 +49,7 @@ MAPPING_CATEGORY = CategorySpec(
             category_id='mapping',
             title_zh='M2C 双轨多视角融合器（MultiViewSceneFusion）',
             summary_zh='维护 50³ 四态局部占据栅格（10 mm）与 32×32 工作区 6 通道 2.5D BEV 地图，服务 M2C/M2D 观测回放与候选融合。',
-            impl_path='mobile_manipulator/perception/multiview_fusion.py::MultiViewSceneFusion',
+            impl_path='mobile_manipulator/perception/fusion/multiview_fusion.py::MultiViewSceneFusion',
             availability='standalone_only',
             verification_status='verified_base_env',
             online_safe=True,
@@ -62,7 +62,7 @@ MAPPING_CATEGORY = CategorySpec(
             category_id='mapping',
             title_zh='在线单/多视角目标几何拟合与障碍聚类',
             summary_zh='对在线目标点云做去噪、支撑面约束与圆柱/长方体拟合，并对非目标前景点云做连通聚类与 OBB 包围盒构造。',
-            impl_path='mobile_manipulator/perception/geometry_fit.py::fit_single_view_geometry',
+            impl_path='mobile_manipulator/perception/geometry/geometry_fit.py::fit_single_view_geometry',
             availability='standalone_only',
             verification_status='verified_base_env',
             online_safe=True,
@@ -75,7 +75,7 @@ MAPPING_CATEGORY = CategorySpec(
             category_id='mapping',
             title_zh='均匀 40³ TSDF 衍生表达（NumpyUniformTSDFVolume）',
             summary_zh='无 ROS / 可选 Open3D 的纯 NumPy TSDF 融合器（30 cm / 40³），与 VGN 官方体积定义对齐，并已解耦出 vgn 适配器。',
-            impl_path='mobile_manipulator/perception/tsdf.py::NumpyUniformTSDFVolume',
+            impl_path='mobile_manipulator/perception/fusion/tsdf.py::NumpyUniformTSDFVolume',
             availability='standalone_only',
             verification_status='verified_base_env',
             online_safe=True,
@@ -116,7 +116,7 @@ MAPPING_CATEGORY = CategorySpec(
             category_id='mapping',
             title_zh='早期 M1 简单多视角质心估计器（历史遗留）',
             summary_zh='早期阶段保留的轻量点云多视角融合估计器，已由 MultiViewSceneFusion 与 UnifiedLocalEnvironment 替代。',
-            impl_path='mobile_manipulator/perception/estimator.py',
+            impl_path='mobile_manipulator/perception/fusion/estimator.py',
             availability='standalone_only',
             verification_status='verified_historical',
             online_safe=True,

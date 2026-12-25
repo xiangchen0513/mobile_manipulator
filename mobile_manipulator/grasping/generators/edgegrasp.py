@@ -202,6 +202,7 @@ class EdgeGraspNetGenerator:
         ball_radius_m: float = 0.05,
         max_edges_per_call: int = 2000,
         seed: int = 42,
+        ckpt_dir: str | Path | None = None,
     ):
         import torch
 
@@ -216,22 +217,24 @@ class EdgeGraspNetGenerator:
 
         t0 = time.perf_counter()
         self.import_path, model_cls = _import_project_local_edgegrasp(use_vn=self.use_vn)
+        resolved_ckpt_dir = Path(ckpt_dir).expanduser().resolve() if ckpt_dir is not None else (VN_CKPT_DIR if self.use_vn else STD_CKPT_DIR)
+        self.ckpt_dir = resolved_ckpt_dir
         if self.use_vn:
             self.model = model_cls(device=self.device, sample_num=self.sample_number, ubn=False, normal=True, aggr='max')
             self.ckpt_files = [
-                VN_CKPT_DIR / 'local_emd_model-ckpt-105.pt',
-                VN_CKPT_DIR / 'global_emd_model-ckpt-105.pt',
-                VN_CKPT_DIR / 'classifier_model-ckpt-105.pt',
-                VN_CKPT_DIR / 'std-ckpt-105.pt',
+                resolved_ckpt_dir / 'local_emd_model-ckpt-105.pt',
+                resolved_ckpt_dir / 'global_emd_model-ckpt-105.pt',
+                resolved_ckpt_dir / 'classifier_model-ckpt-105.pt',
+                resolved_ckpt_dir / 'std-ckpt-105.pt',
             ]
             self.model.load(*[str(p) for p in self.ckpt_files])
             self.version_tag = 'vn_edgegrasp_ckpt105'
         else:
             self.model = model_cls(device=self.device, sample_num=self.sample_number)
             self.ckpt_files = [
-                STD_CKPT_DIR / 'local_emd_model-ckpt-180.pt',
-                STD_CKPT_DIR / 'global_emd_model-ckpt-180.pt',
-                STD_CKPT_DIR / 'classifier_model-ckpt-180.pt',
+                resolved_ckpt_dir / 'local_emd_model-ckpt-180.pt',
+                resolved_ckpt_dir / 'global_emd_model-ckpt-180.pt',
+                resolved_ckpt_dir / 'classifier_model-ckpt-180.pt',
             ]
             self.model.load(*[str(p) for p in self.ckpt_files])
             self.version_tag = 'edgegrasp_std_ckpt180'

@@ -1,11 +1,20 @@
-"""C3 场景几何、部分遮挡、C2 走廊及 reset 诊断；不执行抓取或移动底盘。"""
-from pathlib import Path
-import runpy
+"""[已退役] 早期 M0 C3 40 cm 遮挡走廊检查入口（原依赖 --scene occlusion40 与 --occlusion-check）。
+
+纯几何射线-AABB 走廊校验已迁至 mobile_manipulator.scene.occlusion_geometry；
+历史证据保留于 docs/archive_legacy_codex/tasks/OCCLUSION_SCENE.md。
+"""
 import sys
 
-root = next(p for p in Path(__file__).resolve().parents
-            if (p / 'mobile_manipulator/project_paths.py').is_file())
-sys.path.insert(0, str(root))
-sys.argv = [str(root / 'launch/mobile_manipulator_gui.py'), '--scene', 'occlusion40',
-            '--camera-profile', 'real_intrinsics', '--enable_cameras', '--camera-preview', '--occlusion-check', *sys.argv[1:]]
-runpy.run_path(sys.argv[0], run_name='__main__')
+
+def main() -> int:
+    print(
+        '[RETIRED] check_occlusion_scene.py depended on retired M0 flags '
+        '(--scene occlusion40 / --occlusion-check) and no longer launches launch/mobile_manipulator_gui.py. '
+        'Reusable ray-AABB corridor checks live in mobile_manipulator.scene.occlusion_geometry.',
+        file=sys.stderr,
+    )
+    return 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

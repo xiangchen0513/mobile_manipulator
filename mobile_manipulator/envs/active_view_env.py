@@ -9,9 +9,12 @@ import math
 import gymnasium as gym
 import numpy as np
 
-from mobile_manipulator.perception.estimator import EstimatorConfig, MultiViewEstimator
+from mobile_manipulator.envs.active_view_commit import (
+    evaluate_geometry_proxy_commit,
+    execute_physics_grasp_commit,
+)
+from mobile_manipulator.perception.fusion.estimator import EstimatorConfig, MultiViewEstimator
 from mobile_manipulator.tasks.graspability import GraspabilityEvaluator
-from mobile_manipulator.tasks.visual_grasp import evaluate_geometry_commit, execute_full_physics_commit
 
 # 严格关节舒适/线束安全约束下（|q1|<=46°, q2 in [-55°,-25°], 肘上 q3 in [-93°,-45°], |q4|<=38°, |q6|<=50°）
 # 离线验证的 50cm 桌面（base_x=0.50m）5 个自然直立宽基线前向视点（deg），所有视点及两两切换均离桌 >=4cm
@@ -135,6 +138,8 @@ class ActiveViewGraspEnv(gym.Env):
         self.episode_shaping_total: float = 0.0
 
     def _move_to_q(self, q_target) -> bool:
+        from mobile_manipulator.sim.commands import is_command_arrived, is_command_terminal_failure
+
         render = self.cfg.render_during_motion
         ticket = self.runtime.safety_ticket()
         cmd_id = self.runtime.submit_arm_target(
@@ -145,21 +150,45 @@ class ActiveViewGraspEnv(gym.Env):
             ticket=ticket,
         )
         max_steps = int(math.ceil(8.0 / self.runtime.dt)) + 30
+        self.last_move_status = 'executing'
         for _ in range(max_steps):
             snap = self.runtime.step(render=render)
             if snap is None:
+                self.last_move_status = 'runtime_stopped'
                 return False
             if self.runtime.contact_safety.state != 'NORMAL':
+                self.last_move_status = 'safety_stopped'
                 return False
-            res = self.runtime.command_result(cmd_id)
-            if res['status'] in ('succeeded', 'target_generated'):
-                # 到达后短暂沉降 6 步（0.05s）消除末端微振
+            try:
+                res = (
+                    self.runtime.safe_command_result(cmd_id)
+                    if hasattr(self.runtime, 'safe_command_result')
+                    else self.runtime.command_result(cmd_id)
+                )
+            except KeyError:
+                self.last_move_status = 'missing_receipt'
+                return False
+            # 严格区分 target_generated 与 succeeded：绝不将 target_generated 误判为到位成功
+            if is_command_arrived(res):
+                # 到达后短暂沉降 6 步（0.05s）消除末端微振，期间同样监视 ContactSafety
                 for _ in range(6):
                     if self.runtime.step(render=render) is None:
+                        self.last_move_status = 'runtime_stopped'
                         return False
+                    if self.runtime.contact_safety.state != 'NORMAL':
+                        self.last_move_status = 'safety_stopped'
+                        return False
+                self.last_move_status = 'succeeded'
                 return True
-            if res['status'] in ('cancelled', 'timed_out', 'safety_stopped', 'superseded'):
+            failed, st = is_command_terminal_failure(res)
+            if failed:
+                self.last_move_status = st
                 return False
+            self.last_move_status = st
+        if self.last_move_status == 'target_generated':
+            self.last_move_status = 'target_generated_not_arrived'
+        else:
+            self.last_move_status = 'max_steps_timeout'
         return False
 
     def _move_to_view(self, view_idx: int) -> bool:
@@ -306,7 +335,7 @@ class ActiveViewGraspEnv(gym.Env):
                           if self.runtime.scene.occluder is not None else None)
                 true_o_size = (np.asarray(self.runtime.scene.cfg.occluder.size, dtype=float)
                                if self.runtime.scene.cfg.occluder is not None else None)
-                outcome = evaluate_geometry_commit(
+                outcome = evaluate_geometry_proxy_commit(
                     best_cand,
                     true_target_pos=true_t_before,
                     true_obstacle_pos=true_o,
@@ -314,7 +343,7 @@ class ActiveViewGraspEnv(gym.Env):
                     evaluator=self.grasp_eval,
                 )
             elif self.cfg.commit_mode == 'full_physics':
-                outcome = execute_full_physics_commit(
+                outcome = execute_physics_grasp_commit(
                     self.runtime,
                     best_cand,
                     render=self.cfg.render_during_motion,

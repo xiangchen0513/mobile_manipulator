@@ -91,6 +91,87 @@ class ReplayPrecomputedMaskSegmenter(BaseSegmenter):
         )
 
 
+FORBIDDEN_ONLINE_SEGMENTER_CONTEXT_KEYS: frozenset[str] = frozenset({
+    'frame',
+    'target_prim_prefix',
+    'oracle_target_mask',
+    'oracle_obstacle_mask',
+    'instance_id_mask',
+    'instance_id_to_labels',
+    'gt_target_spec',
+    'sim_state',
+})
+
+CONTROLLED_ORACLE_SEGMENTER_BACKENDS: frozenset[str] = frozenset({
+    'oracle_controlled',
+    'degraded_controlled',
+    'replay_precomputed_masks',
+})
+
+
+def is_controlled_oracle_segmenter(segmenter: Any) -> bool:
+    """判定分割器是否属于受控真值/离线预存掩膜对照后端（非真实在线神经网络）。"""
+    if isinstance(segmenter, (OracleSegmenter, DegradedSegmenter, ReplayPrecomputedMaskSegmenter)):
+        return True
+    bname = str(getattr(segmenter, 'backend_name', '') or '').strip().lower()
+    if bname in CONTROLLED_ORACLE_SEGMENTER_BACKENDS:
+        return True
+    return bool(getattr(segmenter, 'requires_oracle_context', False))
+
+
+def validate_online_segmenter_context(context: dict[str, Any] | None) -> dict[str, Any]:
+    """校验真实在线分割网络的上下文：严禁传入仿真帧对象、真值掩膜或目标 Prim 路径。"""
+    if context is None:
+        return {}
+    if not isinstance(context, dict):
+        raise ValueError(f'segmenter context must be a dict or None, got {type(context).__name__}')
+    forbidden_present = sorted(k for k in context.keys() if k in FORBIDDEN_ONLINE_SEGMENTER_CONTEXT_KEYS)
+    if forbidden_present:
+        raise ValueError(
+            f'Online neural segmenter received forbidden simulation/oracle context keys: {forbidden_present}. '
+            'Use build_segmenter_context() to keep real-network inputs strictly isolated from sim ground truth.'
+        )
+    out = dict(context)
+    if 'valid_depth' in out and out['valid_depth'] is not None:
+        out['valid_depth'] = np.asarray(out['valid_depth'], dtype=bool)
+    return out
+
+
+def build_segmenter_context(
+    segmenter: Any,
+    *,
+    valid_depth: np.ndarray | None = None,
+    match_mode: str | None = None,
+    oracle_frame: Any = None,
+    target_prim_prefix: str | None = None,
+    trial_key: str | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
+    """按分割器类型严格构造上下文：真实在线网络绝不接收仿真帧/真值/Prim路径，显式透传 valid_depth。"""
+    vd = np.asarray(valid_depth, dtype=bool) if valid_depth is not None else None
+    if is_controlled_oracle_segmenter(segmenter):
+        ctx: dict[str, Any] = {'context_mode': 'controlled_oracle_only'}
+        if oracle_frame is not None:
+            ctx['frame'] = oracle_frame
+        if target_prim_prefix is not None:
+            ctx['target_prim_prefix'] = str(target_prim_prefix)
+        if vd is not None:
+            ctx['valid_depth'] = vd
+        if trial_key is not None:
+            ctx['trial_key'] = str(trial_key)
+        if seed is not None:
+            ctx['seed'] = int(seed)
+        return ctx
+
+    # 真实在线网络仅允许接收在线传感有效深度掩膜与显式匹配模式，彻底隔离仿真真值
+    ctx_online: dict[str, Any] = {}
+    if vd is not None:
+        ctx_online['valid_depth'] = vd
+    if match_mode is not None:
+        ctx_online['match_mode'] = str(match_mode)
+    return ctx_online
+
+
 def create_segmenter(method_id: str, **kwargs: Any) -> BaseSegmenter:
     """按唯一方法 ID 构建 2D 分割器（支持配置切换，缺依赖/权重直接报错，禁止静默回退）。"""
     mid = str(method_id).strip()
@@ -243,8 +324,13 @@ SEGMENTATION_CATEGORY = CategorySpec(
 )
 
 __all__ = [
+    'CONTROLLED_ORACLE_SEGMENTER_BACKENDS',
     'DEFAULT_LITE_UNET_CHECKPOINT',
+    'FORBIDDEN_ONLINE_SEGMENTER_CONTEXT_KEYS',
     'ReplayPrecomputedMaskSegmenter',
     'SEGMENTATION_CATEGORY',
+    'build_segmenter_context',
     'create_segmenter',
+    'is_controlled_oracle_segmenter',
+    'validate_online_segmenter_context',
 ]

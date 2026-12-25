@@ -22,6 +22,11 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 import yaml
 
+from mobile_manipulator.config.yaml_loader import (
+    ConfigurationError,
+    load_strict_mapping_file,
+    load_strict_yaml_text,
+)
 from mobile_manipulator.contracts.grasp_types import GraspPose6D
 from mobile_manipulator.contracts.online_geometry import EstimatedObjectSpec
 from mobile_manipulator.grasping.generators import create_grasp_generator
@@ -178,7 +183,10 @@ def _apply_override(cfg: dict[str, Any], expr: str) -> None:
     parts = [p.strip() for p in key_path.split('.') if p.strip()]
     if not parts:
         raise ModuleConfigError(f'Empty key path in override {expr!r}')
-    val = yaml.safe_load(raw_val)
+    try:
+        val = load_strict_yaml_text(raw_val, location=f'--set {key_path}')
+    except ConfigurationError as exc:
+        raise ModuleConfigError(str(exc)) from exc
     cur = cfg
     for part in parts[:-1]:
         nxt = cur.get(part)
@@ -203,8 +211,10 @@ def load_pipeline_config(
         path = _resolve_repo_path(config)
         if not path.exists():
             raise FileNotFoundError(f'Pipeline config file not found: {path}')
-        text = path.read_text(encoding='utf-8')
-        raw = json.loads(text) if path.suffix.lower() == '.json' else yaml.safe_load(text)
+        try:
+            raw = load_strict_mapping_file(path)
+        except ConfigurationError as exc:
+            raise ModuleConfigError(str(exc)) from exc
     elif isinstance(config, Mapping):
         raw = copy.deepcopy(dict(config))
     else:
@@ -571,8 +581,9 @@ def _run_grasp_generation(cfg: dict[str, Any]) -> dict[str, Any]:
         pparams = dict(psec.get('params') or {})
         pparams.setdefault('table_height_m', float(case.floor_z_m))
         if pmethod != 'self_grasp_planner_6d':
-            # 验证规划器 ID / ik_backend 合法性，但不允许在 evaluate_proposals_four_stages 中静默替换规划器
-            _ = create_grasp_planner(pmethod, **pparams)
+            # 纯 CPU 静态校验规划器 ID 与参数合法性（禁止通过实例化 GPU 后端来拒绝非法组合！）
+            from mobile_manipulator.modules.infrastructure import validate_method_params
+            validate_method_params('grasp_planning', pmethod, pparams, location='grasp_generation.grasp_planning')
             raise UnsupportedCombinationError(
                 f'four-stage batch evaluation in grasp_generation mode uses self_grasp_planner_6d; '
                 f'to evaluate {pmethod!r}, use mode="full_plan".'
@@ -804,6 +815,9 @@ def _run_full_plan(cfg: dict[str, Any]) -> dict[str, Any]:
     if not pmethod:
         raise ModuleConfigError('grasp_planning.method is required.')
     pparams = dict(psec.get('params') or {})
+    # 静态校验规划器参数与禁用组合（绝不依赖实例化 GPU 后端才拒绝非法组合）
+    from mobile_manipulator.modules.infrastructure import validate_method_params
+    validate_method_params('grasp_planning', pmethod, pparams, location='pipeline.full_plan')
 
     requested_n_views = _strict_int(cfg.get('n_views', 2), 'n_views', min_value=1)
     allow_fewer_views = _strict_bool(cfg.get('allow_fewer_views', False), 'allow_fewer_views')

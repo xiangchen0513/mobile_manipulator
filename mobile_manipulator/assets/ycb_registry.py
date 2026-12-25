@@ -352,7 +352,7 @@ def build_ycb_shelf_object_specs(
 
 def build_ycb_asset_slot_catalog():
     """返回可插拔的 YCB AssetSlotCatalog（与 rack_dev_scenarios.py 无缝兼容）。"""
-    from mobile_manipulator.tasks.rack_dev_scenarios import AssetSlotCatalog
+    from mobile_manipulator.tasks.scenarios.rack_dev_scenarios import AssetSlotCatalog
 
     return AssetSlotCatalog(
         catalog_name='exp04_ycb_v01',

@@ -71,9 +71,17 @@ def make_global_candidate_id(
     local_candidate_id: str,
     *,
     variant_tag: str | None = None,
+    obs_identity: str | None = None,
 ) -> str:
-    """构造跨场景、跨视角数、跨方法（及可选变体版本）全局唯一的候选 ID（防止局部 ID 碰撞串写历史标签）。"""
+    """构造跨场景、跨视角数、跨方法（及可选观测身份/变体版本）全局唯一的候选 ID。
+
+    向后兼容：未传 `obs_identity` 时与历史 ID 格式完全一致；当同一 case / 视角数 / 方法
+    来自不同采集批次或不同观测视角集合时，可显式传入 `obs_identity`（如 `source_capture_run_id`
+    或观测摘要）消除歧义，避免与历史 ID 冲突。
+    """
     base = f'{str(case_id)}__{int(n_views_used)}v__{str(method)}__{str(local_candidate_id)}'
+    if obs_identity is not None and str(obs_identity).strip():
+        base = f'{base}__obs_{str(obs_identity).strip()}'
     if variant_tag is not None and str(variant_tag).strip():
         return f'{base}__v_{str(variant_tag).strip()}'
     return base
@@ -371,17 +379,18 @@ class GraspCandidateStore:
                 continue
             if min_raw_score is not None and (rec.raw_score is None or rec.raw_score < float(min_raw_score)):
                 continue
-            if eval_status is not None:
+            if eval_status is not None or planner_name is not None or base_pose_key is not None:
                 evs = self.get_evaluations_for_candidate(cid)
                 matched = False
                 for ev in evs:
+                    if eval_status is not None and ev.eval_status != eval_status:
+                        continue
                     if planner_name is not None and ev.planner_name != planner_name:
                         continue
                     if base_pose_key is not None and ev.base_pose_key != base_pose_key:
                         continue
-                    if ev.eval_status == eval_status:
-                        matched = True
-                        break
+                    matched = True
+                    break
                 if not matched:
                     continue
             out.append(rec)

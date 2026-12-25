@@ -1,10 +1,12 @@
 """论文场景的几何关系、旧 preset 兼容性及不可变配置检查；无需 Isaac。"""
-import ast
+import contextlib
 from dataclasses import FrozenInstanceError, asdict, replace
-from pathlib import Path
+import io
 import unittest
 
+from mobile_manipulator.scene.catalog import PUBLIC_SCENE_NAMES, resolve_legacy_scene_cfg
 from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, get_scene_cfg
+from mobile_manipulator.sim.gui_cli import build_gui_parser
 
 
 class Experiment1SceneTests(unittest.TestCase):
@@ -59,16 +61,19 @@ class Experiment1SceneTests(unittest.TestCase):
         self.assertEqual(self.cfg.entity_roles, self.old.entity_roles)
 
     def test_gui_scene_choice_uses_registered_names(self):
-        self.assertIn('experiment1_table50', SCENE_NAMES)
+        # 历史预设保留隔离回读能力，不再作为正式 GUI 公开场景暴露
+        self.assertEqual(SCENE_NAMES, PUBLIC_SCENE_NAMES)
+        self.assertEqual(SCENE_NAMES, ('empty', 'open_table_50', 'constrained_shelf_35'))
+        self.assertNotIn('experiment1_table50', SCENE_NAMES)
         self.assertNotIn('experiment2_shelf', SCENE_NAMES)
-        root = next(p for p in Path(__file__).resolve().parents if (p / 'mobile_manipulator' / 'project_paths.py').is_file())
-        tree = ast.parse((root / 'launch/mobile_manipulator_gui.py').read_text())
-        option = next(n for n in ast.walk(tree) if isinstance(n, ast.Call)
-                      and isinstance(n.func, ast.Attribute) and n.func.attr == 'add_argument'
-                      and n.args and isinstance(n.args[0], ast.Constant) and n.args[0].value == '--scene')
-        choices = next(k.value for k in option.keywords if k.arg == 'choices')
-        self.assertIsInstance(choices, ast.Name)
-        self.assertEqual(choices.id, 'SCENE_NAMES')
+        self.assertEqual(asdict(resolve_legacy_scene_cfg('experiment1_table50')), asdict(self.cfg))
+
+        parser = build_gui_parser()
+        for pub_name in SCENE_NAMES:
+            self.assertEqual(parser.parse_args(['--scene', pub_name]).scene, pub_name)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:
+            parser.parse_args(['--scene', 'experiment1_table50'])
+        self.assertEqual(ctx.exception.code, 2)
 
 
 if __name__ == '__main__':
