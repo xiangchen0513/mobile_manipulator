@@ -14,7 +14,8 @@ from mobile_manipulator.modules.catalog import (
     list_options,
     render_catalog_markdown,
 )
-from mobile_manipulator.modules.pipeline import run_configured_pipeline
+from mobile_manipulator.modules.infrastructure import DEFAULT_CONFIG, load_infrastructure
+from mobile_manipulator.modules.spec import ModuleConfigError, ModuleDependencyError, UnsupportedCombinationError
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -40,6 +41,11 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_md = sub.add_parser('markdown', help='导出完整中文 Markdown 模块能力目录')
     p_md.add_argument('--out', type=str, default=None, help='可选输出文件路径')
+
+    profile = sub.add_parser('profile', help='解析基础设施总配置，可选创建一个模块')
+    profile.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
+    profile.add_argument('--set', dest='selections', action='append', default=[], metavar='CATEGORY=METHOD')
+    profile.add_argument('--build', metavar='CATEGORY', help='只在当前环境创建指定模块并退出')
 
     p_run = sub.add_parser('run', help='按 YAML/JSON 配置及 --set 覆盖运行模块切换示例')
     p_run.add_argument('--config', type=str, required=True, help='YAML/JSON 配置文件路径')
@@ -116,7 +122,30 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(md, end='')
         return 0
 
+    if args.command == 'profile':
+        overrides = {}
+        for expr in args.selections:
+            name, sep, method = expr.partition('=')
+            if not sep or not name or not method or name in overrides:
+                parser.error(f'Invalid or duplicate CATEGORY=METHOD: {expr!r}')
+            overrides[name] = method
+        try:
+            profile = load_infrastructure(args.config, overrides=overrides)
+            report = {'resolved_config': profile.resolved_config()}
+            if args.build is not None:
+                obj = profile.create(args.build)
+                report['created'] = {
+                    args.build: None if obj is None else f'{type(obj).__module__}.{type(obj).__qualname__}'
+                }
+                if callable(getattr(obj, 'close', None)):
+                    obj.close()
+        except (OSError, ModuleConfigError, ModuleDependencyError, UnsupportedCombinationError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0
+
     if args.command == 'run':
+        from mobile_manipulator.modules.pipeline import run_configured_pipeline
         res = run_configured_pipeline(args.config, overrides=args.overrides)
         txt = json.dumps(res, indent=2, ensure_ascii=False)
         if args.out:

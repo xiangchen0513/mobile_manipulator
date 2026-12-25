@@ -1,0 +1,32 @@
+# 新实验及策略代码共用。每行选一个方法，换方法不用删改其他方法的参数。
+# 查看全部选项：python3 -B -m mobile_manipulator.modules list --availability configurable
+selection:
+  segmentation: yoloe_text_seg       # 或 yolo26_coco_seg、semantic_lite_unet
+  mapping: nvblox_torch_mapper       # 或 curobo_v2_mapper
+  grasp_generation: edgegrasp_std   # 或 offcenter_analytical、centered_analytical、vgn_pretrained 等
+  reachability: comfort_rm4d        # 或 none（不使用可达性先验）
+  ik: dls_constrained_ik            # 独立端点求解，可换 curobo_batch_ik
+  grasp_planning: curobo_grasp_planner  # 或 self_grasp_planner_6d，各自使用内置 IK
+
+# 按方法 ID 隔离构造参数。任务类别、观测帧、场景与动作由上层提供。
+# 默认局部地图适用于 C06 货架的世界坐标系，单位 m。两套建图环境独立启动。
+params:
+  yoloe_text_seg: {match_mode: broad}
+  yolo26_coco_seg: {match_mode: broad}
+  nvblox_torch_mapper:
+    grid_center_w: [1.05, 0.0, 0.72]
+    extent_meters_xyz: [0.80, 0.80, 0.60]
+    voxel_size_m: 0.010
+    esdf_voxel_size_m: 0.010
+    truncation_distance_vox: 3.0
+  curobo_v2_mapper:
+    grid_center_w: [1.05, 0.0, 0.72]
+    extent_meters_xyz: [0.80, 0.80, 0.60]
+    tsdf_voxel_size_m: 0.005
+    esdf_voxel_size_m: 0.010
+    image_hw: [480, 640]
+  edgegrasp_std: {seed: 42, max_return_grasps: 200}
+  curobo_grasp_planner:
+    limit_mode: comfort
+    collision_sphere_buffer: 0.002
+    use_cuda_graph: false

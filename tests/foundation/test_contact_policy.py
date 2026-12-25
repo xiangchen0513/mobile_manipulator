@@ -12,7 +12,7 @@ from mobile_manipulator.control.contact_safety import ContactSafety, SafetyStopE
 from mobile_manipulator.scene.contact_observation import ContactObservation
 from mobile_manipulator.scene.contact_policy import ContactPolicy, EntityRole, EntityRoleResolver
 from mobile_manipulator.scene.runtime_base_safety import RuntimeBaseSafety
-from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, get_scene_cfg
+from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, TabletopSceneCfg, get_scene_cfg
 
 
 ARM = '/World/Robot/xarm_link6/collisions'
@@ -69,8 +69,13 @@ class EntityRoleTests(unittest.TestCase):
                 self.assertEqual(r.resolve(cfg.table_path+'/Top/geometry').role, EntityRole.FIXTURE)
                 self.assertEqual(r.resolve(cfg.table_path+'/Leg_0_0/geometry').role, EntityRole.FIXTURE)
                 self.assertEqual(r.resolve(cfg.target_path+'/geometry').role, EntityRole.OBJECT)
-                if cfg.occluder is not None:
-                    self.assertEqual(r.resolve(cfg.occluder.path+'/geometry').role, EntityRole.OBJECT)
+                if isinstance(cfg, TabletopSceneCfg):
+                    if cfg.occluder is not None:
+                        self.assertEqual(r.resolve(cfg.occluder.path+'/geometry').role, EntityRole.OBJECT)
+                else:
+                    self.assertTrue(cfg.objects)
+                    for obj in cfg.objects:
+                        self.assertEqual(r.resolve(obj.prim_path+'/geometry').role, EntityRole.OBJECT)
 
     def test_roles_follow_config_paths_without_color_or_coordinates(self):
         cfg = replace(get_scene_cfg('occlusion40'), table_path='/World/A', target_path='/World/B',

@@ -10,7 +10,7 @@ import torch
 
 from mobile_manipulator.scene.collision_geometry import world_box, clearance
 from mobile_manipulator.scene.contact_policy import ContactPolicy, EntityRoleResolver
-from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, get_scene_cfg
+from mobile_manipulator.scene.scene_cfg import SCENE_NAMES, TabletopSceneCfg, get_scene_cfg
 
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'mobile_manipulator' / 'project_paths.py').is_file())
@@ -56,7 +56,7 @@ class DynamicOccluderTests(unittest.TestCase):
     def test_presets_keep_layout_and_object_roles(self):
         for name in SCENE_NAMES:
             cfg = get_scene_cfg(name)
-            if cfg is None or cfg.occluder is None:
+            if not isinstance(cfg, TabletopSceneCfg) or cfg.occluder is None:
                 continue
             with self.subTest(scene=name):
                 blue = cfg.occluder

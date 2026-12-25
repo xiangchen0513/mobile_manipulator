@@ -60,6 +60,12 @@ class ConfigurationTests(unittest.TestCase):
     def test_exact_pre_migration_values_types_signatures_and_profiles(self):
         # 此 fixture 由迁移前工作区实值生成；它不是运行默认值来源。
         expected = json.loads((ROOT/'tests/data/configuration_before_yaml.json').read_text())
+        # M2B-1 在迁移后追加了可选输出。保留迁移前快照，精确检查新增字段的类型与空默认值。
+        key = 'camera_cfg.WristCameraConfig.signature'
+        expected[key] = expected[key].removesuffix(') -> None') + ', extra_data_types: tuple[str, ...] = ()) -> None'
+        for name, row in expected.items():
+            if name == 'camera_cfg.WRIST_CAMERA_CFG' or name.startswith('camera_factory.'):
+                row['extra_data_types'] = 'tuple:()'
         self.assertEqual(snapshot(), expected)
 
     def test_frozen_defaults_and_explicit_overrides(self):

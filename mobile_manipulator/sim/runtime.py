@@ -1,6 +1,7 @@
 """单环境运行核心。外部先创建 AppLauncher，再导入本模块；无 GUI/Socket 依赖。"""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
+import math
 import numpy as np
 import torch
 import carb.settings
@@ -52,10 +53,56 @@ class RuntimeOptions:
     report_target_contacts: bool = False
     settle_steps: int = 240
     strict_demo_asserts: bool = True
+    initial_arm_q: tuple[float, ...] | list[float] | None = None
+
+
+def _resolve_instance_arm_control_cfg(initial_arm_q):
+    """校验可选实例级机械臂初态并返回实例私有 ArmControlCfg（绝不修改全局默认或裁剪越界角）。"""
+    if initial_arm_q is None:
+        return ARM_CONTROL_CFG
+    if isinstance(initial_arm_q, (str, bytes, dict)):
+        raise ValueError('initial_arm_q must be a 1-D sequence of 6 finite radian joint angles')
+    raw_list = list(initial_arm_q)
+    if len(raw_list) != 6 or any(isinstance(v, bool) for v in raw_list):
+        raise ValueError(f'initial_arm_q must contain exactly 6 numeric joint angles in rad, got {initial_arm_q!r}')
+    q_arr = np.asarray(raw_list, dtype=np.float64)
+    if q_arr.shape != (6,) or not np.isfinite(q_arr).all():
+        raise ValueError(f'initial_arm_q must have shape (6,) with all finite values in rad, got {initial_arm_q!r}')
+    from mobile_manipulator.kinematics.chain import get_joint_limits_rad
+    for mode_name, label in (('raw_hw_offline_diag_only', 'URDF hard'), ('comfort', 'comfort')):
+        lims = get_joint_limits_rad(mode_name)
+        viol = []
+        for idx, jname in enumerate(ARM_CONTROL_CFG.joint_names):
+            lo, hi = float(lims[idx, 0]), float(lims[idx, 1])
+            qv = float(q_arr[idx])
+            if qv < lo - 1e-6 or qv > hi + 1e-6:
+                viol.append(f'{jname}={math.degrees(qv):.3f}deg not in [{math.degrees(lo):.2f},{math.degrees(hi):.2f}]deg')
+        if viol:
+            raise ValueError(f'initial_arm_q violates {label} limits (no clipping allowed): {"; ".join(viol)}')
+    return replace(ARM_CONTROL_CFG, initial_joint_pos=tuple(float(v) for v in q_arr))
+
+
+def _build_instance_robot_cfg(gripper_type, arm_cfg):
+    """构造实例私有 ArticulationCfg 副本，仅在创建 Articulation 前替换 6 轴初值，不污染全局配置。"""
+    robot_cfg = get_robot_cfg(gripper_type)
+    if arm_cfg is not ARM_CONTROL_CFG:
+        if hasattr(robot_cfg.init_state, 'copy'):
+            robot_cfg.init_state = robot_cfg.init_state.copy()
+        else:
+            robot_cfg.init_state = replace(robot_cfg.init_state)
+        robot_cfg.init_state.joint_pos = {
+            **dict(robot_cfg.init_state.joint_pos),
+            **arm_cfg.initial_joint_pos_dict,
+        }
+    return robot_cfg
 
 
 class SimulationRuntime(InProcessCommands):
     def __init__(self, options, *, launch_request=None):
+        self._arm_control_cfg = _resolve_instance_arm_control_cfg(options.initial_arm_q)
+        self.initial_arm_q_source = (
+            'default_arm_yaml' if options.initial_arm_q is None else 'runtime_options_initial_arm_q'
+        )
         self.options = options
         self.dt = DT
         self._closed = False
@@ -69,7 +116,7 @@ class SimulationRuntime(InProcessCommands):
         GroundPlane('/World/Ground', size=10., z_position=0.)
         light = sim_utils.DistantLightCfg(intensity=3000.)
         light.func('/World/Light', light)
-        self.robot = Articulation(get_robot_cfg(options.gripper_type))
+        self.robot = Articulation(_build_instance_robot_cfg(options.gripper_type, self._arm_control_cfg))
         scene_cfg = get_scene_cfg(options.scene)
         from mobile_manipulator.scene.multi_object_scene import MultiObjectTableScene, MultiObjectTableSceneCfg
         from mobile_manipulator.scene.unified_shelf_scene import UnifiedShelfScene, UnifiedShelfSceneCfg
@@ -129,9 +176,15 @@ class SimulationRuntime(InProcessCommands):
         self.velocity_targets = view.get_dof_velocity_targets().clone()
         self.robot.set_joint_position_target(self.position_targets[:,self.ids],joint_ids=self.ids)
         self.robot.set_joint_velocity_target(self.velocity_targets[:,self.ids],joint_ids=self.ids)
-        applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
+        applied = apply_configured_arm_initial_state(self.robot, self._arm_control_cfg)
         self.ids = applied.joint_ids
         self.arm_home = applied.position
+        self.position_targets[:, self.ids] = applied.position.to(
+            device=self.position_targets.device, dtype=self.position_targets.dtype,
+        )
+        self.velocity_targets[:, self.ids] = applied.velocity.to(
+            device=self.velocity_targets.device, dtype=self.velocity_targets.dtype,
+        )
         self.arm_command = ArmTargetState(array(self.arm_home)[0].tolist())
         from mobile_manipulator.control.contact_safety import ContactSafety
         from mobile_manipulator.scene.contact_policy import ContactPolicy, EntityRoleResolver
@@ -251,7 +304,7 @@ class SimulationRuntime(InProcessCommands):
         self._camera_frame = None
         self._camera_accum_dt = 0.
         self.contact_safety.reset()
-        self.arm_command.reset(ARM_CONTROL_CFG.initial_joint_pos)
+        self.arm_command.reset(self._arm_control_cfg.initial_joint_pos)
         state = self.robot.data.default_root_state.clone()
         if base_pose is not None:
             # base_pose = (x, y, yaw_rad) in world frame; keep default z.
@@ -268,7 +321,7 @@ class SimulationRuntime(InProcessCommands):
         self.robot.reset()
         self.robot.set_joint_position_target(self.position_targets[:,self.ids],joint_ids=self.ids)
         self.robot.set_joint_velocity_target(self.velocity_targets[:,self.ids],joint_ids=self.ids)
-        applied = apply_configured_arm_initial_state(self.robot, ARM_CONTROL_CFG)
+        applied = apply_configured_arm_initial_state(self.robot, self._arm_control_cfg)
         self.arm_home = applied.position
         self.gripper.reset()
         self.gripper_visuals.update()

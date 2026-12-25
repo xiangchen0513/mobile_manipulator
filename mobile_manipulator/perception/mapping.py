@@ -15,6 +15,8 @@ from mobile_manipulator.perception.tsdf import (
     NumpyUniformTSDFVolume,
     build_tsdf_from_saved_views,
 )
+from mobile_manipulator.perception.mappers.esdf_grid import UniformESDFGrid
+from mobile_manipulator.perception.mappers.factory import create_volumetric_mapper
 from mobile_manipulator.perception.unified_local_env import (
     SeparatedLocalOccupancyGrid3D,
     UnifiedLocalEnvironment,
@@ -26,8 +28,8 @@ MAPPING_CATEGORY = CategorySpec(
     title_zh='局部建图、多视角融合与空间表达（Local Mapping & Representation）',
     package_path='mobile_manipulator/perception/',
     summary_zh='显式区分“多视角融合器”（单一数据源）与“按需衍生空间表达”（全分辨率点云、四/五态体素栅格、40³ TSDF、2.5D BEV 与 cuRobo Cuboids）。',
-    switchable_via_config=False,
-    notes_zh='UnifiedLocalEnvironment 坚持单一数据源多表达视图，避免不同下游方法各自重复投影导致坐标漂移。',
+    switchable_via_config=True,
+    notes_zh='配置切换适用于 curobo_v2_mapper 和 nvblox_torch_mapper。UnifiedLocalEnvironment 坚持单一数据源多表达视图，避免不同下游方法各自重复投影导致坐标漂移。',
     options=(
         ModuleOption(
             option_id='unified_local_env',
@@ -82,6 +84,34 @@ MAPPING_CATEGORY = CategorySpec(
             env_deps_zh='基础 Python（NumPy；可选 Open3D 加速）',
         ),
         ModuleOption(
+            option_id='curobo_v2_mapper',
+            category_id='mapping',
+            title_zh='cuRobo V2 原生块稀疏 TSDF/ESDF 建图器（15B 方案 B1）',
+            summary_zh='直接调用项目内 third_party/curobo 原生 Mapper 融合多帧 RGB-D，输出统一契约 UniformESDFGrid（(nx,ny,nz) 轴序、单位 m、内负外正）并附带视锥未知掩膜。',
+            impl_path='mobile_manipulator/perception/mappers/curobo_mapper.py::CuRoboV2VolumetricMapper',
+            availability='configurable',
+            verification_status='verified_dedicated_env',
+            online_safe=True,
+            inputs_zh='多帧 depth_m + K + T_world_optical + 可选 exclude_mask/valid_depth',
+            outputs_zh='UniformESDFGrid（可直接转换并送入 cuRobo V2 MotionPlanner VoxelGrid 碰撞层）',
+            env_deps_zh='env_curobo（PyTorch CUDA + 项目内 third_party/curobo）',
+            limitations_zh='原生 ESDF 对未观测区做乐观外推，需配合 observed_mask 显式区分未知空间。',
+        ),
+        ModuleOption(
+            option_id='nvblox_torch_mapper',
+            category_id='mapping',
+            title_zh='NVIDIA nvblox_torch TSDF/ESDF 建图器（15B 方案 B2）',
+            summary_zh='在独立隔离环境调用 NVIDIA nvblox_torch 融合多帧深度与掩膜，按与 B1 完全一致的网格中心与轴序导出 UniformESDFGrid，原生保留未知哨兵掩膜。',
+            impl_path='mobile_manipulator/perception/mappers/nvblox_mapper.py::NvbloxTorchVolumetricMapper',
+            availability='configurable',
+            verification_status='verified_dedicated_env',
+            online_safe=True,
+            inputs_zh='多帧 depth_m + K + T_world_optical + mask_frame',
+            outputs_zh='UniformESDFGrid（跨环境无损 .npz + .meta.json 交换至规划端）',
+            env_deps_zh='独立隔离环境 env_nvblox（nvblox_torch + PyTorch CUDA）',
+            limitations_zh='需在与 env_curobo 隔离的独立环境中运行，通过标准化网格文件接入规划端。',
+        ),
+        ModuleOption(
             option_id='stage1_multiview_estimator_legacy',
             category_id='mapping',
             title_zh='早期 M1 简单多视角质心估计器（历史遗留）',
@@ -104,9 +134,11 @@ __all__ = [
     'MultiViewSceneFusion',
     'NumpyUniformTSDFVolume',
     'SeparatedLocalOccupancyGrid3D',
+    'UniformESDFGrid',
     'UnifiedLocalEnvironment',
     'WorkspaceBEV25D',
     'build_tsdf_from_saved_views',
     'cluster_observed_obstacles',
+    'create_volumetric_mapper',
     'fit_single_view_geometry',
 ]

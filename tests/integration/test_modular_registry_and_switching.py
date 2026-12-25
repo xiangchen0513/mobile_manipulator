@@ -125,8 +125,41 @@ class TestCompatibilityAndFrozenInvariants(unittest.TestCase):
             cur_h = hashlib.sha256(ast.dump(by_name[fn], include_attributes=False).encode('utf-8')).hexdigest()
             self.assertEqual(cur_h, old_h, msg=f'Frozen executor function {fn} AST changed!')
 
-        sim_sha = hashlib.sha256((ROOT / 'mobile_manipulator/sim/runtime.py').read_bytes()).hexdigest()
-        self.assertEqual(sim_sha, snap['file_sha256']['mobile_manipulator/sim/runtime.py'])
+        # exp18 经明确授权在 sim/runtime.py 仅向 RuntimeOptions 末尾追加 initial_arm_q=None
+        # 并在 __init__/reset 中使用实例私有配置；此处严格验证全部核心控制/保护/步进/相机方法 AST 未变！
+        rt_tree = ast.parse((ROOT / 'mobile_manipulator/sim/runtime.py').read_text(encoding='utf-8'))
+        rt_opts = next(n for n in rt_tree.body if isinstance(n, ast.ClassDef) and n.name == 'RuntimeOptions')
+        opt_fields = [it.target.id for it in rt_opts.body if isinstance(it, ast.AnnAssign) and isinstance(it.target, ast.Name)]
+        self.assertEqual(
+            opt_fields[:11],
+            [
+                'device', 'gripper_type', 'scene', 'enable_camera', 'camera_cfg', 'render',
+                'base_safety_mode', 'legacy_guard_enabled', 'report_target_contacts',
+                'settle_steps', 'strict_demo_asserts',
+            ],
+        )
+        self.assertEqual(opt_fields[11:], ['initial_arm_q'])
+        rt_cls = next(n for n in rt_tree.body if isinstance(n, ast.ClassDef) and n.name == 'SimulationRuntime')
+        rt_methods = {
+            m.name: hashlib.sha256(ast.dump(m, include_attributes=False).encode('utf-8')).hexdigest()
+            for m in rt_cls.body if isinstance(m, ast.FunctionDef)
+        }
+        frozen_rt_method_hashes = {
+            'step': 'a9b9c500df924076a93d3520eb20d0d65d55eaf7cb2ee3473d4bceca85ca5b4f',
+            'update_contact_safety': '720ca5fe8abcb91ec9ef54b6a7e50f6527adbcf77344b2a140fd525b2e0eafb6',
+            'on_contact': '32c1812ab406259094257db0bc26495f7b9506117c89b67bcc4ec249c177114f',
+            'snapshot': '90407c74ed198dacde5734f4cd19295f7047866928fd505df08aa626a84914e1',
+            'actual_arm_q': '9953c621274697bc27c061eb22f5603b8769b349d8928f32589512685323e234',
+            'actual_gripper_opening': 'a2fdaff89ddb43249e6577a80c0c18af5d68835e04082c70e0fa4d0e532a201a',
+            'robot_state': '7eaf98004d9dec39bd254c13d2035ff46aebfe75db9252c5fac4bc65e1797394',
+            'control_limits': '21bfcc04efd9c3b5c5f7336b8bd9ffef87e1baa906682ebfab05a429e78b7f49',
+            '_capture_camera_frame': '0bb79a4c2a2a67cfafd3525274325a9b9d4ce1e6e05a9293b3e4fb19afe7517f',
+            'read_rgbd': 'fe33d229f5e758c1254a030cdf76a84871c5ff24fab455643c38b9416d4fdce4',
+            'capture_rgbd': 'cde1f93b87d56bcd104f8aa5bbd7a7b7c95ee8d393dd20adcb46d259b4f100e8',
+            'close': 'ff5efc85cb252f6ffdfdcab497cfb7ef64183cedfb468b65aee7b018fe7f37c8',
+        }
+        for mname, exp_h in frozen_rt_method_hashes.items():
+            self.assertEqual(rt_methods.get(mname), exp_h, msg=f'Frozen SimulationRuntime.{mname} AST changed!')
 
 
 class TestConfigSwitchingAndStrictErrors(unittest.TestCase):

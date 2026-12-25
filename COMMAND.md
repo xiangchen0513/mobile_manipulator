@@ -1,5 +1,17 @@
 # 项目操作命令
 
+## 基础设施配置与纯 CPU 示例
+
+[总配置](mobile_manipulator/config/infrastructure.yaml) · [接入指南与依赖](docs/guides/infrastructure.md)
+
+```bash
+python3 -B -m mobile_manipulator.modules profile
+python3 -B -m mobile_manipulator.modules profile --set segmentation=yolo26_coco_seg --set mapping=curobo_v2_mapper
+python3 -B -m tools.diagnostics.demo_infrastructure
+```
+
+## Isaac Sim 与控制入口
+
 > 当前双 RTX 3070 Ti 的驱动/NVML 已恢复一致；用户已确认 empty、50 cm RGB-D、Mission02 正常。自动验收与退出状态见 [本轮运行验收](docs/archive_legacy_codex/version_log/FOUNDATION_PRE_RL_RUNTIME_VALIDATION.md)，历史冻结记录不改写。
 
 本文件列用户直接操作的 `launch/` 入口，另按本轮要求列出独立 Isaac 排障工具；其他开发验收仍见开发文档。先启动并保持一个 GUI 实例运行，再从另一终端发送命令。控制入口只在 `launch/control/`：
@@ -313,3 +325,42 @@ python launch/mobile_manipulator_gui.py --device cpu --render-gpu 0 --scene occl
 ```
 
 永久默认值可修改 `mobile_manipulator/config/values/arm.yaml` 的 `arm_cartesian_teleop_speed_m_s`（m/s）和 `arm_cartesian_teleop_angular_speed_rad_s`（rad/s），重启 GUI 生效。配置是请求速度；实际运动仍受关节命令速度、IK 跟踪和碰撞停止约束，较高速度可能触发 IK reject。
+
+## 离线感知、本体过滤与预抓安全核验统一入口（exp16）
+
+纯离线回放入口（不启动 Isaac Sim，支持串联 15H 感知绑定、16A 机器人本体过滤、B2/B1 过滤地图重建、16B 预抓轨迹独立安全核验、正负例汇总表与可视化）；完整分步与隔离环境说明见 [launch/experiments/exp16_replay_safety/COMMAND.md](launch/experiments/exp16_replay_safety/COMMAND.md)。
+
+```bash
+cd /home/xiangchen/isaac/projects/mobile_manipulator
+OUT=generated/experiments/exp16_replay_safety/$(date +%Y%m%d_%H%M%S)_exp16_replay_safety
+PYTHONPATH=. OPENBLAS_NUM_THREADS=1 python3 -O -B \
+  launch/experiments/exp16_replay_safety/run_exp16_replay_safety.py \
+  --out-dir "$OUT" \
+  --gpu-maps-mode rebuild
+```
+
+## 原始 RGB-D 全新重规划、距离可信度与同步采集核查入口（exp17）
+
+纯离线统一入口（不启动 Isaac Sim，按阶段串行调度隔离环境，完成 17A 距离可信度审计与 Codex 反例修正、17B 原始 RGB-D 全新 YOLOE/YOLO26 分割 → 15H/16A 绑定过滤 → B2/B1 过滤建图 → EdgeGraspNet → cuRobo 重规划 → 17A 独立核验与 17B-3 溯源匹配、以及 17C-2 仿真前置核查与对比可视化）；分阶段命令见 [launch/experiments/exp17_fresh_replan/COMMAND.md](launch/experiments/exp17_fresh_replan/COMMAND.md)。
+
+```bash
+cd /home/xiangchen/isaac/projects/mobile_manipulator
+OUT=generated/experiments/exp17_fresh_replan/$(date +%Y%m%d_%H%M%S)_exp17_fresh_replan
+PYTHONPATH=. OPENBLAS_NUM_THREADS=1 MPLCONFIGDIR=/tmp/mpl_cache_exp17 \
+  python3 -B launch/experiments/exp17_fresh_replan/run_exp17_fresh_replan.py \
+  --out-dir "$OUT" --stage all --seed 42 --max-attempts 2
+```
+
+## 合法初态、电子驻车保持与 C06 单幕纯观察入口（exp18）
+
+独立入口目录 [launch/experiments/exp18_sync_observation/COMMAND.md](launch/experiments/exp18_sync_observation/COMMAND.md)，覆盖 18A 同步采集/NPZ 回读防伪与合法初态测试、18B 全场景与 `20 mm / 3°` 偏移包络离线预检及单次无头纯观察（支持 `--base-hold-mode electronic_hold` 复用已有 `compute_base_hold_velocity_body`）、以及 18C 帧身份/配对/`-O` 统计审计与隔离 GPU 环境单视/双视对比（可写命令须使用全新时间戳目录，严禁覆写已封存归档）。
+
+```bash
+cd /home/xiangchen/isaac/projects/mobile_manipulator
+OUT=generated/experiments/exp18_sync_observation/$(date +%Y%m%d_%H%M%S)_exp18_run
+mkdir -p "$OUT/18b"
+PYTHONPATH=. OPENBLAS_NUM_THREADS=1 python3 -O -B \
+  launch/experiments/exp18_sync_observation/precheck_18b_c06.py --out "$OUT/18b/18b_full_scene_precheck.json"
+PYTHONPATH=. OPENBLAS_NUM_THREADS=1 python3 -O -B \
+  launch/experiments/exp18_sync_observation/run_18c_single_vs_dual_replay.py --out-dir "$OUT" --stage check_envs
+```

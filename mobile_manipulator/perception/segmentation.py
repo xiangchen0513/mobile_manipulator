@@ -113,10 +113,16 @@ def create_segmenter(method_id: str, **kwargs: Any) -> BaseSegmenter:
         if not ckpt.exists():
             raise ModuleDependencyError(f'LiteSegUNet checkpoint not found: {ckpt}')
         return SemanticSegmenter(checkpoint_path=ckpt, **kw)
+    if mid == 'yoloe_text_seg':
+        from mobile_manipulator.perception.segmenters.yoloe_segmenter import YOLOESegmenter
+        return YOLOESegmenter(**kwargs)
+    if mid == 'yolo26_coco_seg':
+        from mobile_manipulator.perception.segmenters.yolo26_segmenter import YOLO26SegSegmenter
+        return YOLO26SegSegmenter(**kwargs)
     raise ModuleConfigError(
         f'Unknown segmenter method_id={method_id!r}. Valid options: '
         "['oracle_controlled', 'degraded_controlled', 'semantic_lite_unet', "
-        "'replay_precomputed_masks', 'instance_slot']"
+        "'yoloe_text_seg', 'yolo26_coco_seg', 'replay_precomputed_masks', 'instance_slot']"
     )
 
 
@@ -174,6 +180,36 @@ SEGMENTATION_CATEGORY = CategorySpec(
             weights_zh='generated/experiments/exp03b_observed_grasp_candidates/m2b3_checkpoints/best_lite_unet.pt',
             limitations_zh='针对单类别单实例任务训练；基础无 Torch 环境调用将显式抛出 ModuleDependencyError。',
             example_zh='env_curobo/bin/python -m mobile_manipulator.modules run --config launch/experiments/exp11_module_check/configs/seg_oracle.yaml --set segmentation.method=semantic_lite_unet',
+        ),
+        ModuleOption(
+            option_id='yoloe_text_seg',
+            category_id='segmentation',
+            title_zh='YOLOE 开放词汇文本提示实例分割（15A 方案 A1）',
+            summary_zh='基于 Ultralytics 官方预训练 YOLOE-seg 权重，输入纯 RGB 与冻结英文文本提示，支持严格/宽类匹配与同类多实例歧义显式标注。',
+            impl_path='mobile_manipulator/perception/segmenters/yoloe_segmenter.py::YOLOESegmenter',
+            availability='configurable',
+            verification_status='verified_dedicated_env',
+            online_safe=True,
+            inputs_zh='rgb (H,W,3) + target_class + weights_path（默认 yoloe-26s-seg.pt）',
+            outputs_zh='SegmentationResult（含 match_status、原始实例列表、耗时与显存）',
+            env_deps_zh='独立隔离环境 env_vision_seg（ultralytics / PyTorch CUDA）',
+            weights_zh='generated/experiments/exp15_rgbd_mapping/weights/yoloe-26s-seg.pt',
+            limitations_zh='未安装 ultralytics/torch 或缺少权重时显式抛出 ModuleDependencyError；绝不使用仿真真值回退。',
+        ),
+        ModuleOption(
+            option_id='yolo26_coco_seg',
+            category_id='segmentation',
+            title_zh='YOLO26-seg 固定 COCO 类别实例分割（15A 方案 A2）',
+            summary_zh='基于 Ultralytics 官方预训练 YOLO26-seg COCO 80 类权重，显式区分词表支持与不支持类别（box/can 标 unsupported_category），并保留非目标障碍掩膜。',
+            impl_path='mobile_manipulator/perception/segmenters/yolo26_segmenter.py::YOLO26SegSegmenter',
+            availability='configurable',
+            verification_status='verified_dedicated_env',
+            online_safe=True,
+            inputs_zh='rgb (H,W,3) + target_class + weights_path（默认 yolo26s-seg.pt）',
+            outputs_zh='SegmentationResult（含 strict/broad 匹配状态、全部 COCO 实例与障碍掩膜）',
+            env_deps_zh='独立隔离环境 env_vision_seg（ultralytics / PyTorch CUDA）',
+            weights_zh='generated/experiments/exp15_rgbd_mapping/weights/yolo26s-seg.pt',
+            limitations_zh='COCO 80 类原生不含通用 box、can 与带把 mug（仅宽类映射 cup->mug）；缺依赖直接报错。',
         ),
         ModuleOption(
             option_id='replay_precomputed_masks',

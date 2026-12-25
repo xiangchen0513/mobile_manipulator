@@ -225,6 +225,51 @@ class CuRoboGraspPlanResult:
         )
 
 
+def _canonicalize_quat_wxyz(q_wxyz: np.ndarray | Sequence[float]) -> tuple[float, float, float, float]:
+    """规范化四元数符号（保证 q 与 -q 签名一致，同时完整保留三维旋转变化）。"""
+    q = np.asarray(q_wxyz, dtype=np.float64).reshape(4)
+    norm = float(np.linalg.norm(q))
+    if norm > 1e-12:
+        q = q / norm
+    else:
+        q = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float64)
+    for c in q:
+        if abs(float(c)) > 1e-9:
+            if float(c) < 0.0:
+                q = -q
+            break
+    return (float(q[0]), float(q[1]), float(q[2]), float(q[3]))
+
+
+def compute_cuboid_scene_signature(
+    base_pose: tuple[float, float, float],
+    cuboid_entries: Sequence[tuple[str, Sequence[float], Sequence[float]]],
+    *,
+    include_rotation: bool = True,
+) -> str:
+    """计算 cuRobo 场景缓存签名（默认完整纳入平移、尺寸与规范化四元数旋转）。
+
+    `include_rotation=False` 仅保留用于单元测试复现 exp13/exp14 遗留旋转遗漏缺陷对照。
+    """
+    sig_parts = [f'{float(base_pose[0]):.5f},{float(base_pose[1]):.5f},{float(base_pose[2]):.5f}']
+    for cname, dims, pose7 in cuboid_entries:
+        d = [float(v) for v in dims[:3]]
+        p = [float(v) for v in pose7[:7]]
+        if include_rotation:
+            qw, qx, qy, qz = _canonicalize_quat_wxyz(p[3:7])
+            sig_parts.append(
+                f'{cname}:{d[0]:.4f},{d[1]:.4f},{d[2]:.4f},'
+                f'{p[0]:.4f},{p[1]:.4f},{p[2]:.4f},'
+                f'{qw:.5f},{qx:.5f},{qy:.5f},{qz:.5f}'
+            )
+        else:
+            sig_parts.append(
+                f'{cname}:{d[0]:.4f},{d[1]:.4f},{d[2]:.4f},'
+                f'{p[0]:.4f},{p[1]:.4f},{p[2]:.4f}'
+            )
+    return '|'.join(sig_parts)
+
+
 class CuRoboGraspPlanner:
     """面向本课题 xArm6 + 冻结平行夹爪 + D435 支架的 cuRobo v2 运动规划封装。"""
 
@@ -341,7 +386,7 @@ class CuRoboGraspPlanner:
         body_poses = scene_body_poses or {}
 
         cuboids = []
-        sig_parts = [f'{base_pose[0]:.5f},{base_pose[1]:.5f},{base_pose[2]:.5f}']
+        sig_entries: list[tuple[str, list[float], list[float]]] = []
         for idx, sh in enumerate(validator.scene_shapes):
             p_str = str(sh.get('path', f'obs_{idx}'))
             if any(p_str.startswith(pref) for pref in exclude_scene_prefixes):
@@ -351,12 +396,12 @@ class CuRoboGraspPlanner:
             c_w, R_w, h_w = world_box(sh, body_poses)
             c_b = R_bw @ c_w + t_bw
             R_b = R_bw @ R_w
-            q_b = _rotmat_to_wxyz(R_b)
+            q_b = _canonicalize_quat_wxyz(_rotmat_to_wxyz(R_b))
             dims = [max(0.004, float(2.0 * h)) for h in h_w]
             cname = f's_{idx:03d}'
             pose7 = [float(c_b[0]), float(c_b[1]), float(c_b[2]), float(q_b[0]), float(q_b[1]), float(q_b[2]), float(q_b[3])]
             cuboids.append(self._Cuboid(name=cname, dims=dims, pose=pose7))
-            sig_parts.append(f'{cname}:{dims[0]:.4f},{dims[1]:.4f},{dims[2]:.4f},{pose7[0]:.4f},{pose7[1]:.4f},{pose7[2]:.4f}')
+            sig_entries.append((cname, dims, pose7))
 
         # 可选：在 free_to_pregrasp 阶段加入在线估计的目标代理盒，进入 approach/extract 时关闭该单个盒
         self._loaded_target_obstacle_name = None
@@ -370,17 +415,18 @@ class CuRoboGraspPlanner:
             else:
                 dims_t = [0.05, 0.05, 0.05]
             c_b = R_bw @ T_t[:3, 3] + t_bw
-            q_b = _rotmat_to_wxyz(R_bw @ T_t[:3, :3])
+            q_b = _canonicalize_quat_wxyz(_rotmat_to_wxyz(R_bw @ T_t[:3, :3]))
             tname = 'online_target_proxy'
             pose7 = [float(c_b[0]), float(c_b[1]), float(c_b[2]), float(q_b[0]), float(q_b[1]), float(q_b[2]), float(q_b[3])]
             cuboids.append(self._Cuboid(name=tname, dims=dims_t, pose=pose7))
             self._loaded_target_obstacle_name = tname
-            sig_parts.append(f'{tname}:{dims_t[0]:.4f},{dims_t[1]:.4f},{dims_t[2]:.4f},{pose7[0]:.4f},{pose7[1]:.4f},{pose7[2]:.4f}')
+            sig_entries.append((tname, dims_t, pose7))
 
         if not cuboids:
             cuboids.append(self._Cuboid(name='__dummy_far__', dims=[0.05, 0.05, 0.05], pose=[0.0, 0.0, -5.0, 1.0, 0.0, 0.0, 0.0]))
 
-        sig = '|'.join(sig_parts)
+        # 修复 exp13/exp14 遗留缺陷：签名同时包含尺寸、平移与规范化四元数旋转，杜绝原地旋转漏更新
+        sig = compute_cuboid_scene_signature(base_pose, sig_entries, include_rotation=True)
         if not force and sig == self._scene_signature:
             return len(cuboids)
 

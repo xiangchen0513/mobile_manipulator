@@ -1,0 +1,66 @@
+"""新增多方案实例分割器统一出口（轻量导入，零重依赖开销）。"""
+from __future__ import annotations
+
+from mobile_manipulator.perception.segmenters.base import (
+    DEFAULT_CONF_THRESH,
+    DEFAULT_INFERENCE_IMGSZ,
+    DEFAULT_IOU_THRESH,
+    DEFAULT_MIN_TARGET_PIXELS,
+    DEFAULT_SYNONYM_DEDUP_IOU,
+    InstanceDetection,
+    MATCH_STATUS_VALUES,
+    TASK_TARGET_CLASSES,
+    YOLO26_COCO_BROAD_MAP,
+    YOLO26_COCO_STRICT_MAP,
+    YOLOE_BROAD_PROMPT_MAP,
+    YOLOE_FROZEN_TEXT_PROMPTS,
+    YOLOE_STRICT_PROMPT_MAP,
+    compute_array_sha256,
+    compute_frame_perception_fingerprints,
+    compute_mask_iou,
+    deduplicate_overlapping_instances,
+    evaluate_perception_candidate_gate,
+    resolve_target_and_obstacle_masks,
+    sha256_file,
+    validate_and_bind_frame_perception,
+    verify_bound_frame_decision,
+    verify_multiview_target_identity,
+)
+from mobile_manipulator.perception.segmenters.yolo26_segmenter import (
+    DEFAULT_YOLO26_WEIGHTS_PATH,
+    YOLO26SegSegmenter,
+)
+from mobile_manipulator.perception.segmenters.yoloe_segmenter import (
+    DEFAULT_YOLOE_WEIGHTS_PATH,
+    YOLOESegmenter,
+)
+
+__all__ = [
+    'DEFAULT_CONF_THRESH',
+    'DEFAULT_INFERENCE_IMGSZ',
+    'DEFAULT_IOU_THRESH',
+    'DEFAULT_MIN_TARGET_PIXELS',
+    'DEFAULT_SYNONYM_DEDUP_IOU',
+    'DEFAULT_YOLO26_WEIGHTS_PATH',
+    'DEFAULT_YOLOE_WEIGHTS_PATH',
+    'InstanceDetection',
+    'MATCH_STATUS_VALUES',
+    'TASK_TARGET_CLASSES',
+    'YOLO26SegSegmenter',
+    'YOLO26_COCO_BROAD_MAP',
+    'YOLO26_COCO_STRICT_MAP',
+    'YOLOESegmenter',
+    'YOLOE_BROAD_PROMPT_MAP',
+    'YOLOE_FROZEN_TEXT_PROMPTS',
+    'YOLOE_STRICT_PROMPT_MAP',
+    'compute_array_sha256',
+    'compute_frame_perception_fingerprints',
+    'compute_mask_iou',
+    'deduplicate_overlapping_instances',
+    'evaluate_perception_candidate_gate',
+    'resolve_target_and_obstacle_masks',
+    'sha256_file',
+    'validate_and_bind_frame_perception',
+    'verify_bound_frame_decision',
+    'verify_multiview_target_identity',
+]
